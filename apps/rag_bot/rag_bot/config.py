@@ -28,6 +28,26 @@ class Profile:
             raise ValueError(f"profile {self.name}: top_k must be >= 1")
 
 
+def load_env_file(path: Path | None = None) -> int:
+    """Load KEY=VALUE lines from a .env file into os.environ without overriding variables that
+    are already set (real environment wins). Default: RAG_ENV_FILE, else the repo-root .env.
+    Values are never logged. Returns how many variables were set."""
+    path = path or Path(os.environ.get("RAG_ENV_FILE") or APP_DIR.parents[1] / ".env")
+    if not path.is_file():
+        return 0
+    n = 0
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.removeprefix("export ").partition("=")
+        key, value = key.strip(), value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+            n += 1
+    return n
+
+
 @lru_cache
 def load(path: str | None = None) -> dict[str, Any]:
     cfg_path = Path(path or os.environ.get("RAG_CONFIG", APP_DIR / "config.yaml"))

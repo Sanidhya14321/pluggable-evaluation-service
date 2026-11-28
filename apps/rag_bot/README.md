@@ -34,6 +34,27 @@ Environment: `RAG_LLM_MODEL` (a dated snapshot), `RAG_LLM_BASE_URL` (including `
 `RAG_LLM_API_KEY`, and optionally `RAG_LLM_SEED`. Without an LLM, input-rejected and gated
 questions still answer; anything that reaches generation returns 503.
 
+## Using your own policies
+The bot is not tied to the sample corpus. Point `RAG_CORPUS_DIR` (or `corpus_dir` in
+`config.yaml`) at any folder of policies and run `make rag-ingest rag-index`.
+- **Formats:** `.md` / `.markdown`, `.txt`, `.pdf`, `.docx` (Word Heading styles become sections).
+  Folders are read recursively; `README.md` files are skipped.
+- **Sections:** any markdown heading level, numbered (`3. Hotels`, `Section 3: Hotels`, `3.2 …`)
+  or not, nested (`Leave › Sick leave`). Text before the first heading becomes `#s0` (Overview).
+  Documents without headings (most PDFs) are cut into paragraph windows. Sections over
+  `split_tokens` are split as `#s3a`, `#s3b`.
+- **Document ids:** a `Document ID` / `Policy ID` metadata line or YAML front matter if present,
+  otherwise a slug of the filename (`hr/leave-policy.md` → `LEAVE-POLICY`). Two documents with
+  the same id are refused.
+- **Organisation name** in the prompt: `organization` in `config.yaml`.
+- **Re-tune the gate for the new corpus.** Write a dev file of questions it does and does not
+  answer (not your test set) and run `python -m tuning.gate --dev your_dev.yaml`. Then set
+  `profiles.baseline.min_relevance` to the highest threshold that refuses 0 answerable questions.
+- **Check a test set against the live corpus:**
+  `python -m plugins.rag.validate path/to/draft.json --target http://localhost:8001`.
+  At evaluation time the plugin reads the target's `GET /corpus`. A gold id that doesn't exist
+  there is a connector error, never a silent 0.
+
 ## Profiles
 | profile | mode | top_k | retrieval gate | citation check | expected verdict |
 |---|---|---|---|---|---|

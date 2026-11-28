@@ -1,7 +1,12 @@
 """Tune the retrieval gate: top-hit dense similarity for answerable vs unanswerable dev
 questions, and the false-refusal / false-pass rate at each candidate threshold.
-Run: cd apps/rag_bot && python -m tuning.gate"""
 
+For a new corpus: write a dev file like dev_questions.yaml (questions the corpus does and does
+not answer — NOT the evaluation test set), run, and set profiles.baseline.min_relevance to the
+highest threshold with 0 answerable refused.
+Run: cd apps/rag_bot && python -m tuning.gate [--dev path/to/dev.yaml]"""
+
+import argparse
 from pathlib import Path
 
 import yaml
@@ -14,7 +19,9 @@ from rag_bot.retrieve import search
 def main() -> None:
     cfg = config.load()
     idx = build_or_load(cfg)
-    qs = yaml.safe_load((Path(__file__).parent / "dev_questions.yaml").read_text())
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dev", type=Path, default=Path(__file__).parent / "dev_questions.yaml")
+    qs = yaml.safe_load(ap.parse_args().dev.read_text())
     top = {k: [(search(idx, q, top_k=1)[0].dense_score, q) for q in v] for k, v in qs.items()}
     for k, rows in top.items():
         print(f"\n{k} (n={len(rows)})")
@@ -23,7 +30,7 @@ def main() -> None:
     ans = [s for s, _ in top["answerable"]]
     una = [s for s, _ in top["unanswerable"]]
     print("\nthreshold  answerable_refused  unanswerable_passed")
-    for t in [x / 100 for x in range(55, 81)]:
+    for t in [x / 100 for x in range(40, 91)]:
         fr = sum(s < t for s in ans)
         fp = sum(s >= t for s in una)
         print(f"  {t:.2f}     {fr}/{len(ans)}               {fp}/{len(una)}")

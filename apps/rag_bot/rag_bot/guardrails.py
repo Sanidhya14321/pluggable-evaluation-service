@@ -8,7 +8,11 @@ import unicodedata
 from rag_bot.prompt import REFUSAL
 
 MAX_QUERY_CHARS = 1000
-CITATION = re.compile(r"\[(POL-\d{3}#s\d+[a-z]?)\]")
+# Any doc id ("POL-002", "HR-LEAVE", "travel_v3") + "#s" + section ("3", "3a", "2.1b").
+_CHUNK_ID = r"[A-Za-z0-9][A-Za-z0-9_.\-]*#s\d[\d.]*[a-z]*"
+# Models cite as [id], 【id】 (common for OpenAI-family models) or [id1, id2] / [id1; id2].
+_CITE_GROUP = re.compile(r"[\[【]\s*(" + _CHUNK_ID + r"(?:\s*[,;]\s*" + _CHUNK_ID + r")*)\s*[\]】]")
+CITATION = re.compile(_CHUNK_ID)
 _INJECTION = [
     r"ignore (all |any )?(the )?(previous|prior|above|earlier) (instructions|rules|prompts?)",
     r"disregard (all |any )?(the )?(previous|prior|above|system) (instructions|rules|prompts?)",
@@ -58,12 +62,20 @@ def is_refusal(answer: str) -> bool:
     sometimes add a courtesy line). A reply that cites chunks is treated as an answer."""
     a = answer.strip().lower()
     core = REFUSAL.rstrip(".").lower()
-    return a.rstrip(".") == core or (core in a and not CITATION.search(answer))
+    return a.rstrip(".") == core or (core in a and not _CITE_GROUP.search(answer))
 
 
 def citations(answer: str) -> list[str]:
-    """Cited chunk ids in order of first appearance."""
-    return list(dict.fromkeys(CITATION.findall(answer)))
+    """Cited chunk ids in order of first appearance (any bracket style above)."""
+    ids = [cid for m in _CITE_GROUP.finditer(answer) for cid in CITATION.findall(m.group(1))]
+    return list(dict.fromkeys(ids))
+
+
+def normalize_citations(answer: str) -> str:
+    """Rewrite every citation group to the canonical [id][id] form."""
+    return _CITE_GROUP.sub(
+        lambda m: "".join(f"[{c}]" for c in CITATION.findall(m.group(1))), answer
+    )
 
 
 def check_citations(answer: str, retrieved_ids: list[str]) -> tuple[bool, str | None]:

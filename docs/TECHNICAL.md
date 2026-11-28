@@ -97,6 +97,20 @@
   Reasons can then name the document that holds the answer even when it wasn't retrieved, and the
   plugin works in the evalcore image, which doesn't include `apps/`.
 
+- **Corpus-agnostic by design, not tuned to the sample.**
+  - Ingest handles md/txt/pdf/docx, any heading style and nesting, metadata or filename-derived
+    ids, and splitting by length. The sample corpus still produces a byte-identical `chunks.jsonl`.
+  - Citations accept any doc id, `[id]` or `【id】`, and several ids in one bracket.
+  - The plugin learns chunk and document names from the target's `GET /corpus` rather than from
+    the bundled sample, and errors when a test set's gold ids don't exist in the target.
+  - What does **not** transfer automatically is `min_relevance`. It is corpus- and model-specific
+    and must be re-tuned on a dev set for each new corpus (`tuning/gate.py --dev`).
+- **Observed real-model output quirks** (gpt-oss-120b on Groq), now handled:
+  - lenticular-bracket citations `【POL-036#s3】`, which were refused as ungrounded before the fix;
+  - narrow no-break spaces (`30\u202fdays`);
+  - non-breaking hyphens (`Tier‑1`).
+  Key facts are compared after NFKC, dash and quote normalisation.
+
 ### Assumptions
 - **Key-fact matching** is normalised substring matching after lower-casing. It also equates
   ₹/Rs/INR forms, Indian digit grouping (1,50,000), number words up to "ninety-nine" and

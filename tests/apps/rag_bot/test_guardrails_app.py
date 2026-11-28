@@ -65,7 +65,7 @@ def test_input_length_empty_and_control_chars():
 
 
 def test_citation_validation():
-    assert guardrails.citations("a [POL-1#s1] b") == []  # malformed id is not a citation
+    assert guardrails.citations("a [POL-1] b [see section 3]") == []  # no "#s<n>": not a citation
     ans = "Within 30 days [POL-002#s1], or 60 [POL-002#s1][POL-013#s3]."
     assert guardrails.citations(ans) == ["POL-002#s1", "POL-013#s3"]
     assert guardrails.check_citations(ans, ["POL-002#s1", "POL-013#s3"]) == (True, None)
@@ -212,3 +212,45 @@ def test_llm_client_retries_once_then_fails(tmp_path):
     with pytest.raises(LLMError, match="after retry"):
         c.complete([{"role": "user", "content": "q"}])
     assert len(n) == 2
+
+
+@pytest.mark.parametrize(
+    "answer, ids",
+    [
+        # OpenAI-family models often cite with lenticular brackets: seen live with gpt-oss-120b
+        ("Repay in full【POL-036#s3】.", ["POL-036#s3"]),
+        ("Cap and deadline [POL-001#s4, POL-002#s1].", ["POL-001#s4", "POL-002#s1"]),
+        ("Two [POL-001#s4; POL-002#s1] then [POL-001#s4].", ["POL-001#s4", "POL-002#s1"]),
+        # real-world doc ids are not always POL-nnn
+        (
+            "See [HR-LEAVE-POLICY#s2a] and [travel_policy_v3#s4.1].",
+            ["HR-LEAVE-POLICY#s2a", "travel_policy_v3#s4.1"],
+        ),
+    ],
+)
+def test_citation_formats_and_normalisation(answer, ids):
+    assert guardrails.citations(answer) == ids
+    norm = guardrails.normalize_citations(answer)
+    assert "【" not in norm and guardrails.citations(norm) == ids
+    assert all(f"[{i}]" in norm for i in ids)
+
+
+def test_lenticular_citation_is_grounded_end_to_end(make_client):
+    # regression: a correct answer cited as 【id】 was refused as ungrounded_answer
+    client, _ = make_client("You repay it in full【POL-036#s3】.")
+    r = _ask(client, "If I resign 8 months after relocating, do I repay the relocation allowance?")
+    assert not r.refused and r.citations == ["POL-036#s3"] and "[POL-036#s3]" in r.answer
+
+
+def test_organization_in_prompt_is_configurable():
+    from rag_bot.prompt import system_prompt
+
+    assert "about Acme Corp company policies" in system_prompt("Acme Corp")
+    assert "about company policies" in system_prompt("")
+
+
+def test_corpus_endpoint(make_client):
+    client, _ = make_client("x")
+    c = client.get("/corpus").json()
+    assert c["chunks"]["POL-002#s1"] == "POL-002"
+    assert c["docs"]["POL-002"] == "Expense Reimbursement Policy" and len(c["chunks"]) == 135

@@ -24,28 +24,49 @@ def ranked(obs) -> list[str]:
     return [h["chunk_id"] for h in sorted(obs.output["retrieved"], key=lambda h: h["rank"])]
 
 
-def describe(ids: list[str]) -> str:
+def lookup(obs) -> tuple[dict[str, str], dict[str, str]]:
+    """chunk → doc and doc → title for THIS target: retrieved items and the connector's gold
+    annotation (from the target's /corpus) first; the bundled sample corpus.json is the fallback."""
+    doc_of, title = {}, {}
+    for h in obs.output.get("retrieved", []):
+        doc_of[h["chunk_id"]], title[h["doc_id"]] = h["doc_id"], h["doc_title"]
+    for g, info in (obs.output.get("_eval") or {}).get("gold", {}).items():
+        doc_of[g], title[info["doc_id"]] = info["doc_id"], info["doc_title"]
+    return doc_of, title
+
+
+def _doc(cid: str, doc_of: dict) -> str:
+    return doc_of.get(cid) or corpus.doc_of(cid)
+
+
+def _title(doc: str, title: dict) -> str:
+    return title.get(doc) or corpus.title_of(doc)
+
+
+def describe(ids: list[str], obs=None) -> str:
     """'3 chunks from Travel Policy (POL-001#s4, #s5, #s2)' grouped by document, in order."""
     if not ids:
         return "nothing"
+    doc_of, title = lookup(obs) if obs is not None else ({}, {})
     groups: OrderedDict[str, list[str]] = OrderedDict()
     for cid in ids:
-        groups.setdefault(corpus.doc_of(cid), []).append(cid)
+        groups.setdefault(_doc(cid, doc_of), []).append(cid)
     parts = []
     for doc, cids in groups.items():
         short = ", ".join([cids[0], *("#" + c.split("#", 1)[1] for c in cids[1:])])
         n = f"{len(cids)} chunk{'s' * (len(cids) > 1)}"
-        parts.append(f"{n} from {corpus.title_of(doc)} ({short})")
+        parts.append(f"{n} from {_title(doc, title)} ({short})")
     return ", ".join(parts)
 
 
 def miss(case, obs) -> str:
     """Explain a retrieval miss in document terms."""
     got, want = ranked(obs), gold(case)
+    doc_of, title = lookup(obs)
     missing = [g for g in want if g not in got]
-    docs = sorted({corpus.doc_of(g) for g in missing})
-    where = ", ".join(f"{corpus.title_of(d)}" for d in docs)
-    return f"retrieved {describe(got)}; none of {missing} from {where}, which holds the answer"
+    docs = sorted({_doc(g, doc_of) for g in missing})
+    where = ", ".join(_title(d, title) for d in docs)
+    return f"retrieved {describe(got, obs)}; none of {missing} from {where}, which holds the answer"
 
 
 def _na_unanswerable(case, ctx) -> Verdict | None:
@@ -79,7 +100,7 @@ def context_recall(case, obs, ctx) -> Verdict:
     got, g = ranked(obs), gold(case)
     value = metrics.recall(got, set(g))
     hit = len(set(g) & set(got))
-    detail = f"all gold retrieved ({describe([c for c in got if c in g])})"
+    detail = f"all gold retrieved ({describe([c for c in got if c in g], obs)})"
     reason = f"context_recall {hit}/{len(g)}: " + (detail if hit == len(g) else miss(case, obs))
     return ctx.threshold(value, reason, ctx.ref(case))
 
@@ -124,7 +145,7 @@ def citation_grounded(case, obs, ctx) -> Verdict:
         return Verdict.failed(f"cites chunks that were not retrieved: {outside}", ctx.ref(case))
     if not gold_cited:
         return Verdict.failed(
-            f"cites {describe(cited)} but no gold chunk ({sorted(g)})", ctx.ref(case)
+            f"cites {describe(cited, obs)} but no gold chunk ({sorted(g)})", ctx.ref(case)
         )
     return Verdict.passed(f"all citations retrieved; gold cited: {gold_cited}", ctx.ref(case))
 
@@ -139,7 +160,7 @@ def refusal_correct(case, obs, ctx) -> Verdict:
     if not answerable(case) and not refused:
         cited = obs.output["citations"]
         return Verdict.failed(
-            f"[missed_refusal] answered an unanswerable question citing {describe(cited)}", ev
+            f"[missed_refusal] answered an unanswerable question citing {describe(cited, obs)}", ev
         )
     if refused:
         return Verdict.passed(f"refused as expected ({refusal_label(obs)})", ev)

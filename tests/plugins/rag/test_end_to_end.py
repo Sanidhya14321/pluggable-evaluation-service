@@ -39,6 +39,7 @@ class ExtractiveLLM:
 def target(monkeypatch_module):
     app = create_app(rag_config.load(), index=build_or_load(rag_config.load()), llm=ExtractiveLLM())
     client = TestClient(app, base_url="http://rag")
+    monkeypatch_module.setattr(httpx, "get", lambda url, **kw: client.get(url))
     monkeypatch_module.setattr(
         httpx,
         "post",
@@ -148,3 +149,52 @@ def test_full_run_both_profiles(target, publish_set):
 
     assert key(b) == key(again)
     json.dumps(b.decision.model_dump())  # report-serialisable
+
+
+def test_gold_titles_come_from_the_target_corpus(target):
+    o = RagHttpConnector().invoke(CASES[0], TargetConfig(url=f"{target}?profile=baseline"))
+    assert o.output["_eval"]["gold"] == {
+        "POL-002#s1": {"doc_id": "POL-002", "doc_title": "Expense Reimbursement Policy"}
+    }
+
+
+def test_gold_id_missing_from_target_corpus_is_a_connector_error(target):
+    # a test set written for a different corpus must error, not silently score 0
+    stale = Case(
+        id="x",
+        input={"question": "expense claim deadline"},
+        expected={"answerable": True, "gold_chunk_ids": ["HR-OLD#s9"], "key_facts": ["x"]},
+    )
+    with pytest.raises(ValueError, match=r"\['HR-OLD#s9'\] do not exist in the target corpus"):
+        RagHttpConnector().invoke(stale, TargetConfig(url=f"{target}?profile=baseline"))
+
+
+def test_reasons_use_target_titles_for_unknown_corpora():
+    # a corpus the bundled corpus.json knows nothing about: titles come from the observation
+    from plugins.rag import checks as rc
+
+    case = Case(
+        id="c",
+        input={"question": "?"},
+        expected={"answerable": True, "gold_chunk_ids": ["ACME-HR#s2"], "key_facts": ["x"]},
+    )
+    out = {
+        "answer": "",
+        "refused": False,
+        "refusal_reason": None,
+        "citations": [],
+        "retrieved": [
+            {"chunk_id": "ACME-IT#s1", "doc_id": "ACME-IT", "doc_title": "Acme IT Rules", "rank": 1}
+        ],
+        "_eval": {"gold": {"ACME-HR#s2": {"doc_id": "ACME-HR", "doc_title": "Acme HR Handbook"}}},
+    }
+    from evalcore.models import Observation
+    from evalcore.plugin_api import CheckContext
+
+    v = rc.context_recall.evaluate(
+        case,
+        Observation(output=out, latency_ms=1.0),
+        CheckContext("t", "context_recall", {"min": 0.8}, 42),
+    )
+    assert "1 chunk from Acme IT Rules (ACME-IT#s1)" in v.reason
+    assert "from Acme HR Handbook, which holds the answer" in v.reason

@@ -73,10 +73,10 @@ def answer(
 
     # 3. generate (LLM errors propagate: the service maps them to 502/503)
     t2 = time.perf_counter()
-    out = llm.complete(build_messages(q, hits))
+    out = llm.complete(build_messages(q, hits, organization=cfg.get("organization", "")))
     timings["generate"] = _ms(t2)
     base["model"] = out.model
-    text = out.content.strip()
+    text = guardrails.normalize_citations(out.content.strip())
 
     # 4. output
     if guardrails.is_refusal(text):

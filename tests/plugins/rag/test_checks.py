@@ -7,6 +7,7 @@ import pytest
 from evalcore.models import Case, Observation
 from evalcore.plugin_api import CheckContext
 from plugins.rag import checks as rc
+from plugins.rag.corpus import title_of
 
 CFG = {"min": 0.6}
 
@@ -17,7 +18,13 @@ def ctx(name="x", cfg=None):
 
 def obs(ranked, *, answer="", refused=False, reason=None, citations=(), detail=None):
     hits = [
-        {"chunk_id": c, "doc_id": c.split("#")[0], "doc_title": "?", "rank": i}
+        # like a real /ask response: every retrieved item carries its document's title
+        {
+            "chunk_id": c,
+            "doc_id": c.split("#")[0],
+            "doc_title": title_of(c.split("#")[0]),
+            "rank": i,
+        }
         for i, c in enumerate(ranked, start=1)
     ]
     out = {

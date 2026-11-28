@@ -15,6 +15,8 @@ from rag_bot.schemas import AskRequest, AskResponse
 
 
 def create_app(cfg: dict | None = None, index: Index | None = None, llm=None) -> FastAPI:
+    if llm is None:
+        config.load_env_file()  # local dev: repo .env; in containers the platform sets env vars
     cfg = cfg or config.load()
     strict = os.environ.get("RAG_INDEX_STRICT", "") not in ("", "0", "false")
     idx = index or build_or_load(cfg, strict=strict)
@@ -35,6 +37,16 @@ def create_app(cfg: dict | None = None, index: Index | None = None, llm=None) ->
     @app.get("/health")
     def health() -> dict:
         return {"ok": True, "chunks": len(idx.chunks), "corpus_hash": idx.corpus_hash}
+
+    @app.get("/corpus")
+    def get_corpus() -> dict:
+        """chunk_id → doc_id and doc_id → title, so evaluators can name documents in reasons
+        and check that a test set's gold ids exist in THIS corpus."""
+        return {
+            "corpus_hash": idx.corpus_hash,
+            "chunks": {c.chunk_id: c.doc_id for c in idx.chunks},
+            "docs": {c.doc_id: c.doc_title for c in idx.chunks},
+        }
 
     @app.get("/config")
     def get_config(profile: str | None = None) -> dict:

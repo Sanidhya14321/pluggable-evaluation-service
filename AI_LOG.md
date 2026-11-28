@@ -201,3 +201,33 @@
   - Every gold chunk in the draft set is still in the top 5.
   - The rebuilt rag-bot image runs offline in strict mode. Its guardrails refuse correctly from
     inside the container, and an answerable question gives an explicit 503 while no LLM is set.
+
+### rag: corpus-agnostic hardening + first real LLM (gpt-oss-120b on Groq)
+- **Prompt:** "make sure that the rag is optimised for all kinds of policies, not only the
+  simulated ones … I will provide a real test set".
+- **Security incident, caught before commit:** a live Groq API key had been written into the
+  tracked `.env.example`, and the repo is public. I saw it while reading the file for variable
+  names, stopped, and asked for it to be moved to `.env` (gitignored, and unreadable to me by
+  project settings). The key should be rotated, because it was printed into the session. Every
+  commit since then stages explicit paths and is scanned for key-shaped strings.
+- **What the real model got wrong, which the mocked tests never could have shown:**
+  1. It cited as `【POL-036#s3】` (lenticular brackets). The parser only knew `[…]`, so a correct,
+     grounded answer was refused as `ungrounded_answer`, a guardrail misfire that would have counted
+     as over-refusal. Fixed: `[…]`, `【…】` and `[a, b]` groups are parsed and normalised to `[id]`.
+  2. It writes `30 days` and `Tier‑1` (U+2011). Spaces happened to normalise, but the hyphen
+     made the key fact "Tier-1" fail. Key facts are now compared after NFKC, dash and quote
+     normalisation.
+- **Generalisation:**
+  - Ingest now handles md/txt/pdf/docx, any heading style and nesting, front matter, filename-slug
+    doc ids, preamble `#s0`, paragraph windows for headingless documents and letter-suffixed splits.
+    7 new format tests use a real DOCX and a hand-built PDF. The sample corpus still gives a
+    byte-identical chunks.jsonl.
+  - The plugin learns titles from the target's `GET /corpus`, and an unknown gold id is a connector
+    error.
+  - The gate tuner takes `--dev`, and the organisation name is configurable.
+- **My own mistakes this session:**
+  - Tests were isolated from the real `.env` too late. After `create_app()` started loading `.env`,
+    `test_llm_not_configured_is_503` picked up the live key and made one real Groq call. An autouse
+    fixture now points `RAG_ENV_FILE` at a non-existent file.
+  - I left a stray `cat > /dev/null` at the head of a shell command. It blocked on stdin for 10
+    minutes until I stopped it; nothing had been applied.

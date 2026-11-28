@@ -31,6 +31,15 @@ class FakeEmbedder:
         return out / np.where(norms == 0, 1, norms)
 
 
+@pytest.fixture(autouse=True)
+def no_real_env_file(monkeypatch, tmp_path):
+    """Tests must never read the developer's real .env (it holds live API keys): without this,
+    create_app() loaded it and a test made a real LLM call."""
+    monkeypatch.setenv("RAG_ENV_FILE", str(tmp_path / "no.env"))
+    for k in ("RAG_LLM_MODEL", "RAG_LLM_BASE_URL", "RAG_LLM_API_KEY"):
+        monkeypatch.delenv(k, raising=False)
+
+
 @pytest.fixture
 def fake_embedder():
     return FakeEmbedder()

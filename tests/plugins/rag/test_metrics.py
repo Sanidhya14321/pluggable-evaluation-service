@@ -33,6 +33,10 @@ def test_recall_and_reciprocal_rank():
         ("within thirty days", "within 30 days"),
         ("twenty-six weeks", "26 weeks"),
         ("ninety five", "95"),
+        # what gpt-oss-120b actually emits: narrow no-break spaces and non-breaking hyphens
+        ("INR\u202f7,500 within\u202f30\u202fdays", "INR 7,500 within 30 days"),
+        ("Tier\u20111 city", "Tier-1 city"),
+        ("employee\u2019s notice", "employee's notice"),
         ("15 per cent", "15%"),
         ("  26   Weeks ", "26 weeks"),
     ],
