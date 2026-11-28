@@ -2,7 +2,9 @@ VENV     ?= .venv
 PY       ?= $(VENV)/bin/python
 EVALCORE ?= $(VENV)/bin/evalcore
 
-.PHONY: install test lint fmt serve run-echo
+ECHO_PORT ?= 8765
+
+.PHONY: install test lint fmt serve serve-echo run-echo run-echo-broken
 
 install:
 	uv venv --allow-existing --python 3.11 $(VENV)
@@ -22,5 +24,23 @@ fmt:
 serve:
 	$(VENV)/bin/uvicorn evalcore.api:create_app --factory --reload --port 8000
 
+serve-echo:
+	$(VENV)/bin/uvicorn --app-dir apps/echo_target main:app --port $(ECHO_PORT)
+
+# Start echo_target in the background, run echo@latest against it, stop it, keep the exit code.
+# FAULT=1 makes /ok return 503 (the not-certified run).
+define run_echo
+	@mkdir -p docs/examples/echo
+	@ECHO_FAULT=$(1) $(VENV)/bin/uvicorn --app-dir apps/echo_target main:app --port $(2) \
+		--log-level warning & echo $$! > .echo.pid; \
+	for i in 1 2 3 4 5 6 7 8 9 10; do curl -sf localhost:$(2)/health >/dev/null && break; sleep 0.5; done; \
+	$(EVALCORE) run --plugin echo --set echo@latest --target http://127.0.0.1:$(2) \
+		--target-version $(3) --out docs/examples/echo/$(4).json; rc=$$?; \
+	kill `cat .echo.pid`; rm -f .echo.pid; echo "exit code: $$rc"; exit $$rc
+endef
+
 run-echo:
-	@echo "echo plugin not built yet (Part 1, step 4)"; exit 2
+	$(call run_echo,0,$(ECHO_PORT),healthy,certified)
+
+run-echo-broken:
+	$(call run_echo,1,$(shell expr $(ECHO_PORT) + 1),faulty,not_certified)

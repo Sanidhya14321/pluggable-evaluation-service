@@ -27,6 +27,7 @@ evalcore = "evalcore.cli:app"
 
 # Plugins register here. Adding a plugin = one line below, zero edits in evalcore/.
 [project.entry-points."evalcore.plugins"]
+echo = "plugins.echo.plugin:plugin"
 
 [tool.setuptools.packages.find]
 include = ["evalcore*", "plugins*"]

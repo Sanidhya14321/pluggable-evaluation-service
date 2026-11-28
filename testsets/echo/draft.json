@@ -1,0 +1,17 @@
+{
+  "name": "echo",
+  "plugin": "echo",
+  "description": "Reference set for the echo target: status codes, body content, and NA handling.",
+  "status": "draft",
+  "version": null,
+  "checksum": null,
+  "parent_version": null,
+  "published_at": null,
+  "cases": [
+    {"id": "ok-status", "input": {"path": "/ok"}, "expected": {"status": 200}, "tags": ["status-only"], "source": "llm", "reviewed": false, "reviewed_by": null},
+    {"id": "ok-body", "input": {"path": "/ok"}, "expected": {"status": 200, "contains": "ok"}, "tags": [], "source": "llm", "reviewed": false, "reviewed_by": null},
+    {"id": "slow", "input": {"path": "/slow"}, "expected": {"status": 200, "contains": "slow"}, "tags": ["latency"], "source": "llm", "reviewed": false, "reviewed_by": null},
+    {"id": "fail-is-500", "input": {"path": "/fail"}, "expected": {"status": 500, "contains": "fail"}, "tags": ["error-path"], "source": "llm", "reviewed": false, "reviewed_by": null},
+    {"id": "ok-body-only", "input": {"path": "/ok"}, "expected": {"contains": "ok"}, "tags": ["body-only"], "source": "llm", "reviewed": false, "reviewed_by": null}
+  ]
+}

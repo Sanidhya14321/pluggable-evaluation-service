@@ -1,0 +1,11 @@
+# Thresholds for the echo reference plugin. Never put thresholds in code.
+checks:
+  status_ok:
+    min_pass_rate: 1.0   # every case that declares a status must get it
+    required: true
+  body_contains:
+    min_pass_rate: 1.0   # every case that declares "contains" must find it
+    required: true
+  latency_p95_ms:        # built-in run metric, gated here
+    max: 1000            # /slow sleeps 300 ms by default; 1 s leaves headroom for cold starts
+    required: true
