@@ -25,7 +25,7 @@ def create_app(cfg: dict | None = None, index: Index | None = None, llm=None) ->
 
     def get_llm():
         if state["llm"] is None:
-            state["llm"] = LLMClient.from_env()
+            state["llm"] = LLMClient.from_env(cfg.get("llm"))
         return state["llm"]
 
     def get_profile(name: str | None) -> config.Profile:

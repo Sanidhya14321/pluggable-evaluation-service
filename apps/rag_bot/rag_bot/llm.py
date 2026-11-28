@@ -1,5 +1,6 @@
 """Thin OpenAI-compatible chat client: pinned model id from env, temperature 0, seed,
-max_tokens 400, timeout + one retry, disk cache keyed on sha256(model + messages).
+max_tokens 400, timeout + one retry (429s back off per Retry-After, up to 3 waits), disk cache
+keyed on sha256(model + messages).
 
 Env: RAG_LLM_MODEL (required; use a dated snapshot), RAG_LLM_BASE_URL, RAG_LLM_API_KEY,
 RAG_LLM_SEED (default 42), RAG_LLM_CACHE_DIR (default .cache/llm)."""
@@ -7,6 +8,7 @@ RAG_LLM_SEED (default 42), RAG_LLM_CACHE_DIR (default .cache/llm)."""
 import hashlib
 import json
 import os
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -35,12 +37,17 @@ class LLMClient:
     api_key: str = field(default="", repr=False)
     seed: int = 42
     max_tokens: int = 400
+    reasoning_effort: str | None = (
+        None  # reasoning models (e.g. gpt-oss): "low" | "medium" | "high"
+    )
     timeout_s: float = 30.0
     cache_dir: Path = Path(".cache/llm")
     transport: httpx.BaseTransport | None = field(default=None, repr=False)  # tests
 
     @classmethod
-    def from_env(cls) -> "LLMClient":
+    def from_env(cls, defaults: dict | None = None) -> "LLMClient":
+        """Env wins over config.yaml's `llm:` defaults (max_tokens, reasoning_effort)."""
+        d = defaults or {}
         model = os.environ.get("RAG_LLM_MODEL")
         base = os.environ.get("RAG_LLM_BASE_URL")
         if not model or not base:
@@ -50,12 +57,22 @@ class LLMClient:
             base_url=base.rstrip("/"),
             api_key=os.environ.get("RAG_LLM_API_KEY", ""),
             seed=int(os.environ.get("RAG_LLM_SEED", "42")),
+            max_tokens=int(os.environ.get("RAG_LLM_MAX_TOKENS") or d.get("max_tokens") or 400),
+            reasoning_effort=os.environ.get("RAG_LLM_REASONING_EFFORT", d.get("reasoning_effort"))
+            or None,
             cache_dir=Path(os.environ.get("RAG_LLM_CACHE_DIR", ".cache/llm")),
         )
 
+    def params(self) -> dict:
+        """Every generation setting that can change the output (all are part of the cache key)."""
+        p = {"temperature": 0, "seed": self.seed, "max_tokens": self.max_tokens}
+        if self.reasoning_effort:
+            p["reasoning_effort"] = self.reasoning_effort
+        return p
+
     def cache_key(self, messages: list[dict]) -> str:
         payload = json.dumps(
-            {"model": self.model, "messages": messages},
+            {"model": self.model, "params": self.params(), "messages": messages},
             sort_keys=True,
             separators=(",", ":"),
             ensure_ascii=False,
@@ -67,32 +84,51 @@ class LLMClient:
         if path.exists():
             hit = json.loads(path.read_text())
             return Completion(hit["content"], hit["model"], cached=True)
-        body = {
-            "model": self.model,
-            "messages": messages,
-            "temperature": 0,
-            "seed": self.seed,
-            "max_tokens": self.max_tokens,
-        }
+        body = {"model": self.model, "messages": messages, **self.params()}
         data = self._post(body)
-        content = data["choices"][0]["message"]["content"] or ""
+        choice = data["choices"][0]
+        content = (choice["message"].get("content") or "").strip()
         served = data.get("model") or self.model
+        if not content:  # never cache or pass on a non-answer: it is an error, not a refusal
+            why = choice.get("finish_reason")
+            hint = " (max_tokens spent on reasoning? raise it or lower reasoning_effort)"
+            raise LLMError(
+                f"empty completion, finish_reason={why}" + (hint if why == "length" else "")
+            )
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"model": served, "messages": messages, "content": content}))
         return Completion(content, served, cached=False)
 
+    rate_limit_waits: int = 3
+    sleep = staticmethod(time.sleep)  # tests replace this
+
     def _post(self, body: dict) -> dict:
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         last: Exception | None = None
+        retries, waits = 1, self.rate_limit_waits
         with httpx.Client(timeout=self.timeout_s, transport=self.transport) as client:
-            for _ in range(2):  # one retry on network errors, 429 and 5xx
+            while True:
                 try:
                     r = client.post(f"{self.base_url}/chat/completions", json=body, headers=headers)
+                    if r.status_code == 429 and waits > 0:  # rate limited: wait, don't burn a retry
+                        waits -= 1
+                        self.sleep(_retry_after(r))
+                        continue
                     if r.status_code == 429 or r.status_code >= 500:
                         last = LLMError(f"LLM HTTP {r.status_code}: {r.text[:200]}")
-                        continue
-                    r.raise_for_status()
-                    return r.json()
+                    else:
+                        r.raise_for_status()
+                        return r.json()
                 except httpx.HTTPError as exc:
                     last = exc
-        raise LLMError(f"LLM call failed after retry: {last}")
+                if retries == 0:
+                    raise LLMError(f"LLM call failed after retry: {last}")
+                retries -= 1
+
+
+def _retry_after(r: httpx.Response) -> float:
+    """Seconds to wait from Retry-After (capped at 30 s); 2 s if absent or unparsable."""
+    try:
+        return min(30.0, max(0.5, float(r.headers.get("retry-after", "2"))))
+    except ValueError:
+        return 2.0

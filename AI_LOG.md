@@ -231,3 +231,24 @@
     fixture now points `RAG_ENV_FILE` at a non-existent file.
   - I left a stray `cat > /dev/null` at the head of a shell command. It blocked on stdin for 10
     minutes until I stopped it; nothing had been applied.
+
+### rag: step 5 dry run (scratch-published copy, real gpt-oss-120b)
+- **Ran against a scratch copy** of the draft, published under `.cache/` by a throwaway "dry-run"
+  reviewer. The real draft stays unreviewed for the human.
+- **Bug found by the dry run:** on the hardest multi-doc question (q26), gpt-oss-120b spent the
+  brief's `max_tokens: 400` on hidden reasoning and returned `content=""`.
+  - The empty reply had no citations, so it was labelled `ungrounded_answer` and scored as
+    over-refusal. It was also **cached**, so every rerun would have repeated it.
+  - Fix: an empty or truncated completion is an LLM error (HTTP 502, so the evaluator records
+    `error`, not "refused") and is never cached. The cache key now covers every generation param.
+    `reasoning_effort: low` is set in config for gpt-oss.
+  - Result: baseline over-refusal went from 1/26 to 0/26.
+- **Ports:** 8001 and 8011 were held by another local project (Vibe-a-thon `curator`). The first
+  `/health` probe got that app's answer. I noticed the response didn't look like rag_bot, left those
+  processes alone, and used a free port.
+- **Open question for the human: naive also certifies.** With this model, refusal accuracy is 10/10
+  even without the gate and citations are ≥96% grounded even without the citation check. Naive's
+  two confidently wrong answers (q24 alcohol, q26 relocation) are flagged per case, but the averaged
+  thresholds tolerate them. I chose not to touch thresholds without the human's decision.
+- **Test-set bug (my draft):** the key facts for q24 and q26 are too literal and fail correct
+  answers ("non-reimbursable", "pro-rated", "full").

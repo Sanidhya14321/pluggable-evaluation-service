@@ -254,3 +254,59 @@ def test_corpus_endpoint(make_client):
     c = client.get("/corpus").json()
     assert c["chunks"]["POL-002#s1"] == "POL-002"
     assert c["docs"]["POL-002"] == "Expense Reimbursement Policy" and len(c["chunks"]) == 135
+
+
+def test_llm_client_backs_off_on_429_then_succeeds(tmp_path):
+    seq = [
+        httpx.Response(429, headers={"retry-after": "1.5"}, text="slow down"),
+        httpx.Response(429, text="slow down"),
+        httpx.Response(200, json={"model": "m", "choices": [{"message": {"content": "ok"}}]}),
+    ]
+    waits = []
+    c = LLMClient(
+        "m",
+        "http://llm/v1",
+        cache_dir=tmp_path,
+        transport=httpx.MockTransport(lambda req: seq.pop(0)),
+    )
+    c.sleep = waits.append
+    assert c.complete([{"role": "user", "content": "q"}]).content == "ok"
+    assert waits == [1.5, 2.0]  # Retry-After honoured; default 2 s when absent
+
+
+def test_empty_or_truncated_completion_is_an_error_and_not_cached(tmp_path):
+    # seen live: gpt-oss-120b spent max_tokens on reasoning and returned content="" — that was
+    # scored as an over-refusal and cached, so every rerun repeated it
+    from rag_bot.llm import LLMError
+
+    resp = {"model": "m", "choices": [{"message": {"content": ""}, "finish_reason": "length"}]}
+    c = LLMClient(
+        "m",
+        "http://llm/v1",
+        cache_dir=tmp_path,
+        transport=httpx.MockTransport(lambda req: httpx.Response(200, json=resp)),
+    )
+    with pytest.raises(LLMError, match="finish_reason=length.*reasoning"):
+        c.complete([{"role": "user", "content": "q"}])
+    assert list(tmp_path.iterdir()) == []  # nothing cached
+
+
+def test_cache_key_covers_generation_params(tmp_path):
+    msgs = [{"role": "user", "content": "q"}]
+    a = LLMClient("m", "http://llm/v1", cache_dir=tmp_path)
+    b = LLMClient("m", "http://llm/v1", cache_dir=tmp_path, reasoning_effort="low")
+    c = LLMClient("m", "http://llm/v1", cache_dir=tmp_path, max_tokens=800)
+    assert len({a.cache_key(msgs), b.cache_key(msgs), c.cache_key(msgs)}) == 3
+    assert b.params()["reasoning_effort"] == "low" and "reasoning_effort" not in a.params()
+
+
+def test_empty_completion_maps_to_502(real_index):
+    class Empty:
+        def complete(self, messages):
+            from rag_bot.llm import LLMError
+
+            raise LLMError("empty completion, finish_reason=length")
+
+    client = TestClient(create_app(config.load(), index=real_index, llm=Empty()))
+    r = client.post("/ask?profile=baseline", json={"question": "expense claim deadline"})
+    assert r.status_code == 502  # the evaluator records a connector error, not a refusal

@@ -1,7 +1,13 @@
 # rag_bot configuration. Paths are relative to this file; RAG_CORPUS_DIR / RAG_CACHE_DIR override.
 corpus_dir: ../../data/policies
 cache_dir: .cache/index
-organization: Northwind Analytics   # used in the system prompt; empty = generic "company policies"
+organization: Northwind Analytics
+llm:                       # env RAG_LLM_MAX_TOKENS / RAG_LLM_REASONING_EFFORT override
+  max_tokens: 400          # the brief's value
+  # gpt-oss-120b is a reasoning model: at the default effort its hidden reasoning used all 400
+  # tokens on a hard multi-doc question and returned an empty answer. "low" keeps the answer in
+  # budget. Set to "" for models that do not accept reasoning_effort.
+  reasoning_effort: low   # used in the system prompt; empty = generic "company policies"
 
 embedding:
   model: BAAI/bge-small-en-v1.5
