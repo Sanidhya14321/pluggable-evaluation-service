@@ -1,13 +1,11 @@
 .git
 .venv
 **/__pycache__
+**/.cache
 .pytest_cache
 .ruff_cache
 *.egg-info
 *.db
-.cache
 .env
-data
 docs
 tests
-apps

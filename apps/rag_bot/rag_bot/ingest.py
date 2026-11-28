@@ -11,6 +11,7 @@ from pathlib import Path
 
 from rag_bot import config
 
+CHUNKS_PATH = config.APP_DIR / "data" / "chunks.jsonl"  # committed: gold labels point here
 INGEST_VERSION = 1  # bump when chunking logic changes (part of the corpus hash)
 _SECTION = re.compile(r"^## (\d+)\. (.+?)\s*$", re.M)
 _META = re.compile(r"^\*\*(.+?):\*\*\s*(.+?)\s*$", re.M)
@@ -115,7 +116,7 @@ def read_jsonl(path: Path) -> list[Chunk]:
 def main() -> None:
     cfg = config.load()
     chunks = ingest(cfg["corpus_dir"], cfg["retrieval"]["split_tokens"])
-    out = config.APP_DIR / "chunks.jsonl"
+    out = CHUNKS_PATH
     write_jsonl(chunks, out)
     longest = max(chunks, key=lambda c: count_tokens(c.text))
     docs = len({c.doc_id for c in chunks})

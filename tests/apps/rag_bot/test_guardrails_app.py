@@ -7,9 +7,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from rag_bot import config, guardrails
-from rag_bot.app import AskResponse, create_app
+from rag_bot.app import create_app
 from rag_bot.llm import Completion, LLMClient
 from rag_bot.prompt import REFUSAL, build_messages
+from rag_bot.schemas import AskResponse
 
 
 class FakeLLM:

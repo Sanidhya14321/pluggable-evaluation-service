@@ -7,7 +7,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-CHUNKS = Path(__file__).resolve().parents[2] / "apps" / "rag_bot" / "chunks.jsonl"
+CHUNKS = Path(__file__).resolve().parents[2] / "apps" / "rag_bot" / "data" / "chunks.jsonl"
 TAGS = {"single", "confusable", "multi", "unanswerable"}
 
 

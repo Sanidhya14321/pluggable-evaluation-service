@@ -6,7 +6,7 @@ import pytest
 
 from rag_bot import config
 from rag_bot.index import CorpusMismatch, build_or_load, tokenize
-from rag_bot.ingest import corpus_hash, ingest, read_jsonl
+from rag_bot.ingest import CHUNKS_PATH, corpus_hash, ingest, read_jsonl
 from rag_bot.retrieve import search
 
 CFG = config.load()
@@ -55,7 +55,7 @@ def test_chunk_metadata_complete_and_title_heading_prepended():
 
 def test_committed_chunks_jsonl_matches_fresh_ingest():
     # gold labels are written against chunks.jsonl; it must never drift from the corpus
-    committed = read_jsonl(config.APP_DIR / "chunks.jsonl")
+    committed = read_jsonl(CHUNKS_PATH)
     assert committed == _chunks()
 
 
