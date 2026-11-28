@@ -81,6 +81,7 @@ def load(path: str | None = None, corpus: str | None = None) -> dict[str, Any]:
         "cache_dir": Path(env_cache or base / c["cache_dir"]).resolve(),
         "chunks_file": (base / c["chunks_file"]).resolve(),
         "organization": c.get("organization", ""),
+        "source_labels": dict(c.get("source_labels") or {}),
         "min_relevance": float(c["min_relevance"]),
     }
 

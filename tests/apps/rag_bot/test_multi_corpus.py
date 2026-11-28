@@ -49,7 +49,9 @@ def test_real_chunks_use_slug_ids_and_breadcrumbs(real_chunks):
     tos = [c for c in real_chunks if c.doc_title == "GitHub Terms of Service"]
     assert any(c.chunk_id == "GH-009#a-definitions-p1" for c in tos)
     c = next(c for c in tos if c.chunk_id == "GH-009#a-definitions-p1")
-    assert c.text.startswith("GitHub Terms of Service > A. Definitions")
+    assert c.text.startswith("GitHub: GitHub Terms of Service > A. Definitions")  # source label
+    travel = next(c for c in real_chunks if c.doc_id == "GL-001")
+    assert travel.text.startswith("GitLab: Global Travel and Expense Policy > ")  # source label
 
 
 class FakeLLM:

@@ -89,10 +89,17 @@ def create_app(cfg: dict | None = None, index: Index | None = None, llm=None) ->
             "docs": {ch.doc_id: ch.doc_title for ch in idx.chunks},
         }
 
+    def llm_settings() -> dict | None:
+        try:
+            return get_llm().public()  # provenance for evaluators: model + generation params
+        except (LLMNotConfigured, AttributeError):  # not configured / a test double
+            return None
+
     def config_payload(profile: str | None, corpus: str | None) -> dict:
         c, _ = corpus_of(corpus)
         return {
             **public_config(c, get_profile(profile, c)),
+            "llm": llm_settings(),
             "profiles": sorted(c["profiles"]),
             "corpora": config.corpora(),
         }
@@ -105,6 +112,7 @@ def create_app(cfg: dict | None = None, index: Index | None = None, llm=None) ->
                 "corpus": corpus,
                 "chunks": len(idx.chunks),
                 "corpus_hash": idx.corpus_hash,
+                "chunks_over_embedder_limit": idx.truncated,
             }
         idx = indexes[default]
         return {

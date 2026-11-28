@@ -1,0 +1,35 @@
+# Gold chunks for the 15 ANSWERABLE questions in dev_real.yaml (same order and wording).
+# Retrieval-only dev labels for tuning/retrieval_eval.py — never used for certification.
+# Labelled by the AI assistant (2026-11-29) by reading the chunk text; NOT human-reviewed.
+# A question is a hit if ANY listed chunk is retrieved. A trailing "*" accepts every chunk
+# whose id starts with the prefix (a section and its sub-sections / -pN parts).
+- q: Who can I contact at International SOS during a travel emergency?
+  gold: ["GL-003#business-travel-emergency-support-and-insurance/emergency-assistance-program-with-international-sos*"]
+- q: What does GitHub do with the account of a deceased user?
+  gold: ["GH-011#s1"]
+- q: Can I change my GitHub username?
+  gold: ["GH-013#*"]
+- q: How do I file a DMCA counter notice with GitHub?
+  gold: ["GH-005#how-to-submit-your-counter-notice*"]
+- q: What is the minimum password length in GitLab's password standard?
+  gold: ["GL-034#standard/password-requirements*"]
+- q: How is customer data classified under GitLab's data classification standard?
+  gold: ["GL-033#standard/data-classification-*"]
+- q: What happens to my GitLab laptop when I leave the company?
+  gold: ["GL-017#your-laptop-and-account-steps/can-i-keep-my-laptop*"]
+- q: Who should a manager pick as an onboarding buddy?
+  gold: ["GL-014#managers-who-should-i-pick-as-an-onboarding-buddy-p1"]
+- q: Can I accept a gift from a GitLab vendor?
+  gold: ["GL-009#gifts-and-entertainment-policy/accepting-gifts*"]
+- q: What counts as harassment under GitLab's anti-harassment policy?
+  gold: ["GL-011#types-of-harassment*"]
+- q: How does GitHub handle trademark complaints?
+  gold: ["GH-004#how-does-github-respond-to-reported-trademark-policy-violations*"]
+- q: What does the right to disconnect policy cover for GitLab Ireland?
+  gold: ["GL-029#3-disconnecting-from-work*"]
+- q: Can GitHub remove my private information from a repository?
+  gold: ["GH-003#what-is-private-information*"]
+- q: What mental health support does Modern Health offer GitLab team members?
+  gold: ["GL-044#mental-wellness-support*"]
+- q: How do I report a security incident at GitLab?
+  gold: ["GL-039#*"]

@@ -1,10 +1,17 @@
-"""Thin OpenAI-compatible chat client: pinned model id from env, temperature 0, seed,
-max_tokens 400, timeout + one retry (429s back off per Retry-After, up to 3 waits / 15 s),
-disk cache
-keyed on sha256(model + messages).
+"""Thin OpenAI-compatible chat client: pinned model id from env, temperature 0, seed (optional),
+max_tokens 400, disk cache keyed on sha256(base_url, model, params, messages).
+
+Quota protection (every real call costs provider quota):
+- timeout + ONE retry, only for network errors and 5xx; other 4xx (bad key, bad request) fail at
+  once, since retrying cannot succeed
+- 429: wait per Retry-After / Google retryDelay, up to 3 waits and 15 s in total; longer → fail
+- pacing: RAG_LLM_MIN_INTERVAL_S between real calls (a requests-per-minute free tier)
+- circuit breaker: after 3 consecutive failed calls, fail fast for 60 s without calling the API,
+  so a dead key or exhausted quota costs 3 calls, not one per question
 
 Env: RAG_LLM_MODEL (required; use a dated snapshot), RAG_LLM_BASE_URL, RAG_LLM_API_KEY,
-RAG_LLM_SEED (default 42), RAG_LLM_CACHE_DIR (default .cache/llm)."""
+RAG_LLM_SEED (default 42; "" omits it), RAG_LLM_MAX_TOKENS, RAG_LLM_REASONING_EFFORT,
+RAG_LLM_MIN_INTERVAL_S, RAG_LLM_CACHE_DIR (default .cache/llm)."""
 
 import hashlib
 import json
@@ -91,15 +98,22 @@ class LLMClient:
         )
         return hashlib.sha256(payload.encode()).hexdigest()
 
+    def public(self) -> dict:
+        """Generation settings for provenance (never the key)."""
+        return {"model": self.model, **self.params()}
+
     def complete(self, messages: list[dict]) -> Completion:
         path = self.cache_dir / f"{self.cache_key(messages)}.json"
         if path.exists():
             hit = json.loads(path.read_text())
             return Completion(hit["content"], hit["model"], cached=True)
         body = {"model": self.model, "messages": messages, **self.params()}
-        data = self._post(body)
-        choice = data["choices"][0]
-        content = (choice["message"].get("content") or "").strip()
+        data = self._guarded_post(body)
+        try:
+            choice = data["choices"][0]
+            content = (choice["message"].get("content") or "").strip()
+        except (KeyError, IndexError, TypeError, AttributeError) as exc:
+            raise LLMError(f"malformed completion body: {str(data)[:200]}") from exc
         served = data.get("model") or self.model
         why = choice.get("finish_reason")
         # Never cache or pass on a non-answer or a cut-off answer: it is an error, not a refusal.
@@ -111,8 +125,31 @@ class LLMClient:
                 f"{kind} completion, finish_reason={why}" + (hint if why == "length" else "")
             )
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"model": served, "messages": messages, "content": content}))
+        tmp = path.with_suffix(f".{os.getpid()}.{threading.get_ident()}.tmp")
+        tmp.write_text(json.dumps({"model": served, "messages": messages, "content": content}))
+        tmp.replace(path)  # atomic: a concurrent reader never sees a half-written entry
         return Completion(content, served, cached=False)
+
+    breaker_failures: int = 3
+    breaker_cooldown_s: float = 60.0
+    clock = staticmethod(time.monotonic)  # tests replace this
+
+    def _guarded_post(self, body: dict) -> dict:
+        st = self.__dict__.setdefault("_breaker", {"fails": 0, "open_until": 0.0})
+        if self.clock() < st["open_until"]:
+            raise LLMError(
+                f"LLM circuit open after {self.breaker_failures} consecutive failures; "
+                f"not calling the API for {st['open_until'] - self.clock():.0f}s"
+            )
+        try:
+            data = self._post(body)
+        except LLMError:
+            st["fails"] += 1
+            if st["fails"] >= self.breaker_failures:
+                st["open_until"], st["fails"] = self.clock() + self.breaker_cooldown_s, 0
+            raise
+        st["fails"] = 0
+        return data
 
     rate_limit_waits: int = 3
     rate_limit_budget_s: float = 15.0  # total 429 waiting; stays well under a caller's 30 s timeout
@@ -151,10 +188,14 @@ class LLMClient:
                         continue
                     if r.status_code == 429 or r.status_code >= 500:
                         last = LLMError(f"LLM HTTP {r.status_code}: {r.text[:200]}")
+                    elif r.status_code >= 400:  # bad key / bad request: a retry cannot succeed
+                        raise LLMError(f"LLM HTTP {r.status_code}: {r.text[:200]}")
                     else:
-                        r.raise_for_status()
-                        return r.json()
-                except httpx.HTTPError as exc:
+                        try:
+                            return r.json()
+                        except ValueError as exc:
+                            raise LLMError(f"LLM returned non-JSON: {r.text[:200]}") from exc
+                except httpx.HTTPError as exc:  # network errors / timeouts: retry once
                     last = exc
                 if retries == 0:
                     raise LLMError(f"LLM call failed after retry: {last}")

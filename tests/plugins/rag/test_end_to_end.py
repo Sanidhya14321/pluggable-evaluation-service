@@ -31,7 +31,7 @@ class ExtractiveLLM:
         ctx = messages[1]["content"]
         cid = ctx.split('id="', 1)[1].split('"', 1)[0]
         body = ctx.split("\n\n", 1)[1].split("\n", 1)[0] if "\n\n" in ctx else ""
-        first = ctx.split(")\n", 1)[1].split("\n\n[", 1)[0]
+        first = ctx.split(f'id="{cid}"\n', 1)[1].split("\n\n[", 1)[0]  # block 1's text
         return Completion(f"{first.splitlines()[-1] or body} [{cid}]", "extractive-fake", False)
 
 

@@ -59,7 +59,10 @@ def check_input(q: str) -> tuple[bool, str | None]:
 
 
 def retrieval_gate(hits, min_relevance: float) -> tuple[bool, str | None]:
-    """Refuse when the best fused hit's dense similarity is below min_relevance."""
+    """Refuse when the TOP-RANKED (fused) hit's dense similarity is below min_relevance.
+    Deliberately the top fused hit, not the max dense score over the hits: it is the stricter
+    reading (stops more unanswerable questions before any LLM call), and min_relevance is tuned
+    with the same reading (tuning/gate.py uses search(top_k=1))."""
     if not hits:
         return False, "no chunks retrieved"
     top = hits[0]

@@ -19,10 +19,15 @@ corpora:
     chunks_file: .cache/real/chunks.jsonl  # NOT committed: contains GitLab handbook text
     cache_dir: .cache/index/real
     organization: ""
-    # tuning/dev_real.yaml: lowest answerable 0.718 → 0.68; stops 0/10 unanswerable (they score
-    # 0.688–0.767: 1,167 real chunks cover many adjacent topics). The gate is ~a no-op on real
-    # data; refusing is the model's job. 0.70 would stop 3/10 with only 0.018 headroom.
-    min_relevance: 0.68
+    # front-matter `source` → name prefixed to every chunk ("GitLab: Global Travel … > Hotels").
+    # Questions say "GitLab"/"GitHub" but 255/944 GitLab chunks never do, so dense search
+    # ranked the right chunk 36–241 (test r01/r03/r07/r13/r19/r20/r21). See REAL_WORLD_RESULTS.
+    source_labels: {gitlab: GitLab, github: GitHub}
+    # tuning/dev_real.yaml (re-tuned 2026-11-29 after source_labels re-embedded the corpus):
+    # lowest answerable 0.752 − 0.035 → 0.71; refuses 0/15 dev answerable, stops 4/10 dev
+    # unanswerable before the LLM (they score 0.667–0.777: 1,166 real chunks cover many adjacent
+    # topics, so most refusals are still the model's job). Before the re-embed it was 0.68 (1/10).
+    min_relevance: 0.71
 
 llm:                       # env RAG_LLM_MAX_TOKENS / RAG_LLM_REASONING_EFFORT override
   max_tokens: 400          # the brief's value

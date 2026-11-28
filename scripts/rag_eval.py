@@ -170,8 +170,10 @@ def summary(corpus: str, set_ref: str, runs: list[dict], identical: bool, diffs:
         "",
         "**Determinism:** baseline vs baseline_rerun → "
         + (
-            "identical status, value and reason for every content result (latency is wall-clock "
-            "and the rerun is served from cache, so latency is compared separately, above)."
+            "identical status, value and reason for every content result. The rerun is served "
+            "from the LLM response cache, so this shows the bot + evaluator are deterministic "
+            "given the same model outputs; it does not show the model itself is (latency is "
+            "wall-clock, compared separately above)."
             if identical
             else (
                 f"**{len(diffs)} differences**: " + "; ".join(map(str, diffs[:5]))
@@ -237,9 +239,15 @@ def run_all(args, d: dict, set_ref: str, out: Path) -> None:
     bot = start_bot(port, cache, ROOT / ".cache" / f"rag_bot_{args.corpus}.log", d["prefix"])
     try:
         base = f"http://127.0.0.1:{port}{d['prefix']}"
+        llm = httpx.get(f"{base}/config", timeout=30).json().get("llm")
+        if not llm:  # every case would be a 503: don't run 60 of them
+            sys.exit("rag_bot has no LLM configured (RAG_LLM_MODEL / RAG_LLM_BASE_URL)")
+        print(f"  LLM: {json.dumps(llm, sort_keys=True)}")
         runs = []
         for p in ("baseline", "naive", "baseline_rerun"):
-            runs.append(run(p, f"{base}?profile={p.split('_')[0]}", set_ref, out, p.split("_")[0]))
+            prof = p.split("_")[0]
+            # the served model is part of the target version: provenance in every stored run
+            runs.append(run(p, f"{base}?profile={prof}", set_ref, out, f"{prof}+{llm['model']}"))
             if p == "baseline" and _connector_errors(runs[0]):  # don't spend 60 more LLM calls
                 sys.exit(f"INCOMPLETE RUN: baseline has connector errors; see {out}/baseline.txt")
     finally:

@@ -249,8 +249,17 @@ def _entries_slugged(sections, preamble, min_tokens) -> list[tuple[str, list[str
 
 
 def parse_doc(
-    path: Path, root: Path, split_tokens: int = 350, overlap_tokens: int = 50, min_tokens: int = 25
+    path: Path,
+    root: Path,
+    split_tokens: int = 350,
+    overlap_tokens: int = 50,
+    min_tokens: int = 25,
+    source_labels: dict[str, str] | None = None,
 ) -> list[Chunk]:
+    """`source_labels` maps a front-matter `source` (e.g. "gitlab") to the name put in front of
+    every chunk's title line ("GitLab: Global Travel …"). Questions name the organisation; chunks
+    that never mention it lose dense rank to chunks that repeat it (real r13: gold at dense rank
+    241 without the label, 9 with it removed from the query). Unlabelled docs are unchanged."""
     meta, raw = _front_matter(load_text(path).replace("\r\n", "\n"))
     heads = _headings(raw)
     title = meta.get("title")
@@ -263,6 +272,10 @@ def parse_doc(
     meta = {**pre_meta, **meta}
     title = title or meta.get("title") or path.stem.replace("_", " ").replace("-", " ").title()
     doc_id = next((meta[k] for k in _ID_KEYS if meta.get(k)), None) or slug(path.stem)
+    label = (source_labels or {}).get(meta.get("source", "").lower(), "")
+    # always labelled, even when the title already names the source: measured on the dev set,
+    # skipping it there lowered dev hit@5 from 0.933 to 0.867 (tuning/retrieval_eval.py)
+    head = f"{label}: {title}" if label else title
 
     sections = _sections(raw[first:])
     numbers = [n for n, *_ in sections]
@@ -284,11 +297,11 @@ def parse_doc(
             sec = sid + ("" if len(parts) == 1 else f"-p{j}")
             heading = path_titles[-1]
             if numbered:  # v1 format, kept byte-identical for the synthetic corpus
-                body_text = f"{title} — {' › '.join(path_titles)}\n\n{part}"
+                body_text = f"{head} — {' › '.join(path_titles)}\n\n{part}"
                 section_title = _NUMBERED.sub(r"\2", heading) if sections else heading
                 section_no = sec.removeprefix("s")
             else:
-                body_text = f"{title} > {' > '.join(path_titles)}\n\n{part}"
+                body_text = f"{head} > {' > '.join(path_titles)}\n\n{part}"
                 section_title, section_no = heading, sec
             chunks.append(
                 Chunk(
@@ -308,7 +321,11 @@ def parse_doc(
 
 
 def ingest(
-    corpus_dir: Path, split_tokens: int = 350, overlap_tokens: int = 50, min_tokens: int = 25
+    corpus_dir: Path,
+    split_tokens: int = 350,
+    overlap_tokens: int = 50,
+    min_tokens: int = 25,
+    source_labels: dict[str, str] | None = None,
 ) -> list[Chunk]:
     files = sorted(
         p
@@ -318,7 +335,9 @@ def ingest(
     if not files:
         raise FileNotFoundError(f"no policy documents ({', '.join(SUPPORTED)}) in {corpus_dir}")
     chunks = [
-        c for f in files for c in parse_doc(f, corpus_dir, split_tokens, overlap_tokens, min_tokens)
+        c
+        for f in files
+        for c in parse_doc(f, corpus_dir, split_tokens, overlap_tokens, min_tokens, source_labels)
     ]
     ids = [c.chunk_id for c in chunks]
     if dups := sorted({i for i in ids if ids.count(i) > 1}):
@@ -349,7 +368,11 @@ def read_jsonl(path: Path) -> list[Chunk]:
 def ingest_corpus(cfg: dict) -> list[Chunk]:
     r = cfg["retrieval"]
     return ingest(
-        cfg["corpus_dir"], r["split_tokens"], r.get("overlap_tokens", 50), r.get("min_tokens", 25)
+        cfg["corpus_dir"],
+        r["split_tokens"],
+        r.get("overlap_tokens", 50),
+        r.get("min_tokens", 25),
+        cfg.get("source_labels") or None,
     )
 
 
