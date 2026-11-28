@@ -40,6 +40,23 @@ services:
       - key: ECHO_VERSION
         value: "1.0.0-faulty"
 
+  - type: web
+    name: rag-bot
+    runtime: docker
+    dockerfilePath: ./apps/rag_bot/Dockerfile
+    dockerContext: .            # needs data/policies; model + index are baked in at build time
+    plan: starter               # torch + bge-small need ~600 MB RAM; free (512 MB) is too tight
+    healthCheckPath: /health
+    envVars:
+      - key: RAG_LLM_MODEL
+        sync: false             # set in the Render dashboard (pinned model id)
+      - key: RAG_LLM_BASE_URL
+        sync: false
+      - key: RAG_LLM_API_KEY
+        sync: false             # secret: never in the repo
+      - key: RAG_LLM_REASONING_EFFORT
+        value: low
+
 databases:
   - name: evalcore-db
     plan: free
