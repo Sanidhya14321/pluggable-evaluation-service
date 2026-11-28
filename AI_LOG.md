@@ -533,3 +533,18 @@
   - training works with `test.parquet` deleted;
   - the F1 threshold is tested on a hand-computed fixture.
 - **Not done:** `gbm_fair` (optional; Fairlearn is not installed).
+
+### ml: step 3 — serve ml_target
+- **Prompt:** the Part 3 brief, step 3 (plan mode; plan approved).
+- **Built:**
+  - `ml_target/app.py`: `/predict`, `/models`, `/health`, sha256-verified loading, a strict
+    schema, unknown categories → "missing", batches of 1–5,000 rows, sensitive attributes
+    accepted and ignored;
+  - 17 tests;
+  - a Dockerfile that trains its models at build time.
+- **What the AI got wrong:**
+  - My first Dockerfile copied the app to `/srv/app`, so `config.yaml`'s `../../.cache` pointed
+    at `/.cache` while the fetch script wrote `/srv/.cache`. I caught it by reading the paths
+    before building. The image now mirrors the repo layout.
+  - I first added a per-app `.dockerignore`, which Docker ignores when the build context is the
+    repo root. Moved the rule to the root `.dockerignore`.

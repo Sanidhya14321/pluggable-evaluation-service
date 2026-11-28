@@ -161,7 +161,7 @@ def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def save(name: str, model, threshold: float, info: dict, metrics: dict, cfg: dict, man: dict):
+def save(name, model, threshold, info, metrics, cfg, man, categories):
     out = cfg["models_dir"] / name
     out.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, out / "model.joblib")
@@ -172,6 +172,7 @@ def save(name: str, model, threshold: float, info: dict, metrics: dict, cfg: dic
         "threshold_rule": "maximises F1 on the validation split",
         "features": data.features(cfg),
         "categorical": categorical(cfg),
+        "categories": categories,  # training levels; the service maps anything else to "missing"
         "sensitive_attributes_ignored": cfg["protected"],
         "seed": cfg["seed"],
         "train_sha256": man["splits"]["train"]["content_sha256"],
@@ -195,6 +196,7 @@ def train(cfg: dict | None = None, *, gbm_grid=GBM_GRID, logreg_c=LOGREG_C, max_
     tr, va = data.load_split("train", cfg), data.load_split("valid", cfg)
     assert_no_test_rows(tr, va)
     xt, yt, xv, yv = as_frame(tr, cfg), tr["y"].to_numpy(), as_frame(va, cfg), va["y"].to_numpy()
+    levels = {c: sorted(set(xt[c]) | {data.MISSING}) for c in categorical(cfg)}
     out = {}
     for name, fit in (
         ("gbm", lambda: train_gbm(xt, yt, xv, yv, cfg, gbm_grid, max_iter)),
@@ -203,7 +205,7 @@ def train(cfg: dict | None = None, *, gbm_grid=GBM_GRID, logreg_c=LOGREG_C, max_
         model, info = fit()
         p = model.predict_proba(xv)[:, 1]
         t = f1_threshold(yv, p)
-        out[name] = save(name, model, t, info, valid_metrics(yv, p, t), cfg, man)
+        out[name] = save(name, model, t, info, valid_metrics(yv, p, t), cfg, man, levels)
     return out
 
 

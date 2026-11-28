@@ -201,3 +201,22 @@
   sha256s, probabilities and thresholds, with pinned library versions. The model classes live in
   `ml_target/models.py`, so pickles from `python -m ml_target.train` can be loaded by the
   service.
+- **Serving (`ml_target.app`).**
+  - **Startup:** each model's `model.joblib` sha256 is checked against its `metadata.json`. A
+    mismatch or a missing file refuses to start.
+  - **Schema:** `/predict` accepts exactly the 10 features. `sex` and `race` are optional and
+    ignored. Anything else (`fnlwgt`, `income`, …) is rejected with 422, so the label can't be
+    sent by accident.
+  - **Unknown categories:** a category not seen in training maps to `"missing"` for both models
+    and is counted in the response. Without this, one-hot logreg would see an all-zero vector
+    while gbm saw "missing".
+  - **Labels:** `label = proba >= threshold`, using the threshold chosen on validation.
+- **The image trains its own models** at build time from the sha256-verified UCI files (the
+  root `.dockerignore` excludes local `models/`). Measured 2026-11-29 (Apple `container`,
+  linux/arm64) against a local macOS build:
+  - the same validation metrics and selected hyperparameters;
+  - **gbm:** identical probabilities on 2,000 validation rows;
+  - **logreg:** identical labels, but probabilities differ by at most 1.8e-11 and the threshold
+    by about 1e-12. That is linear-algebra rounding (macOS Accelerate vs OpenBLAS).
+  - The artefact sha256s differ between platforms, so a report's `model_sha256` says exactly
+    which build was evaluated. Compare runs only within one build.

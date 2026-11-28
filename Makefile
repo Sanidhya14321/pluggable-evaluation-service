@@ -5,6 +5,7 @@ EVALCORE ?= $(VENV)/bin/evalcore
 ECHO_PORT ?= 8765
 
 RAG_PORT ?= 8001
+ML_PORT  ?= 8002
 
 .PHONY: rag-ingest rag-index serve-rag install test lint fmt serve serve-echo run-echo run-echo-broken stack-up stack-test stack-down
 
@@ -89,3 +90,6 @@ ml-data: ml-fetch                 # clean + split → .cache/ml/*.parquet + mani
 
 ml-train:                         # gbm + logreg → apps/ml_target/models/ (train/valid only)
 	cd apps/ml_target && ../../$(PY) -m ml_target.train
+
+serve-ml:
+	cd apps/ml_target && ../../$(VENV)/bin/uvicorn ml_target.app:app --port $(ML_PORT)
