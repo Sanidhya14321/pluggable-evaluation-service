@@ -548,3 +548,24 @@
     before building. The image now mirrors the repo layout.
   - I first added a per-app `.dockerignore`, which Docker ignores when the build context is the
     repo root. Moved the rule to the root `.dockerignore`.
+
+### ml: step 4 — plugins/ml, thresholds, test sets
+- **Prompt:** the Part 3 brief, step 4 (plan mode; plan approved). Used the new-plugin and
+  new-check skills.
+- **Built:**
+  - `plugins/ml/` (dataset loader, connector, numpy metrics, 10 checks);
+  - `configs/thresholds/ml.yaml`, written with its justification *before* any test-set run;
+  - two published sets, `ml/adult_test@v1` and `ml/adult_test_no_sensitive@v1`, each 17
+    batches of hash-pinned references;
+  - 23 plugin tests, including hand-computed AUC, F1, ECE, Brier and PSI, and an in-process
+    run through the core's runner on the **validation** split.
+  - `git diff --stat 0d18908 -- evalcore/` is empty.
+- **What the AI got wrong:**
+  - A test fixture used an `age>60` slice on ages that stop at 59, so the slice was empty. The
+    test caught it.
+  - My plan said to run the CLI on `adult_test` as step 4 verification. I changed that before
+    running it, because the brief says the held-out set is used once, for evaluation (step 5).
+    The CLI was smoke-tested on a scratch set over the validation split instead.
+- **Noted, not hidden:** in the smoke run, ECE's bootstrap CI sat above its point estimate
+  (0.0040 vs CI 0.005–0.013). ECE is biased upward and resampling adds to the bias. This is
+  documented in TECHNICAL.md.

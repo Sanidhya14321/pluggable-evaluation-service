@@ -220,3 +220,67 @@
     by about 1e-12. That is linear-algebra rounding (macOS Accelerate vs OpenBLAS).
   - The artefact sha256s differ between platforms, so a report's `model_sha256` says exactly
     which build was evaluated. Compare runs only within one build.
+
+### Option C thresholds (written before any test-set run, then frozen)
+These are the brief's starting values, set on 2026-11-29 before `adult.test` was evaluated.
+- **Performance:** `auc ≥ 0.90`, `f1 ≥ 0.68`, `accuracy ≥ 0.85`. F1 and accuracy are measured
+  at each model's own threshold, chosen on validation. These are typical values for a good
+  Adult classifier: they separate a usable model from a naive one.
+- **Calibration:** `ece ≤ 0.03` (15 equal-frequency bins). Brier and the reliability curve are
+  reported in the reason.
+- **Fairness gate:** `equal_opportunity_gap ≤ 0.10`, by the declared `sex`. Among people who
+  really earn >50K, the share the model recognises may differ by at most 10 points between
+  groups.
+- **Selection-rate ratio is reported, not required.** In `adult.data`, 30.6 % of men and 10.9 %
+  of women earn >50K. Requiring the 80 % rule would force a model to predict positives for women
+  at about 0.8× the men's rate, roughly 2.3× the women's actual rate. That means many false
+  positives for women, or withholding true positives from men. Demographic parity and equal
+  error rates conflict when base rates differ, so equal opportunity is the gate and the ratio
+  is shown for transparency.
+- **Drift:** `max_psi ≤ 0.10` (the "stable" band) on the main eval vs the train reference. The
+  drift slices (age > 50, hours ≥ 50, born outside the US) are shifted on purpose to show the
+  detector firing; they are reported as `psi_slices` and are not a gate. PSI has no CI: it is
+  a deterministic statistic of the full sample.
+- **Latency:** `latency_p95_ms ≤ 500` per batch of 1,000 rows (the core metric over cases).
+- **Integrity gates:** `predictions_valid` (per batch) and `consistent_model` (one artefact and
+  threshold per run).
+- **Low confidence:** flagged when the CI straddles the threshold, when n < 30, or when a
+  measured group has fewer than 100 rows.
+
+### The ml plugin and its test sets (step 4)
+- **A case is a batch of 1,000 held-out rows.** The core computes latency p50/p95 per
+  observation, which is per case, so batches give per-batch latency without touching
+  `evalcore/`. Run-level checks join every batch back to its rows. Predictions are matched by
+  `row_id`, and a mismatch is an error.
+- **Test sets hold references, not data.** Each case stores `{path, content_sha256, rows}` for
+  the eval parquet, its batch range and the declared config: the target column, positive label,
+  sensitive attribute, the drift reference (the train split) and the drift slices. The core's
+  checksum therefore freezes the data hash and the declarations. The plugin re-hashes the data
+  on load (`plugins/ml/dataset.py`), and a mismatch errors the run.
+- **Review of the ml sets.** The brief calls them human-authored configuration to be reviewed
+  and published. `scripts/build_ml_testsets.py --publish` reviews them as
+  `auto-check (delegated by <user>)`, following the project's rule for delegated reviews, and
+  only after automated checks pass:
+  - the hashes and row counts match;
+  - the declared columns exist;
+  - the batches cover every row exactly once;
+  - the reference is the train split and the eval rows all come from `adult.test`;
+  - every slice is non-empty.
+- **Held-out discipline.** The end-to-end tests and the CLI smoke test use the *validation*
+  split. `adult.test` is first evaluated in step 5.
+- **Bootstrap CIs.**
+  - auc, f1, accuracy and ece use the core's seeded `ctx.bootstrap` (n = 1000).
+  - The fairness gaps use a seeded **stratified** bootstrap within each group
+    (`metrics.stratified_bootstrap`). Every group keeps its size, and a group with positives
+    keeps them, so TPR is always defined.
+  - **ECE's CI can lie above its point estimate** (validation smoke run: 0.0040 with CI
+    0.005–0.013). ECE is biased upward and resampling adds to that bias, so the interval is
+    conservative.
+  - PSI has no CI.
+- **PSI.**
+  - numeric features: 10 reference-quantile bins, with duplicate edges collapsed (capital-gain
+    is about 92 % zeros);
+  - categorical features: a bin per reference category, plus "other" for unseen categories;
+  - ε = 1e-4 smoothing;
+  - drift is checked on all 12 columns except the target and id, including sex and race:
+    population drift matters even for columns the model ignores.

@@ -1,0 +1,26 @@
+# Thresholds for the ml plugin: the Part 3 brief's starting values, written down BEFORE any
+# evaluation run on adult.test (2026-11-29) and frozen. Justification: docs/TECHNICAL.md
+# ("Option C thresholds"). Never moved to make a model certify.
+checks:
+  # ---- certification gates (required) ----
+  auc:                    {min: 0.90, required: true}
+  f1:                     {min: 0.68, required: true}   # at the model's own (validation) threshold
+  accuracy:               {min: 0.85, required: true}
+  ece:                    {max: 0.03, required: true}   # 15 equal-frequency bins; Brier in reason
+  equal_opportunity_gap:  {max: 0.10, required: true}   # max−min TPR across declared groups
+  max_psi:                {max: 0.10, required: true}   # main eval vs train reference: "stable"
+  latency_p95_ms:         {max: 500,  required: true}   # per batch of 1,000 rows (core metric)
+  predictions_valid:      {required: true}              # per batch: well-formed predictions
+  consistent_model:       {required: true}              # one artefact + threshold for the run
+
+  # ---- reported, never block ----
+  # Adult's base rates differ by sex (30.6% of men vs 10.9% of women earn >50K in adult.data).
+  # A selection-rate ratio >= 0.8 ("80% rule") would require predicting positives for women at
+  # roughly 0.8x the men's rate, i.e. far more false positives for women or far fewer true
+  # positives for men than the data supports: parity of outcomes conflicts with equal error
+  # rates when base rates differ. So the gate is equal opportunity (same TPR for people who
+  # truly earn >50K); the ratio is shown so the disparity is visible, not hidden.
+  selection_rate_ratio:   {min: 0.80, required: false}
+  # Slices are deliberately shifted subsets (e.g. age>50): they show the drift detector fires.
+  # A large PSI there is expected and is not a model failure.
+  psi_slices:             {max: 0.10, required: false}

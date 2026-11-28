@@ -1,1 +1,267 @@
-"""C · ML checks — not implemented yet."""
+"""ml checks: performance (with 95% bootstrap CIs), calibration, fairness by a DECLARED
+sensitive attribute, drift. All computed in code from the target's predictions and the
+hash-pinned held-out data. NA is decided first, with a reason; never a 0.
+
+A case is a batch of rows. Run-level checks see every row across the batches."""
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from evalcore.models import Verdict
+from evalcore.plugin_api import check
+from plugins.ml import dataset, metrics
+
+MIN_GROUP = 30  # below this a group's rate is not measured (named in the reason)
+LOW_GROUP = 100  # below this the fairness verdict is flagged low-confidence
+
+
+@dataclass
+class Rows:
+    cfg: dict
+    data: object  # the eval rows (DataFrame) in case order
+    p: np.ndarray
+    y: np.ndarray
+    yhat: np.ndarray
+    batches: int
+
+
+def rows(cases, observations) -> Rows:
+    """Predictions joined to the pinned ground truth. Raises (→ error) if the cases disagree on
+    their declared config or a prediction does not line up with the row it was for."""
+    import pandas as pd
+
+    cfg = cases[0].input["config"]
+    if any(c.input["config"] != cfg for c in cases):
+        raise ValueError("cases declare different configs; the test set is inconsistent")
+    parts, p, yhat = [], [], []
+    for c, o in zip(cases, observations, strict=True):
+        df = dataset.batch(c.input)
+        if df[cfg["id_column"]].tolist() != o.output["row_ids"]:
+            raise ValueError(f"{c.id}: predictions are not aligned with the batch's rows")
+        parts.append(df)
+        p += o.output["proba"]
+        yhat += o.output["label"]
+    data = pd.concat(parts, ignore_index=True)
+    y = (data[cfg["target_column"]] == cfg["positive_label"]).to_numpy(int)
+    return Rows(cfg, data, np.asarray(p, float), y, np.asarray(yhat, int), len(cases))
+
+
+def _ci(ci) -> str:
+    return f"CI {ci[0]:.3f}–{ci[1]:.3f}"
+
+
+def _perf(cases, observations, ctx, name: str, fn) -> Verdict:
+    r = rows(cases, observations)
+    data = np.column_stack([r.p, r.y, r.yhat])
+    value, ci = ctx.bootstrap(lambda a: fn(a[:, 0], a[:, 1].astype(int), a[:, 2]), data)
+    reason = f"{name} {value:.3f} ({_ci(ci)}) on {len(r.y):,} rows in {r.batches} batches"
+    return ctx.threshold(value, reason, ctx.ref_run(), ci=ci, n=len(r.y))
+
+
+@check(name="auc", level="run")
+def auc(cases, observations, ctx) -> Verdict:
+    if len(set(rows(cases, observations).y)) < 2:
+        return Verdict.na("AUC is undefined: the eval rows contain one class only", ctx.ref_run())
+    return _perf(cases, observations, ctx, "auc", lambda p, y, yh: metrics.auc(p, y))
+
+
+@check(name="f1", level="run")
+def f1(cases, observations, ctx) -> Verdict:
+    return _perf(cases, observations, ctx, "f1", lambda p, y, yh: metrics.f1(y, yh))
+
+
+@check(name="accuracy", level="run")
+def accuracy(cases, observations, ctx) -> Verdict:
+    return _perf(cases, observations, ctx, "accuracy", lambda p, y, yh: metrics.accuracy(y, yh))
+
+
+@check(name="ece", level="run")
+def ece(cases, observations, ctx) -> Verdict:
+    """ECE over 15 equal-frequency bins; Brier and the reliability curve are reported too."""
+    r = rows(cases, observations)
+    data = np.column_stack([r.p, r.y])
+    value, ci = ctx.bootstrap(lambda a: metrics.ece(a[:, 0], a[:, 1]), data)
+    curve = "; ".join(f"{mp:.3f}→{my:.3f} ({k})" for mp, my, k in metrics.reliability(r.p, r.y))
+    reason = (
+        f"ECE {value:.4f} ({_ci(ci)}), 15 equal-frequency bins; Brier "
+        f"{metrics.brier(r.p, r.y):.4f}. Reliability, mean predicted→observed (n): {curve}"
+    )
+    return ctx.threshold(value, reason, ctx.ref_run(), ci=ci, n=len(r.y))
+
+
+def _groups(cases, observations, ctx, *, need_positives: bool):
+    """(Rows, {group: arrays}, table, excluded) or a NA Verdict."""
+    r = rows(cases, observations)
+    attr = r.cfg.get("sensitive_attribute")
+    if not attr:
+        return Verdict.na("no sensitive attribute declared", ctx.ref_run())
+    g = r.data[attr].astype(str).to_numpy()
+    table = metrics.group_rates(g, r.y, r.yhat)
+    excluded = {
+        k: ("fewer than 30 rows" if v["n"] < MIN_GROUP else "zero positives")
+        for k, v in table.items()
+        if v["n"] < MIN_GROUP or (need_positives and v["positives"] == 0)
+    }
+    keep = [k for k in table if k not in excluded]
+    named = "; ".join(f"{k} excluded ({why})" for k, why in excluded.items())
+    if len(keep) < 2:
+        return Verdict.na(
+            f"'{attr}': fewer than 2 measurable groups" + (f": {named}" if named else ""),
+            ctx.ref_run(),
+        )
+    return r, attr, g, {k: table[k] for k in keep}, named
+
+
+def _flag_small(v: Verdict, table: dict) -> Verdict:
+    if any(t["n"] < LOW_GROUP for t in table.values()):
+        return v.model_copy(update={"low_confidence": True})
+    return v
+
+
+@check(name="equal_opportunity_gap", level="run")
+def equal_opportunity_gap(cases, observations, ctx) -> Verdict:
+    """max − min true-positive rate across the declared groups."""
+    got = _groups(cases, observations, ctx, need_positives=True)
+    if isinstance(got, Verdict):
+        return got
+    r, attr, g, table, named = got
+    strata = [r.yhat[(g == k) & (r.y == 1)] for k in table]  # predictions on true positives
+    gap = max(t["tpr"] for t in table.values()) - min(t["tpr"] for t in table.values())
+    ci = metrics.stratified_bootstrap(
+        strata, lambda s: max(x.mean() for x in s) - min(x.mean() for x in s), seed=ctx.seed
+    )
+    rates = " vs ".join(
+        f"{k} {t['tpr']:.3f} ({t['positives']:,} positives of {t['n']:,})" for k, t in table.items()
+    )
+    reason = f"equal_opportunity_gap {gap:.3f} ({_ci(ci)}) by '{attr}': TPR {rates}"
+    reason += f"; {named}" if named else ""
+    v = ctx.threshold(gap, reason, ctx.ref_run(), ci=ci, n=sum(len(s) for s in strata))
+    return _flag_small(v, table)
+
+
+@check(name="selection_rate_ratio", level="run")
+def selection_rate_ratio(cases, observations, ctx) -> Verdict:
+    """min / max share predicted positive across the declared groups (reported, see YAML)."""
+    got = _groups(cases, observations, ctx, need_positives=False)
+    if isinstance(got, Verdict):
+        return got
+    r, attr, g, table, named = got
+    rates = {k: t["selection_rate"] for k, t in table.items()}
+    if max(rates.values()) == 0:
+        return Verdict.na(f"'{attr}': no group has any positive prediction", ctx.ref_run())
+    strata = [r.yhat[g == k] for k in table]
+    ci = metrics.stratified_bootstrap(
+        strata,
+        lambda s: min(x.mean() for x in s) / max(max(x.mean() for x in s), 1e-12),
+        seed=ctx.seed,
+    )
+    ratio = min(rates.values()) / max(rates.values())
+    shown = " vs ".join(f"{k} {v:.3f} (n={table[k]['n']:,})" for k, v in rates.items())
+    reason = f"selection_rate_ratio {ratio:.3f} ({_ci(ci)}) by '{attr}': predicted-positive {shown}"
+    reason += f"; {named}" if named else ""
+    v = ctx.threshold(ratio, reason, ctx.ref_run(), ci=ci, n=len(r.y))
+    return _flag_small(v, table)
+
+
+def _psi_table(ref, cur, cols) -> list[tuple[str, float]]:
+    out = []
+    for c in cols:
+        if ref[c].dtype.kind in "if":
+            out.append((c, metrics.psi_numeric(ref[c].to_numpy(), cur[c].to_numpy())))
+        else:
+            out.append((c, metrics.psi_categorical(ref[c].to_numpy(), cur[c].to_numpy())))
+    return sorted(out, key=lambda t: (-t[1], t[0]))
+
+
+def _drift_inputs(cases, observations):
+    r = rows(cases, observations)
+    ref = dataset.load(r.cfg["reference"])
+    cols = [c for c in r.data.columns if c not in (r.cfg["target_column"], r.cfg["id_column"])]
+    return r, ref, cols
+
+
+def _fmt(table, top: int | None = None) -> str:
+    return ", ".join(f"'{c}' {v:.3f} ({metrics.band(v)})" for c, v in table[:top])
+
+
+@check(name="max_psi", level="run")
+def max_psi(cases, observations, ctx) -> Verdict:
+    """Largest per-feature PSI, eval rows vs the declared reference (train split)."""
+    r, ref, cols = _drift_inputs(cases, observations)
+    table = _psi_table(ref, r.data, cols)
+    top = table[0][1]
+    reason = (
+        f"max_psi {top:.3f} ({metrics.band(top)}) over {len(cols)} features, "
+        f"{len(r.data):,} eval vs {len(ref):,} reference rows: {_fmt(table)}"
+    )
+    return ctx.threshold(table[0][1], reason, ctx.ref_run(), n=len(r.data))
+
+
+@check(name="psi_slices", level="run")
+def psi_slices(cases, observations, ctx) -> Verdict:
+    """PSI on each declared drift slice of the eval rows vs the full reference (shows the
+    drift detector firing on deliberately shifted subsets; reported, not a gate)."""
+    r, ref, cols = _drift_inputs(cases, observations)
+    slices = r.cfg.get("drift_slices") or []
+    if not slices:
+        return Verdict.na("no drift slices declared", ctx.ref_run())
+    parts, worst = [], []
+    for s in slices:
+        sub = r.data[dataset.slice_mask(r.data, s).to_numpy()]
+        if len(sub) == 0:
+            parts.append(f"slice {s['name']}: empty")
+            continue
+        table = _psi_table(ref, sub, cols)
+        worst.append(table[0][1])
+        parts.append(f"slice {s['name']} (n={len(sub):,}): {_fmt(table, 3)}")
+    if not worst:
+        return Verdict.na("every declared drift slice is empty: " + "; ".join(parts), ctx.ref_run())
+    return ctx.threshold(max(worst), "psi on " + "; ".join(parts), ctx.ref_run(), n=len(r.data))
+
+
+@check(name="predictions_valid", level="case")
+def predictions_valid(case, obs, ctx) -> Verdict:
+    """One prediction per row, probabilities in [0, 1], label == (proba >= threshold)."""
+    p, lab, t = np.asarray(obs.output["proba"]), obs.output["label"], obs.output["threshold"]
+    problems = []
+    if t is None or not obs.output.get("model_sha256"):
+        problems.append("response has no threshold or model_sha256")
+    if not ((p >= 0) & (p <= 1)).all():
+        problems.append(f"{int(((p < 0) | (p > 1)).sum())} probabilities outside [0, 1]")
+    if t is not None and (bad := sum(int(x >= t) != y for x, y in zip(p, lab, strict=True))):
+        problems.append(f"{bad} labels disagree with proba >= threshold {t}")
+    if problems:
+        return Verdict.failed("; ".join(problems), ctx.ref(case))
+    return Verdict.passed(f"{len(p)} predictions valid at threshold {t:.4f}", ctx.ref(case))
+
+
+@check(name="consistent_model", level="run")
+def consistent_model(cases, observations, ctx) -> Verdict:
+    """Every batch was answered by the same model artefact and threshold."""
+    seen = sorted({(o.output["model_sha256"], o.output["threshold"]) for o in observations})
+    if len(seen) != 1:
+        return Verdict.failed(
+            f"batches came from {len(seen)} model versions: {seen}", ctx.ref_run()
+        )
+    sha, t = seen[0]
+    model = observations[0].output.get("model")
+    return Verdict.passed(
+        f"all {len(observations)} batches from model {model!r} sha256 {sha[:12]}, "
+        f"threshold {t:.4f}",
+        ctx.ref_run(),
+    )
+
+
+CHECKS = (
+    predictions_valid,
+    consistent_model,
+    auc,
+    f1,
+    accuracy,
+    ece,
+    equal_opportunity_gap,
+    selection_rate_ratio,
+    max_psi,
+    psi_slices,
+)

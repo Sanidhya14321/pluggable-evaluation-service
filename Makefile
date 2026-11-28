@@ -11,7 +11,7 @@ ML_PORT  ?= 8002
 
 install:
 	uv venv --allow-existing --python 3.11 $(VENV)
-	uv pip install --python $(PY) -e ".[dev]"
+	uv pip install --python $(PY) -e ".[dev,ml]"
 	uv pip install --python $(PY) -r apps/rag_bot/requirements.txt
 	uv pip install --python $(PY) -r apps/ml_target/requirements.txt
 

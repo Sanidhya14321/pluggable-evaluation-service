@@ -1,1 +1,61 @@
-"""C · ML connector — not implemented yet."""
+"""Sends one case's batch of rows to POST {base}/predict and returns the predictions.
+
+Target URL: http://host:8002?model=gbm (query params from the URL win over target.params).
+Every column except the target and the id column is sent (sex/race are part of the record;
+the service declares that it ignores them). The label is never sent."""
+
+import time
+from urllib.parse import parse_qs, urlsplit, urlunsplit
+
+import httpx
+
+from evalcore.models import Case, Observation, TargetConfig
+from plugins.ml import dataset
+
+
+def split_target(target: TargetConfig) -> tuple[str, dict[str, str]]:
+    parts = urlsplit(target.url)
+    query = {k: v[-1] for k, v in parse_qs(parts.query).items()}
+    base = urlunsplit((parts.scheme, parts.netloc, parts.path.rstrip("/"), "", ""))
+    return base, {**{k: str(v) for k, v in target.params.items()}, **query}
+
+
+def payload_rows(case: Case) -> tuple[list[str], list[dict]]:
+    cfg = case.input["config"]
+    df = dataset.batch(case.input)
+    feats = df.drop(columns=[cfg["target_column"], cfg["id_column"]])
+    return df[cfg["id_column"]].tolist(), feats.to_dict("records")
+
+
+class MlHttpConnector:
+    name = "ml-http"
+
+    def invoke(self, case: Case, target: TargetConfig) -> Observation:
+        base, params = split_target(target)
+        ids, rows = payload_rows(case)
+        t0 = time.perf_counter()
+        r = httpx.post(
+            f"{base}/predict",
+            params=params,
+            json={"rows": rows},
+            headers=target.headers,
+            timeout=target.timeout_s,
+        )
+        latency = (time.perf_counter() - t0) * 1000
+        r.raise_for_status()
+        body = r.json()
+        preds = body["predictions"]
+        if len(preds) != len(rows):
+            raise ValueError(f"sent {len(rows)} rows, got {len(preds)} predictions")
+        return Observation(
+            output={
+                "row_ids": ids,
+                "proba": [float(p["proba"]) for p in preds],
+                "label": [int(p["label"]) for p in preds],
+                "model": body.get("model"),
+                "model_sha256": body.get("model_sha256"),
+                "threshold": body.get("threshold"),
+            },
+            raw=body,
+            latency_ms=latency,
+        )

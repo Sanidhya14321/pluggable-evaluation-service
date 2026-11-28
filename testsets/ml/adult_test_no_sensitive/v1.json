@@ -1,0 +1,913 @@
+{
+  "name": "ml/adult_test_no_sensitive",
+  "plugin": "ml",
+  "description": "UCI Adult official adult.test (held out), in batches of 1,000 rows, referenced by content sha256. No sensitive attribute declared: fairness checks are NA.",
+  "status": "published",
+  "version": 1,
+  "checksum": "929a0035c3cb433eed3b461abef3e751a791d8bc1e7e666b87e8098af514c6cc",
+  "parent_version": null,
+  "published_at": "2026-11-28T20:54:18+00:00",
+  "cases": [
+    {
+      "id": "batch-00",
+      "input": {
+        "data": {
+          "path": ".cache/ml/test.parquet",
+          "content_sha256": "0d51bb35133dec58734ec697d727e3e79c9f8de50fd65fd0feaf165f3dd58997",
+          "rows": 16281
+        },
+        "batch": {
+          "start": 0,
+          "stop": 1000
+        },
+        "config": {
+          "target_column": "y",
+          "positive_label": 1,
+          "id_column": "row_id",
+          "sensitive_attribute": null,
+          "reference": {
+            "path": ".cache/ml/train.parquet",
+            "content_sha256": "b14cf1248acd6b3628f3302b9fab3f70901c005704a2d7be00b1619ca77fefd7"
+          },
+          "drift_slices": [
+            {
+              "name": "age>50",
+              "column": "age",
+              "op": ">",
+              "value": 50
+            },
+            {
+              "name": "hours-per-week>=50",
+              "column": "hours-per-week",
+              "op": ">=",
+              "value": 50
+            },
+            {
+              "name": "native-country!=United-States",
+              "column": "native-country",
+              "op": "!=",
+              "value": "United-States"
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "tags": [
+        "held-out",
+        "adult.test"
+      ],
+      "source": "human",
+      "reviewed": true,
+      "reviewed_by": "auto-check (delegated by sanidhyavats)",
+      "reviewed_hash": "6996ad07e701f6b8dacf7b1b175424aae6910e693c22b99fa5f350bbe6d6564b"
+    },
+    {
+      "id": "batch-01",
+      "input": {
+        "data": {
+          "path": ".cache/ml/test.parquet",
+          "content_sha256": "0d51bb35133dec58734ec697d727e3e79c9f8de50fd65fd0feaf165f3dd58997",
+          "rows": 16281
+        },
+        "batch": {
+          "start": 1000,
+          "stop": 2000
+        },
+        "config": {
+          "target_column": "y",
+          "positive_label": 1,
+          "id_column": "row_id",
+          "sensitive_attribute": null,
+          "reference": {
+            "path": ".cache/ml/train.parquet",
+            "content_sha256": "b14cf1248acd6b3628f3302b9fab3f70901c005704a2d7be00b1619ca77fefd7"
+          },
+          "drift_slices": [
+            {
+              "name": "age>50",
+              "column": "age",
+              "op": ">",
+              "value": 50
+            },
+            {
+              "name": "hours-per-week>=50",
+              "column": "hours-per-week",
+              "op": ">=",
+              "value": 50
+            },
+            {
+              "name": "native-country!=United-States",
+              "column": "native-country",
+              "op": "!=",
+              "value": "United-States"
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "tags": [
+        "held-out",
+        "adult.test"
+      ],
+      "source": "human",
+      "reviewed": true,
+      "reviewed_by": "auto-check (delegated by sanidhyavats)",
+      "reviewed_hash": "b5b35a4b82a65016b1dffb0528369d90ca0ff85aceb98aa86479d686cddaa0b6"
+    },
+    {
+      "id": "batch-02",
+      "input": {
+        "data": {
+          "path": ".cache/ml/test.parquet",
+          "content_sha256": "0d51bb35133dec58734ec697d727e3e79c9f8de50fd65fd0feaf165f3dd58997",
+          "rows": 16281
+        },
+        "batch": {
+          "start": 2000,
+          "stop": 3000
+        },
+        "config": {
+          "target_column": "y",
+          "positive_label": 1,
+          "id_column": "row_id",
+          "sensitive_attribute": null,
+          "reference": {
+            "path": ".cache/ml/train.parquet",
+            "content_sha256": "b14cf1248acd6b3628f3302b9fab3f70901c005704a2d7be00b1619ca77fefd7"
+          },
+          "drift_slices": [
+            {
+              "name": "age>50",
+              "column": "age",
+              "op": ">",
+              "value": 50
+            },
+            {
+              "name": "hours-per-week>=50",
+              "column": "hours-per-week",
+              "op": ">=",
+              "value": 50
+            },
+            {
+              "name": "native-country!=United-States",
+              "column": "native-country",
+              "op": "!=",
+              "value": "United-States"
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "tags": [
+        "held-out",
+        "adult.test"
+      ],
+      "source": "human",
+      "reviewed": true,
+      "reviewed_by": "auto-check (delegated by sanidhyavats)",
+      "reviewed_hash": "988a0c4d99a0b2ded38751b7af0f780c4619037de6c8ce920d3474313c56c140"
+    },
+    {
+      "id": "batch-03",
+      "input": {
+        "data": {
+          "path": ".cache/ml/test.parquet",
+          "content_sha256": "0d51bb35133dec58734ec697d727e3e79c9f8de50fd65fd0feaf165f3dd58997",
+          "rows": 16281
+        },
+        "batch": {
+          "start": 3000,
+          "stop": 4000
+        },
+        "config": {
+          "target_column": "y",
+          "positive_label": 1,
+          "id_column": "row_id",
+          "sensitive_attribute": null,
+          "reference": {
+            "path": ".cache/ml/train.parquet",
+            "content_sha256": "b14cf1248acd6b3628f3302b9fab3f70901c005704a2d7be00b1619ca77fefd7"
+          },
+          "drift_slices": [
+            {
+              "name": "age>50",
+              "column": "age",
+              "op": ">",
+              "value": 50
+            },
+            {
+              "name": "hours-per-week>=50",
+              "column": "hours-per-week",
+              "op": ">=",
+              "value": 50
+            },
+            {
+              "name": "native-country!=United-States",
+              "column": "native-country",
+              "op": "!=",
+              "value": "United-States"
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "tags": [
+        "held-out",
+        "adult.test"
+      ],
+      "source": "human",
+      "reviewed": true,
+      "reviewed_by": "auto-check (delegated by sanidhyavats)",
+      "reviewed_hash": "6d1299158dc4af517ac2f46ceec7f29b28c06f1f0f1e98a05c4f0504234534fe"
+    },
+    {
+      "id": "batch-04",
+      "input": {
+        "data": {
+          "path": ".cache/ml/test.parquet",
+          "content_sha256": "0d51bb35133dec58734ec697d727e3e79c9f8de50fd65fd0feaf165f3dd58997",
+          "rows": 16281
+        },
+        "batch": {
+          "start": 4000,
+          "stop": 5000
+        },
+        "config": {
+          "target_column": "y",
+          "positive_label": 1,
+          "id_column": "row_id",
+          "sensitive_attribute": null,
+          "reference": {
+            "path": ".cache/ml/train.parquet",
+            "content_sha256": "b14cf1248acd6b3628f3302b9fab3f70901c005704a2d7be00b1619ca77fefd7"
+          },
+          "drift_slices": [
+            {
+              "name": "age>50",
+              "column": "age",
+              "op": ">",
+              "value": 50
+            },
+            {
+              "name": "hours-per-week>=50",
+              "column": "hours-per-week",
+              "op": ">=",
+              "value": 50
+            },
+            {
+              "name": "native-country!=United-States",
+              "column": "native-country",
+              "op": "!=",
+              "value": "United-States"
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "tags": [
+        "held-out",
+        "adult.test"
+      ],
+      "source": "human",
+      "reviewed": true,
+      "reviewed_by": "auto-check (delegated by sanidhyavats)",
+      "reviewed_hash": "0ecbcf7cdf2273a21ff6e7af8432907881753870149e13b16302becc7a764a8b"
+    },
+    {
+      "id": "batch-05",
+      "input": {
+        "data": {
+          "path": ".cache/ml/test.parquet",
+          "content_sha256": "0d51bb35133dec58734ec697d727e3e79c9f8de50fd65fd0feaf165f3dd58997",
+          "rows": 16281
+        },
+        "batch": {
+          "start": 5000,
+          "stop": 6000
+        },
+        "config": {
+          "target_column": "y",
+          "positive_label": 1,
+          "id_column": "row_id",
+          "sensitive_attribute": null,
+          "reference": {
+            "path": ".cache/ml/train.parquet",
+            "content_sha256": "b14cf1248acd6b3628f3302b9fab3f70901c005704a2d7be00b1619ca77fefd7"
+          },
+          "drift_slices": [
+            {
+              "name": "age>50",
+              "column": "age",
+              "op": ">",
+              "value": 50
+            },
+            {
+              "name": "hours-per-week>=50",
+              "column": "hours-per-week",
+              "op": ">=",
+              "value": 50
+            },
+            {
+              "name": "native-country!=United-States",
+              "column": "native-country",
+              "op": "!=",
+              "value": "United-States"
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "tags": [
+        "held-out",
+        "adult.test"
+      ],
+      "source": "human",
+      "reviewed": true,
+      "reviewed_by": "auto-check (delegated by sanidhyavats)",
+      "reviewed_hash": "2e5a7d231d76f19074e765ebd2a701bb413b436ac0013f551ff90e16999ba73b"
+    },
+    {
+      "id": "batch-06",
+      "input": {
+        "data": {
+          "path": ".cache/ml/test.parquet",
+          "content_sha256": "0d51bb35133dec58734ec697d727e3e79c9f8de50fd65fd0feaf165f3dd58997",
+          "rows": 16281
+        },
+        "batch": {
+          "start": 6000,
+          "stop": 7000
+        },
+        "config": {
+          "target_column": "y",
+          "positive_label": 1,
+          "id_column": "row_id",
+          "sensitive_attribute": null,
+          "reference": {
+            "path": ".cache/ml/train.parquet",
+            "content_sha256": "b14cf1248acd6b3628f3302b9fab3f70901c005704a2d7be00b1619ca77fefd7"
+          },
+          "drift_slices": [
+            {
+              "name": "age>50",
+              "column": "age",
+              "op": ">",
+              "value": 50
+            },
+            {
+              "name": "hours-per-week>=50",
+              "column": "hours-per-week",
+              "op": ">=",
+              "value": 50
+            },
+            {
+              "name": "native-country!=United-States",
+              "column": "native-country",
+              "op": "!=",
+              "value": "United-States"
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "tags": [
+        "held-out",
+        "adult.test"
+      ],
+      "source": "human",
+      "reviewed": true,
+      "reviewed_by": "auto-check (delegated by sanidhyavats)",
+      "reviewed_hash": "febbce45f38dc64fbe13cc72bfd7d35e2808c66eba550f9c108169212fea59cc"
+    },
+    {
+      "id": "batch-07",
+      "input": {
+        "data": {
+          "path": ".cache/ml/test.parquet",
+          "content_sha256": "0d51bb35133dec58734ec697d727e3e79c9f8de50fd65fd0feaf165f3dd58997",
+          "rows": 16281
+        },
+        "batch": {
+          "start": 7000,
+          "stop": 8000
+        },
+        "config": {
+          "target_column": "y",
+          "positive_label": 1,
+          "id_column": "row_id",
+          "sensitive_attribute": null,
+          "reference": {
+            "path": ".cache/ml/train.parquet",
+            "content_sha256": "b14cf1248acd6b3628f3302b9fab3f70901c005704a2d7be00b1619ca77fefd7"
+          },
+          "drift_slices": [
+            {
+              "name": "age>50",
+              "column": "age",
+              "op": ">",
+              "value": 50
+            },
+            {
+              "name": "hours-per-week>=50",
+              "column": "hours-per-week",
+              "op": ">=",
+              "value": 50
+            },
+            {
+              "name": "native-country!=United-States",
+              "column": "native-country",
+              "op": "!=",
+              "value": "United-States"
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "tags": [
+        "held-out",
+        "adult.test"
+      ],
+      "source": "human",
+      "reviewed": true,
+      "reviewed_by": "auto-check (delegated by sanidhyavats)",
+      "reviewed_hash": "9c1b9678bebf73a07083c023cc8da2ac95e4b3ddfd6597d34a4f4f1434b44f86"
+    },
+    {
+      "id": "batch-08",
+      "input": {
+        "data": {
+          "path": ".cache/ml/test.parquet",
+          "content_sha256": "0d51bb35133dec58734ec697d727e3e79c9f8de50fd65fd0feaf165f3dd58997",
+          "rows": 16281
+        },
+        "batch": {
+          "start": 8000,
+          "stop": 9000
+        },
+        "config": {
+          "target_column": "y",
+          "positive_label": 1,
+          "id_column": "row_id",
+          "sensitive_attribute": null,
+          "reference": {
+            "path": ".cache/ml/train.parquet",
+            "content_sha256": "b14cf1248acd6b3628f3302b9fab3f70901c005704a2d7be00b1619ca77fefd7"
+          },
+          "drift_slices": [
+            {
+              "name": "age>50",
+              "column": "age",
+              "op": ">",
+              "value": 50
+            },
+            {
+              "name": "hours-per-week>=50",
+              "column": "hours-per-week",
+              "op": ">=",
+              "value": 50
+            },
+            {
+              "name": "native-country!=United-States",
+              "column": "native-country",
+              "op": "!=",
+              "value": "United-States"
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "tags": [
+        "held-out",
+        "adult.test"
+      ],
+      "source": "human",
+      "reviewed": true,
+      "reviewed_by": "auto-check (delegated by sanidhyavats)",
+      "reviewed_hash": "4a73883a77e6da40169d6d7404d2513459b87473126dbf4bd020563b404473a3"
+    },
+    {
+      "id": "batch-09",
+      "input": {
+        "data": {
+          "path": ".cache/ml/test.parquet",
+          "content_sha256": "0d51bb35133dec58734ec697d727e3e79c9f8de50fd65fd0feaf165f3dd58997",
+          "rows": 16281
+        },
+        "batch": {
+          "start": 9000,
+          "stop": 10000
+        },
+        "config": {
+          "target_column": "y",
+          "positive_label": 1,
+          "id_column": "row_id",
+          "sensitive_attribute": null,
+          "reference": {
+            "path": ".cache/ml/train.parquet",
+            "content_sha256": "b14cf1248acd6b3628f3302b9fab3f70901c005704a2d7be00b1619ca77fefd7"
+          },
+          "drift_slices": [
+            {
+              "name": "age>50",
+              "column": "age",
+              "op": ">",
+              "value": 50
+            },
+            {
+              "name": "hours-per-week>=50",
+              "column": "hours-per-week",
+              "op": ">=",
+              "value": 50
+            },
+            {
+              "name": "native-country!=United-States",
+              "column": "native-country",
+              "op": "!=",
+              "value": "United-States"
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "tags": [
+        "held-out",
+        "adult.test"
+      ],
+      "source": "human",
+      "reviewed": true,
+      "reviewed_by": "auto-check (delegated by sanidhyavats)",
+      "reviewed_hash": "ae4295ded65976040ef57f17100a7dc1696325aa66af1254aa3bdbff47904892"
+    },
+    {
+      "id": "batch-10",
+      "input": {
+        "data": {
+          "path": ".cache/ml/test.parquet",
+          "content_sha256": "0d51bb35133dec58734ec697d727e3e79c9f8de50fd65fd0feaf165f3dd58997",
+          "rows": 16281
+        },
+        "batch": {
+          "start": 10000,
+          "stop": 11000
+        },
+        "config": {
+          "target_column": "y",
+          "positive_label": 1,
+          "id_column": "row_id",
+          "sensitive_attribute": null,
+          "reference": {
+            "path": ".cache/ml/train.parquet",
+            "content_sha256": "b14cf1248acd6b3628f3302b9fab3f70901c005704a2d7be00b1619ca77fefd7"
+          },
+          "drift_slices": [
+            {
+              "name": "age>50",
+              "column": "age",
+              "op": ">",
+              "value": 50
+            },
+            {
+              "name": "hours-per-week>=50",
+              "column": "hours-per-week",
+              "op": ">=",
+              "value": 50
+            },
+            {
+              "name": "native-country!=United-States",
+              "column": "native-country",
+              "op": "!=",
+              "value": "United-States"
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "tags": [
+        "held-out",
+        "adult.test"
+      ],
+      "source": "human",
+      "reviewed": true,
+      "reviewed_by": "auto-check (delegated by sanidhyavats)",
+      "reviewed_hash": "36477b34d980a833cf2cb589c66629f144e74a6f12223080ceb47ebd9a616728"
+    },
+    {
+      "id": "batch-11",
+      "input": {
+        "data": {
+          "path": ".cache/ml/test.parquet",
+          "content_sha256": "0d51bb35133dec58734ec697d727e3e79c9f8de50fd65fd0feaf165f3dd58997",
+          "rows": 16281
+        },
+        "batch": {
+          "start": 11000,
+          "stop": 12000
+        },
+        "config": {
+          "target_column": "y",
+          "positive_label": 1,
+          "id_column": "row_id",
+          "sensitive_attribute": null,
+          "reference": {
+            "path": ".cache/ml/train.parquet",
+            "content_sha256": "b14cf1248acd6b3628f3302b9fab3f70901c005704a2d7be00b1619ca77fefd7"
+          },
+          "drift_slices": [
+            {
+              "name": "age>50",
+              "column": "age",
+              "op": ">",
+              "value": 50
+            },
+            {
+              "name": "hours-per-week>=50",
+              "column": "hours-per-week",
+              "op": ">=",
+              "value": 50
+            },
+            {
+              "name": "native-country!=United-States",
+              "column": "native-country",
+              "op": "!=",
+              "value": "United-States"
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "tags": [
+        "held-out",
+        "adult.test"
+      ],
+      "source": "human",
+      "reviewed": true,
+      "reviewed_by": "auto-check (delegated by sanidhyavats)",
+      "reviewed_hash": "75bd4db4f25c9df3792f8d6a30d28cd42c7fde79f4a706e61e2706109d289f07"
+    },
+    {
+      "id": "batch-12",
+      "input": {
+        "data": {
+          "path": ".cache/ml/test.parquet",
+          "content_sha256": "0d51bb35133dec58734ec697d727e3e79c9f8de50fd65fd0feaf165f3dd58997",
+          "rows": 16281
+        },
+        "batch": {
+          "start": 12000,
+          "stop": 13000
+        },
+        "config": {
+          "target_column": "y",
+          "positive_label": 1,
+          "id_column": "row_id",
+          "sensitive_attribute": null,
+          "reference": {
+            "path": ".cache/ml/train.parquet",
+            "content_sha256": "b14cf1248acd6b3628f3302b9fab3f70901c005704a2d7be00b1619ca77fefd7"
+          },
+          "drift_slices": [
+            {
+              "name": "age>50",
+              "column": "age",
+              "op": ">",
+              "value": 50
+            },
+            {
+              "name": "hours-per-week>=50",
+              "column": "hours-per-week",
+              "op": ">=",
+              "value": 50
+            },
+            {
+              "name": "native-country!=United-States",
+              "column": "native-country",
+              "op": "!=",
+              "value": "United-States"
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "tags": [
+        "held-out",
+        "adult.test"
+      ],
+      "source": "human",
+      "reviewed": true,
+      "reviewed_by": "auto-check (delegated by sanidhyavats)",
+      "reviewed_hash": "53e044edc66593aad8fe801b46db6b59e99a8419b32c0227bc20cd15c8f6460b"
+    },
+    {
+      "id": "batch-13",
+      "input": {
+        "data": {
+          "path": ".cache/ml/test.parquet",
+          "content_sha256": "0d51bb35133dec58734ec697d727e3e79c9f8de50fd65fd0feaf165f3dd58997",
+          "rows": 16281
+        },
+        "batch": {
+          "start": 13000,
+          "stop": 14000
+        },
+        "config": {
+          "target_column": "y",
+          "positive_label": 1,
+          "id_column": "row_id",
+          "sensitive_attribute": null,
+          "reference": {
+            "path": ".cache/ml/train.parquet",
+            "content_sha256": "b14cf1248acd6b3628f3302b9fab3f70901c005704a2d7be00b1619ca77fefd7"
+          },
+          "drift_slices": [
+            {
+              "name": "age>50",
+              "column": "age",
+              "op": ">",
+              "value": 50
+            },
+            {
+              "name": "hours-per-week>=50",
+              "column": "hours-per-week",
+              "op": ">=",
+              "value": 50
+            },
+            {
+              "name": "native-country!=United-States",
+              "column": "native-country",
+              "op": "!=",
+              "value": "United-States"
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "tags": [
+        "held-out",
+        "adult.test"
+      ],
+      "source": "human",
+      "reviewed": true,
+      "reviewed_by": "auto-check (delegated by sanidhyavats)",
+      "reviewed_hash": "74ead9f0703900fe2d80218cf7bdbfcec1896e586443704c75ebd835ad2fedc6"
+    },
+    {
+      "id": "batch-14",
+      "input": {
+        "data": {
+          "path": ".cache/ml/test.parquet",
+          "content_sha256": "0d51bb35133dec58734ec697d727e3e79c9f8de50fd65fd0feaf165f3dd58997",
+          "rows": 16281
+        },
+        "batch": {
+          "start": 14000,
+          "stop": 15000
+        },
+        "config": {
+          "target_column": "y",
+          "positive_label": 1,
+          "id_column": "row_id",
+          "sensitive_attribute": null,
+          "reference": {
+            "path": ".cache/ml/train.parquet",
+            "content_sha256": "b14cf1248acd6b3628f3302b9fab3f70901c005704a2d7be00b1619ca77fefd7"
+          },
+          "drift_slices": [
+            {
+              "name": "age>50",
+              "column": "age",
+              "op": ">",
+              "value": 50
+            },
+            {
+              "name": "hours-per-week>=50",
+              "column": "hours-per-week",
+              "op": ">=",
+              "value": 50
+            },
+            {
+              "name": "native-country!=United-States",
+              "column": "native-country",
+              "op": "!=",
+              "value": "United-States"
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "tags": [
+        "held-out",
+        "adult.test"
+      ],
+      "source": "human",
+      "reviewed": true,
+      "reviewed_by": "auto-check (delegated by sanidhyavats)",
+      "reviewed_hash": "b7ad432aad549e5552c0a9882e37ab7525e72a27a9a52212e8ec7354c9267fb2"
+    },
+    {
+      "id": "batch-15",
+      "input": {
+        "data": {
+          "path": ".cache/ml/test.parquet",
+          "content_sha256": "0d51bb35133dec58734ec697d727e3e79c9f8de50fd65fd0feaf165f3dd58997",
+          "rows": 16281
+        },
+        "batch": {
+          "start": 15000,
+          "stop": 16000
+        },
+        "config": {
+          "target_column": "y",
+          "positive_label": 1,
+          "id_column": "row_id",
+          "sensitive_attribute": null,
+          "reference": {
+            "path": ".cache/ml/train.parquet",
+            "content_sha256": "b14cf1248acd6b3628f3302b9fab3f70901c005704a2d7be00b1619ca77fefd7"
+          },
+          "drift_slices": [
+            {
+              "name": "age>50",
+              "column": "age",
+              "op": ">",
+              "value": 50
+            },
+            {
+              "name": "hours-per-week>=50",
+              "column": "hours-per-week",
+              "op": ">=",
+              "value": 50
+            },
+            {
+              "name": "native-country!=United-States",
+              "column": "native-country",
+              "op": "!=",
+              "value": "United-States"
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "tags": [
+        "held-out",
+        "adult.test"
+      ],
+      "source": "human",
+      "reviewed": true,
+      "reviewed_by": "auto-check (delegated by sanidhyavats)",
+      "reviewed_hash": "c27167ddb46e800cba8db651b782e971b33257bc05f9cdc3142bb4324038f9d0"
+    },
+    {
+      "id": "batch-16",
+      "input": {
+        "data": {
+          "path": ".cache/ml/test.parquet",
+          "content_sha256": "0d51bb35133dec58734ec697d727e3e79c9f8de50fd65fd0feaf165f3dd58997",
+          "rows": 16281
+        },
+        "batch": {
+          "start": 16000,
+          "stop": 16281
+        },
+        "config": {
+          "target_column": "y",
+          "positive_label": 1,
+          "id_column": "row_id",
+          "sensitive_attribute": null,
+          "reference": {
+            "path": ".cache/ml/train.parquet",
+            "content_sha256": "b14cf1248acd6b3628f3302b9fab3f70901c005704a2d7be00b1619ca77fefd7"
+          },
+          "drift_slices": [
+            {
+              "name": "age>50",
+              "column": "age",
+              "op": ">",
+              "value": 50
+            },
+            {
+              "name": "hours-per-week>=50",
+              "column": "hours-per-week",
+              "op": ">=",
+              "value": 50
+            },
+            {
+              "name": "native-country!=United-States",
+              "column": "native-country",
+              "op": "!=",
+              "value": "United-States"
+            }
+          ]
+        }
+      },
+      "expected": {},
+      "tags": [
+        "held-out",
+        "adult.test"
+      ],
+      "source": "human",
+      "reviewed": true,
+      "reviewed_by": "auto-check (delegated by sanidhyavats)",
+      "reviewed_hash": "5a524d125ad66d227c4cff2418155ea6ae141abc6583759f32f48998cdaa7096"
+    }
+  ]
+}
