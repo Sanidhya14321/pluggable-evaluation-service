@@ -1,0 +1,17 @@
+# ml_target configuration. Paths are relative to this file. EVAL_SEED (env) overrides seed.
+seed: 42
+valid_fraction: 0.2            # official adult.data → stratified 80/20 train/valid
+raw_dir: ../../.cache/raw      # scripts/fetch_adult.py (sha256-pinned)
+out_dir: ../../.cache/ml       # train/valid/test parquet + manifest.json
+models_dir: models             # step 2 artefacts
+
+target: income                 # y = 1 when income is ">50K"
+positive_label: ">50K"
+drop: [fnlwgt, education]      # census sampling weight; duplicate of education-num
+
+# Fairness is MEASURED by these groups, not assumed. They are never model features.
+# Removing the column does not make a model fair: relationship = Husband / Wife is a near-perfect
+# proxy for sex (and marital-status, occupation and hours-per-week correlate with it), so a model
+# without "sex" can still treat men and women differently. The ml plugin measures that.
+sensitive_attributes: [sex]    # declared for evaluation
+protected: [sex, race]         # never used as features (race is the second available option)

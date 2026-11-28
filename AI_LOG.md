@@ -489,3 +489,26 @@
        smaller. The real savings are in calls, not tokens per call.
   - **Open question for the user:** synthetic naive is marginal on Gemini. It certified once at
     1/25 wrong answers.
+
+## Part 3 — Option C (ML classifiers)
+
+### ml: step 1 — data (fetch, clean, splits)
+- **Prompt:** the Part 3 brief, step 1 (fetch UCI Adult, clean it, 80/20 train/valid split from
+  the official train file, the official test held out, parquet + manifest, sensitive attributes
+  declared and kept out of the features).
+- **What the AI got wrong, caught by the user:** I started Part 3 *before* the brief arrived,
+  working from CLAUDE.md, and committed the raw UCI files under `data/adult/`. The brief wants
+  them cached in `.cache/raw/` (gitignored) with only source, sha256 and licence recorded. The
+  user stopped me ("before you make any changes"). I moved the files before committing anything.
+- **Repeated mistake:** `path.relative_to(repo)` in the manifest raised for output dirs outside
+  the repo, the same bug as in Part 2's `rag_eval`. The tmp-dir tests caught it on the first run.
+- **Results:**
+  - counts: train 26,048 / valid 6,513 (stratified, seed 42) / test 16,281;
+  - positive rate: 24.1 % / 24.1 % / 23.6 %;
+  - rebuilding gives byte-identical parquet;
+  - base rate in `adult.data`: 30.6 % for men vs 10.9 % for women (the fact behind the
+    selection-rate decision in step 4).
+- **Decisions:**
+  - no OpenML fallback, because it merges train and test;
+  - a provenance `row_id`, because Adult has identical rows across files;
+  - race is also kept out of the features (`protected`).

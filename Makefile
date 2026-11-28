@@ -12,6 +12,7 @@ install:
 	uv venv --allow-existing --python 3.11 $(VENV)
 	uv pip install --python $(PY) -e ".[dev]"
 	uv pip install --python $(PY) -r apps/rag_bot/requirements.txt
+	uv pip install --python $(PY) -r apps/ml_target/requirements.txt
 
 test:
 	$(PY) -m pytest
@@ -78,3 +79,10 @@ fetch-real:                       # GitLab + GitHub policy pages at pinned commi
 
 serve-rag:
 	cd apps/rag_bot && ../../$(VENV)/bin/uvicorn rag_bot.app:app --port $(RAG_PORT)
+
+# ---- Option C (Part 3)
+ml-fetch:                         # UCI Adult → .cache/raw (sha256-pinned)
+	$(PY) scripts/fetch_adult.py
+
+ml-data: ml-fetch                 # clean + split → .cache/ml/*.parquet + manifest.json
+	cd apps/ml_target && ../../$(PY) -m ml_target.data

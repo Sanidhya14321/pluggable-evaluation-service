@@ -55,4 +55,4 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
 # separate services import their own package as first-party
-known-first-party = ["evalcore", "plugins", "rag_bot", "tuning"]
+known-first-party = ["evalcore", "plugins", "rag_bot", "tuning", "ml_target"]

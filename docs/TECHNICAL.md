@@ -161,3 +161,27 @@
 - **Why real data isn't the certification set:** it has no clean gold labels at scale. The
   documents are conditional and overlapping, and GitLab's text can't be redistributed, so its
   test set is reviewed separately.
+
+
+## Option C (Part 3): ML classifiers
+### Assumptions and deviations
+- **Local first, deployment later (user decision, 2026-11-29).** CLAUDE.md says the next option
+  waits until the previous one is deployed. The user chose to get every option working end to
+  end locally first and deploy all of them at the end, so Option C started with the RAG bot
+  undeployed.
+- **Package layout.** The brief names `apps/ml_target/data.py`. The code lives in
+  `apps/ml_target/ml_target/` (a nested package), the same layout as `rag_bot`, so the service
+  runs as `uvicorn ml_target.app:app` from `apps/ml_target`.
+- **No OpenML fallback.** OpenML "adult" v2 merges the official train and test files, so the
+  held-out `adult.test` split can't be rebuilt from it. `scripts/fetch_adult.py` fails loudly if
+  UCI is unreachable.
+- **Provenance id.** Every cleaned row keeps `row_id` (`train:<line>` / `test:<line>`). This is
+  how "no test rows in train/valid" is checked. Adult contains identical rows across the two
+  files, so a content comparison would wrongly flag them.
+- **Missing values.** `?` becomes the category `"missing"` in workclass, occupation and
+  native-country. The numeric columns have no `?`.
+- **Sensitive vs protected.** `sensitive_attributes: [sex]` is what fairness is measured by.
+  `protected: [sex, race]` are never model features. `relationship` (Husband / Wife) stays a
+  feature even though it is a proxy for sex: fairness is measured, not assumed.
+- **Hashes.** The manifest stores `file_sha256` (the parquet bytes, which depend on the pinned
+  pandas/pyarrow versions) and `content_sha256` (the data as CSV, which doesn't).
