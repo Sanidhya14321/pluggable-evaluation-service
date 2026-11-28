@@ -259,6 +259,10 @@ def finish(args, set_ref: str, out: Path, runs: list[dict]) -> None:
         if r["exit"] not in (0, 1) or r["report"] is None:
             print(f"  RUN FAILED: {r['name']} exit {r['exit']} (no usable report)")
             failed = True
+        n_conn = sum(x["check"] == "__connector__" for x in (r["report"] or {}).get("results", []))
+        if n_conn:  # cases that never reached the target: the run measured nothing for them
+            print(f"  INCOMPLETE RUN: {r['name']} has {n_conn} connector errors")
+            failed = True
     ids = [(r["report"] or {}).get("run", {}).get("id") for r in runs]
     if len(set(ids)) != len(ids):
         print(f"  STALE REPORT: run ids repeat {ids}")

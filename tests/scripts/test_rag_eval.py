@@ -55,3 +55,19 @@ def test_repeated_run_id_means_a_stale_report_and_fails(tmp_path):
 
 def test_config_error_exit_2_fails_even_if_reports_match(tmp_path):
     assert _finish(tmp_path, _runs(["a", "b", "c"], exits=(0, 1, 2))) == 1
+
+
+def test_connector_errors_make_the_run_incomplete_even_if_identical(tmp_path):
+    # quota exhausted: every case 502s in BOTH baseline runs, so they "match" - still a failure
+    runs = _runs(["a", "b", "c"])
+    for r in runs:
+        r["report"]["results"].append(
+            {
+                "check": "__connector__",
+                "case_id": "q1",
+                "status": "error",
+                "value": None,
+                "reason": "502",
+            }
+        )
+    assert _finish(tmp_path, runs) == 1
