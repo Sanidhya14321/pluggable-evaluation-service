@@ -24,7 +24,7 @@ def main() -> None:
     for h in hits:
         print(
             f"{h.rank:>2}  {h.chunk_id:<12} {h.fused_score:>8.5f} {h.dense_score:>6.3f} "
-            f"{h.dense_rank:>3} {h.bm25_rank:>5}  {h.doc_title} › {h.section_title}"
+            f"{h.dense_rank:>3} {h.bm25_rank or '-':>5}  {h.doc_title} › {h.section_title}"
         )
 
 

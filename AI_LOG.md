@@ -183,3 +183,21 @@
     root, downloads the pinned model and builds the index at image build time, then runs offline in
     strict mode. Built with Apple `container`; the in-image index hash matches the local one
     (`d72a46cdb962`).
+
+### rag: full review of the RAG part (after step 4)
+- **Prompt:** "review the whole rag part again".
+- **Found by re-reading `retrieve.py`, then confirmed on real queries:** BM25 ranked *every* chunk,
+  including ones with score 0, breaking ties by chunk_id. For "bereavement" (0 BM25 matches), hybrid
+  returned POL-002, POL-001, POL-002, POL-003, POL-004: pure alphabetical order, one at dense rank 23.
+  Two zero-match RRF terms (1/100 vs 1/190) differ by more than dense ranks 1 and 10 (1/61 vs 1/70).
+  Only matching chunks are BM25-ranked now, and a regression test asserts hybrid == dense when
+  nothing matches.
+  - **The step 1 tests did not catch it:** every required query has strong word matches.
+- **Also fixed:** a refusal sentence followed by a courtesy line was labelled `ungrounded_answer`
+  instead of `model_declined`. The answer was still refused, but the evaluation was told the wrong
+  guardrail fired.
+- **Re-verified after the fixes:**
+  - The gate table is unchanged (0.60).
+  - Every gold chunk in the draft set is still in the top 5.
+  - The rebuilt rag-bot image runs offline in strict mode. Its guardrails refuse correctly from
+    inside the container, and an answerable question gives an explicit 503 while no LLM is set.

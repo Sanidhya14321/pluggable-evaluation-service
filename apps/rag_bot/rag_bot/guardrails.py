@@ -54,7 +54,11 @@ def retrieval_gate(hits, min_relevance: float) -> tuple[bool, str | None]:
 
 
 def is_refusal(answer: str) -> bool:
-    return answer.strip().rstrip(".").lower() == REFUSAL.rstrip(".").lower()
+    """The exact refusal sentence, or a reply that contains it and cites nothing (models
+    sometimes add a courtesy line). A reply that cites chunks is treated as an answer."""
+    a = answer.strip().lower()
+    core = REFUSAL.rstrip(".").lower()
+    return a.rstrip(".") == core or (core in a and not CITATION.search(answer))
 
 
 def citations(answer: str) -> list[str]:

@@ -69,3 +69,44 @@
 - A percentile bootstrap rather than BCa: it is simple and seeded.
 - Echo bodies over 1 MB raise, so the result is `error` rather than a body silently truncated
   before checking. The stored raw evidence keeps a 4000-character preview plus the full length.
+
+## Option A: RAG (`apps/rag_bot`, `plugins/rag`)
+
+### Decisions
+- **Chunking by structure.** One `## N. Heading` section is one chunk, with the id
+  `<doc_id>#s<N>` and the title and heading prepended. The corpus gives 40 docs and 135 chunks; the
+  longest is about 42 tokens, so the 350-token split rule never fires. `data/chunks.jsonl` is
+  committed, and a test fails if it drifts from a fresh ingest.
+- **BM25 is stemmed (Porter2).** Without stemming, "how many days to submit expenses" ranked the
+  deadline section #13 in BM25 ("submit/expenses" vs "submitted/Expense"), and 3rd overall.
+- **BM25 only ranks chunks that match.** Chunks with a BM25 score ≤ 0 get no BM25 rank and no
+  RRF contribution. Ranking them anyway broke ties by chunk_id, so for "bereavement" (zero matches)
+  hybrid returned POL-001/002/003… alphabetically. The gap between two zero-match ranks (1/100 −
+  1/190) outweighed real dense differences.
+- **The retrieval gate is tuned on a dev set, not the test set.** `apps/rag_bot/tuning/` holds 15
+  answerable and 10 unanswerable questions, disjoint from the test set in both questions and
+  topics. `min_relevance = 0.60` is the highest value that refuses 0/15 answerable; it stops 6/10
+  unanswerable. bge-small similarities overlap (bereavement leave 0.735 vs some real questions
+  ~0.64), so the model's refusal is the main defence and the gate is a cost and safety filter.
+- **Profiles change config only.** `baseline` is hybrid, top-5, gate on, citation check on. `naive`
+  is dense, top-2, no gate, no citation check. Both go through the same `pipeline.answer()`.
+- **Plugin metrics are layered.** Run-level means (with a seeded bootstrap CI), refusal accuracy,
+  over-refusal and citation grounding are the required gates. The per-case versions are
+  `required: false` drill-downs, so a failing metric is still two clicks from the cases behind it.
+- **The plugin ships `corpus.json`** (chunk → doc → title, generated from chunks.jsonl, sync-tested).
+  Reasons can then name the document that holds the answer even when it wasn't retrieved, and the
+  plugin works in the evalcore image, which doesn't include `apps/`.
+
+### Assumptions
+- **Key-fact matching** is normalised substring matching after lower-casing. It also equates
+  ₹/Rs/INR forms, Indian digit grouping (1,50,000), number words up to "ninety-nine" and
+  "per cent"/%. An answer that refuses scores 0 key facts on an answerable case.
+- **`citation_grounded` is NA when the bot refused** (nothing to ground). The refusal itself is
+  judged by `refusal_correct` and `over_refusal_rate`.
+- **Rank-aware precision** follows Ragas: the mean of precision@i over the positions that hold a
+  gold chunk, so missing gold chunks are left to recall. Plain precision@k is reported in the reason.
+- **Refusal detection:** the exact refusal sentence, or a reply that contains it and cites
+  nothing, counts as `model_declined`.
+- **Test set name `rag/policies` is nested.** It works for review, publish and run. The core's
+  `testset list` and API startup mirroring only look one level deep, so it appears there after
+  its first run. Left unchanged, because Part 2 must not touch `evalcore/`.

@@ -25,7 +25,7 @@ class Retrieved(BaseModel):
     dense_score: float
     fused_score: float
     dense_rank: int
-    bm25_rank: int
+    bm25_rank: int | None  # None: no query term matched this chunk
 
 
 class AskResponse(BaseModel):

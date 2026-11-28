@@ -83,7 +83,10 @@ def test_redaction_keeps_contacts_that_are_in_cited_chunks():
 
 def test_refusal_sentence_detection():
     assert guardrails.is_refusal(REFUSAL) and guardrails.is_refusal(" " + REFUSAL.rstrip("."))
-    assert not guardrails.is_refusal("I can't find this in the company policies, but ...")
+    # refusal + courtesy text and no citations is still the model declining
+    assert guardrails.is_refusal(REFUSAL + " Please ask HR.")
+    # but a reply that cites a chunk is an answer, whatever else it says
+    assert not guardrails.is_refusal("I can't find this in the company policies, but [POL-002#s1]")
 
 
 def test_prompt_labels_context_as_data(real_index):

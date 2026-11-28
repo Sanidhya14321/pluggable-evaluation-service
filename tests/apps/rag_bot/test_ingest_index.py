@@ -121,3 +121,19 @@ def test_modes_differ_and_scores_reported(real_index):
     dense = search(real_index, "hotel cap in Mumbai", top_k=2, mode="dense")
     assert len(dense) == 2 and [h.rank for h in hybrid] == [1, 2, 3, 4, 5]
     assert all(-1.0 <= h.dense_score <= 1.0 and h.bm25_rank >= 1 for h in hybrid)
+
+
+def test_no_bm25_match_contributes_nothing_hybrid_equals_dense(real_index):
+    # regression: with zero BM25 matches, ranking all chunks anyway made the BM25 list
+    # alphabetical and hybrid returned POL-001/002/003… for "bereavement"
+    hybrid = search(real_index, "bereavement", top_k=5, mode="hybrid")
+    dense = search(real_index, "bereavement", top_k=5, mode="dense")
+    assert [h.chunk_id for h in hybrid] == [h.chunk_id for h in dense]
+    assert all(h.bm25_rank is None for h in hybrid)
+
+
+def test_bm25_ranks_only_matching_chunks(real_index):
+    hits = search(real_index, "creche childcare facility", top_k=135, mode="hybrid")
+    ranked = [h for h in hits if h.bm25_rank is not None]
+    assert 0 < len(ranked) < 10 and all(h.bm25_score > 0 for h in ranked)
+    assert sorted(h.bm25_rank for h in ranked) == list(range(1, len(ranked) + 1))
