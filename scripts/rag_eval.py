@@ -140,7 +140,8 @@ def summary(corpus: str, set_ref: str, runs: list[dict], identical: bool, diffs:
     for r in runs:
         rep = r["report"] or {}
         lines.append(
-            f"| {r['name']} | **{r['exit']}** | {rep.get('certified')} | {rep.get('decision_reason', '')} |"
+            f"| {r['name']} | **{r['exit']}** | {rep.get('certified')} "
+            f"| {rep.get('decision_reason', '')} |"
         )
     lines += [
         "",
@@ -174,7 +175,8 @@ def summary(corpus: str, set_ref: str, runs: list[dict], identical: bool, diffs:
         "",
         "Report UI (run `make serve`): "
         + ", ".join(
-            f"[{r['name']}](http://localhost:8000/ui/runs/{(r['report'] or {}).get('run', {}).get('id')})"
+            f"[{r['name']}](http://localhost:8000/ui/runs/"
+            f"{(r['report'] or {}).get('run', {}).get('id')})"
             for r in runs
         ),
         "",
@@ -218,7 +220,8 @@ def run_all(args, d: dict, set_ref: str, out: Path) -> None:
         shutil.rmtree(cache)
     port = free_port()
     print(
-        f"[{args.corpus}] starting rag_bot on :{port} (LLM cache {'kept' if args.keep_cache else 'fresh'})"
+        f"[{args.corpus}] starting rag_bot on :{port} "
+        f"(LLM cache {'kept' if args.keep_cache else 'fresh'})"
     )
     bot = start_bot(port, cache, ROOT / ".cache" / f"rag_bot_{args.corpus}.log")
     try:
@@ -239,7 +242,8 @@ def finish(args, set_ref: str, out: Path, runs: list[dict]) -> None:
     identical = not diffs and len(verdict_key(a)) == len(verdict_key(b))
     (out / "summary.md").write_text(summary(args.corpus, set_ref, runs, identical, diffs))
     print(
-        f"  determinism: {'identical' if identical else f'{len(diffs)} differences'}  → {out}/summary.md"
+        f"  determinism: {'identical' if identical else f'{len(diffs)} differences'}"
+        f"  → {out.relative_to(ROOT)}/summary.md"
     )
     failed = not identical
     if args.expect:
