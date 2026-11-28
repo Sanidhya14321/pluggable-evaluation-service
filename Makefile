@@ -4,11 +4,14 @@ EVALCORE ?= $(VENV)/bin/evalcore
 
 ECHO_PORT ?= 8765
 
-.PHONY: install test lint fmt serve serve-echo run-echo run-echo-broken stack-up stack-test stack-down
+RAG_PORT ?= 8001
+
+.PHONY: rag-ingest rag-index serve-rag install test lint fmt serve serve-echo run-echo run-echo-broken stack-up stack-test stack-down
 
 install:
 	uv venv --allow-existing --python 3.11 $(VENV)
 	uv pip install --python $(PY) -e ".[dev]"
+	uv pip install --python $(PY) -r apps/rag_bot/requirements.txt
 
 test:
 	$(PY) -m pytest
@@ -54,3 +57,13 @@ stack-test:
 
 stack-down:
 	scripts/stack.sh down
+
+# ---- Option A: rag_bot ----
+rag-ingest:
+	cd apps/rag_bot && ../../$(PY) -m rag_bot.ingest
+
+rag-index:
+	cd apps/rag_bot && ../../$(PY) -m rag_bot.index
+
+serve-rag:
+	cd apps/rag_bot && ../../$(VENV)/bin/uvicorn rag_bot.app:app --port $(RAG_PORT)

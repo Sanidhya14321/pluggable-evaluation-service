@@ -1,0 +1,28 @@
+# rag_bot configuration. Paths are relative to this file; RAG_CORPUS_DIR / RAG_CACHE_DIR override.
+corpus_dir: ../../data/policies
+cache_dir: .cache/index
+
+embedding:
+  model: BAAI/bge-small-en-v1.5
+  revision: 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a   # pinned HF commit (2024-02-22)
+  # bge v1.5 recommends this prefix for short queries against passages
+  query_instruction: "Represent this sentence for searching relevant passages: "
+
+retrieval:
+  rrf_k: 60
+  split_tokens: 350          # only sections longer than this are split (#s3a, #s3b)
+
+default_profile: baseline
+profiles:
+  baseline:                  # should certify
+    mode: hybrid
+    top_k: 5
+    retrieval_gate: true
+    min_relevance: 0.55
+    citation_check: true
+  naive:                     # should NOT certify: same code path, weaker config
+    mode: dense
+    top_k: 2
+    retrieval_gate: false
+    min_relevance: 0.0
+    citation_check: false

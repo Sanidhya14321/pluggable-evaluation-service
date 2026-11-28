@@ -105,3 +105,20 @@
      exited 1. I noticed the missing output and added `-i`.
   3. I guessed the wrong JSON path for the container IP in `container inspect`. The KeyError caught it,
      and I looked at the real structure before fixing it.
+
+## Part 2 — Option A (RAG)
+
+### rag: step 1 — ingest + hybrid retrieval
+- **Prompt:** Part 2 step 1 (ingest by "## N." sections, stable `<doc>#s<n>` ids, BM25 + pinned
+  bge-small, RRF k=60, search CLI), with the RAG conventions block included.
+- **Caught during the manual search check:** "how many days to submit expenses" ranked the expense
+  deadline (POL-002#s1) **3rd**. The credit-card reconciliation and leave carry-forward sections came
+  first. Dense search had it at #1 (0.831), but BM25 had it at **#13**: the query says "submit
+  expenses" and the document says "submitted … Expense claims", and unstemmed tokens never match. I
+  added a Porter2 stemmer to the BM25 tokenizer (`snowballstemmer`) and it moved to #1. There is now a
+  regression test for it. The two queries the playbook mandates passed even before the fix, so the
+  required tests alone would not have caught this.
+- **Noted for the retrieval gate:** the unanswerable "parking allowance for the Pune office" still gets
+  a top dense similarity of 0.618 (Remote Work › Equipment). That is above the playbook's starting
+  `min_relevance` of 0.55, because bge-small similarities sit in a narrow, high band. The gate has to
+  be tuned on real answerable vs unanswerable questions (step 2/3), not set at 0.55.
