@@ -191,12 +191,45 @@ def _shortcode(m: re.Match) -> str:
     return f"\n\n**{attrs[0]}**\n\n" if attrs and attrs[0].strip() else "\n"
 
 
+# Liquid tags ({% … %}) but never the inside of a Hugo shortcode ({{% … %}})
+_L = r"(?<!\{)\{%-?\s*"
+_R = r"\s*-?%\}(?!\})"
+_LIQUID_BRANCH = re.compile(
+    _L + r"(ifversion|if|unless)\b[^%]*?" + _R + r"(.*?)" + _L + r"end(?:ifversion|if|unless)" + _R,
+    re.S,
+)
+
+
+def _liquid(t: str) -> str:
+    t = re.sub(_L + "comment" + _R + ".*?" + _L + "endcomment" + _R, "", t, flags=re.S)
+    while True:  # innermost-first is not needed: non-greedy + repeat handles nesting well enough
+        new = _LIQUID_BRANCH.sub(
+            lambda m: re.split(_L + r"(?:else|elsif|elsifversion)\b[^%]*?" + _R, m.group(2))[0], t
+        )
+        if new == t:
+            break
+        t = new
+    return re.sub(_L + r".*?" + _R, "", t, flags=re.S)  # any remaining Liquid tag
+
+
+def _cells(line: str) -> list[str]:
+    """Split a pipe-table row on '|' that are not inside `inline code` or escaped (\\|)."""
+    cells, cur, in_code, prev = [], [], False, ""
+    for ch in line.strip().strip("|"):
+        if ch == "`":
+            in_code = not in_code
+        if ch == "|" and not in_code and prev != "\\":
+            cells.append("".join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+        prev = ch
+    return [*cells, "".join(cur)]
+
+
 def _table(block: str) -> str:
     """A markdown pipe table → one 'Header: value; Header: value' line per row."""
-    rows = [
-        [re.sub(r"\s+", " ", c).strip() for c in line.strip().strip("|").split("|")]
-        for line in block.splitlines()
-    ]
+    rows = [[re.sub(r"\s+", " ", c).strip() for c in _cells(line)] for line in block.splitlines()]
     rows = [r for r in rows if not all(re.fullmatch(r":?-{2,}:?", c or "--") for c in r)]
     if len(rows) < 2:
         return block
@@ -210,13 +243,15 @@ def _table(block: str) -> str:
 
 def _html_table(m: re.Match) -> str:
     rows = re.findall(r"<tr[^>]*>(.*?)</tr>", m.group(0), re.S | re.I)
-    cells = [
-        [
-            re.sub(r"<[^>]+>", "", c).strip()
-            for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", r, re.S | re.I)
-        ]
-        for r in rows
-    ]
+
+    def expand(row: str) -> list[str]:
+        out = []
+        for attrs, body in re.findall(r"<t[dh]([^>]*)>(.*?)</t[dh]>", row, re.S | re.I):
+            span = re.search(r'colspan\s*=\s*["\']?(\d+)', attrs, re.I)
+            out += [re.sub(r"<[^>]+>", "", body).strip()] * (int(span.group(1)) if span else 1)
+        return out
+
+    cells = [expand(r) for r in rows]
     cells = [c for c in cells if any(c)]
     if len(cells) < 2:
         return " ".join(" ".join(c) for c in cells)
@@ -228,12 +263,14 @@ def normalise(raw: str) -> tuple[str, str]:
     """Return (title, clean markdown body)."""
     title, t = _front_title(raw.replace("\r\n", "\n"))
     t = re.sub(r"<!--.*?-->", "", t, flags=re.S)
-    t = re.sub(
-        r"\{%-?\s*(raw|endraw|data|ifversion|else|endif|octicon|note|endnote|warning|endwarning)[^%]*-?%\}",
-        "",
-        t,
-    )
-    t = re.sub(r"\{\{[<%]\s*(.*?)\s*[%>]\}\}", _shortcode, t, flags=re.S)
+    t = _liquid(t)
+    # innermost shortcodes first (no "{{" or "}}" inside), repeated: a shortcode nested in another
+    # shortcode's attribute used to leave '" >}}' debris
+    while True:
+        new = re.sub(r"\{\{[<%]\s*((?:(?!\{\{|\}\}).)*?)\s*[%>]\}\}", _shortcode, t, flags=re.S)
+        if new == t:
+            break
+        t = new
     t = re.sub(r"<table.*?</table>", _html_table, t, flags=re.S | re.I)
     # Pipe tables BEFORE <br> handling: a <br> inside a header cell used to split the row, which
     # lost the real header and paired values with the wrong labels (e.g. UK benefit tiers).
