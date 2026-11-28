@@ -548,3 +548,10 @@ def test_runner_twice_identical_verdict_lists(publish_set):
     b = runner.run(ts, p, TargetConfig(url="http://x"), THRESHOLDS, seed=42, run_id="same")
     assert key(a) == key(b) and a.decision == b.decision
     assert a.decision.certified is False  # the fixture is deliberately bad
+
+
+@pytest.mark.parametrize("answer", ["50%", "50 %", "50\u202f%", "50\u00a0%", "50 per cent"])
+def test_percent_with_space_matches_key_fact(answer):
+    # real v1 r05: the bot wrote "50\u202f%" and the key fact "50%" was reported missing
+    assert m.fact_found(m.normalize(f"a {answer} match"), "50%")
+    assert not m.fact_found(m.normalize("a 150 % match"), "50%")

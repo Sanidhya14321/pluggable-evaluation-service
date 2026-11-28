@@ -84,6 +84,7 @@ def normalize(text: str) -> str:
     t = re.sub(r"\brs\.?\s*(?=\d)", "inr ", t)
     t = re.sub(r"(?<=\d),(?=\d)", "", t)  # 2,000 / 1,50,000 (Indian grouping)
     t = re.sub(r"\s*per\s*cent\b", "%", t)
+    t = re.sub(r"(?<=\d)\s+%", "%", t)  # "50 %" / "50\u202f%" (narrow no-break space) == "50%"
     t = re.sub(r"inr\s*(?=\d)", "inr ", t)
     t = re.sub(r"\s+", " ", t)
     return t.strip()

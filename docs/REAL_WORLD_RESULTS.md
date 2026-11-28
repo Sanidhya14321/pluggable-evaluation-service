@@ -47,7 +47,7 @@ Every failing case was traced to the source text and classified.
 | r07 | retention of system-access review records | retrieved *Records Retention & Disposal* `#purpose`/`#scope`, not `#retention-disposal-requirements-procedure-p1` → refused | **bot**: the right document, wrong chunk. The answer is in the first part of a long section that was split (`-p1`); the general `#purpose`/`#scope` chunks outrank it |
 | r13 | when you may upgrade a train class | retrieved *Onboarding Buddies*, a WFH-equipment chunk… never `GL-001#4-procedures/train` → refused | **bot**: the "train" section is very short; the retrieved onboarding chunks suggest "train" matched *training* (a hypothesis, not verified) |
 | r20 | nightly hotel **and** daily meal limit | found the hotel chunk, missed the meals chunk; answer lacks "$120" | **bot**: multi-part question, same meals miss as r03 |
-| r05 | 401(k) match | answer *contains* the facts but writes "50 %" (with a narrow no-break space); key fact is "50%" | **evaluator bug** in `plugins/rag/metrics.normalize`. To be fixed after Part 2b with a test |
+| r05 | 401(k) match | answer *contains* the facts but writes "50 %" (with a narrow no-break space); key fact is "50%" | **evaluator bug** in `plugins/rag/metrics.normalize`. Fixed after Part 2b in `rag@0.1.1`, with a test |
 | r09, r21 | under-13 users; government data requests | bot cited a chunk that *also* states the fact; gold listed only one chunk | **my labels**: facts duplicated across chunks |
 | r16 | how long a file stays available | answer correct, wording ("remains active") not in my key-fact alternatives | **my label**: key fact too literal |
 | r23 | "unanswerable": dress code | bot answered from *People Policies* `#workplace-conduct/personal-appearance` | **my label**: the topic *is* covered. My absence check matched the term, not the topic |
@@ -138,7 +138,8 @@ two runs with a fresh cache in an earlier, invalid attempt.
   - r03, r07, r13 and r20 still fail (bot retrieval misses, same chunks as in v1).
   - Real data still does **not certify**.
 - **Wrong about r05:** it passes. Gemini wrote "50%" without the narrow space, so the evaluator's
-  `normalize` bug didn't trigger. The bug is still there and is fixed below with a test.
+  `normalize` bug didn't trigger. The bug itself was fixed after Part 2b in `rag@0.1.1`, with a
+  test. All v1 and v2 results above are from `rag@0.1.0`.
 - **Wrong about r21:** it still fails. My v2 rewrite turned it into a two-part question with two
   gold chunks. The bot retrieved only one of them (`-p3`, rank 3) and the model refused the whole
   question.

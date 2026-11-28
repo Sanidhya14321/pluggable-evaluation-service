@@ -462,3 +462,7 @@
   bge tokenizer found 2 real French chunks over 512 wordpieces. They are silently truncated, which
   the chunker's regex token count hid; neither is a gold chunk. A public `/ask` has no auth and no
   rate limit, which must be fixed before deployment.
+- **After Part 2b: evaluator fix `rag@0.1.1`.** `normalize` now turns "50 %" (including a narrow or
+  ordinary no-break space) into "50%", so real v1 r05 would have passed. A parametrised test also
+  checks that "150 %" does not match "50%". The plugin version was bumped so reports from before
+  and after the fix can be told apart. No committed report was rescored.
