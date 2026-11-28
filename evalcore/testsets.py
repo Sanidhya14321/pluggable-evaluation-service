@@ -38,6 +38,17 @@ def canonical_json(obj: Any) -> str:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
+def case_hash(case: Case) -> str:
+    """sha256 of one case's tested content (reviewer metadata excluded)."""
+    payload = canonical_json(case.model_dump(mode="json", exclude=set(REVIEW_FIELDS)))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def is_reviewed(case: Case) -> bool:
+    """Reviewed, and not edited since: the reviewed content hash still matches."""
+    return case.reviewed and case.reviewed_hash == case_hash(case)
+
+
 def checksum(cases: list[Case]) -> str:
     """sha256 of canonical JSON of the cases, reviewer metadata excluded. Case order counts."""
     payload = [c.model_dump(mode="json", exclude=set(REVIEW_FIELDS)) for c in cases]
@@ -113,6 +124,10 @@ def load_published(name: str, version: int | str = "latest", root: Path | None =
     if not path.exists():
         raise TestSetError(f"{name}@v{v} does not exist (have {versions})")
     ts = TestSet.model_validate_json(path.read_text())
+    if ts.name != name or ts.version != v:
+        raise TamperedTestSetError(
+            f"{path} claims to be {ts.name}@v{ts.version}; expected {name}@v{v}"
+        )
     verify(ts)
     return ts
 
@@ -140,8 +155,12 @@ def review(
     wanted = known if all_cases else set(case_ids or [])
     if unknown := wanted - known:
         raise TestSetError(f"unknown case ids: {sorted(unknown)}")
-    update = {"reviewed": True, "reviewed_by": by}
-    cases = [c.model_copy(update=update) if c.id in wanted else c for c in ts.cases]
+    cases = [
+        c.model_copy(update={"reviewed": True, "reviewed_by": by, "reviewed_hash": case_hash(c)})
+        if c.id in wanted
+        else c
+        for c in ts.cases
+    ]
     ts = ts.model_copy(update={"cases": cases})
     save_draft(ts, root)
     return ts
@@ -155,9 +174,11 @@ def publish(name: str, root: Path | None = None) -> TestSet:
     ids = [c.id for c in draft.cases]
     if len(ids) != len(set(ids)):
         raise TestSetError(f"{name}: duplicate case ids")
-    if unreviewed := [c.id for c in draft.cases if not c.reviewed]:
+    if unreviewed := [c.id for c in draft.cases if not is_reviewed(c)]:
+        edited = [c.id for c in draft.cases if c.reviewed and not is_reviewed(c)]
+        note = f" ({edited} edited after review)" if edited else ""
         raise UnreviewedCasesError(
-            f"{name}: refusing to publish, {len(unreviewed)} unreviewed case(s): {unreviewed}"
+            f"{name}: refusing to publish, {len(unreviewed)} unreviewed case(s): {unreviewed}{note}"
         )
     digest = checksum(draft.cases)
     versions = published_versions(name, root)

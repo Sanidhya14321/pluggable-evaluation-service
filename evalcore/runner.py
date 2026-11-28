@@ -5,8 +5,10 @@ The runner is the only place exceptions are caught: a raising connector or check
 run; they become gated run-level checks when the thresholds YAML names them."""
 
 import json
+import math
 import os
 import random
+import threading
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -63,6 +65,12 @@ def _invoke(plugin: Plugin, case: Case, target: TargetConfig) -> Observation:
         obs = plugin.connector.invoke(case, target)
         if not isinstance(obs, Observation):
             raise TypeError(f"connector returned {type(obs).__name__}, not Observation")
+        for field in ("latency_ms", "ttft_ms"):
+            x = getattr(obs, field)
+            if x is not None and (not math.isfinite(x) or x < 0):
+                raise ValueError(f"connector reported invalid {field}={x!r}")
+        if obs.error:
+            raise RuntimeError(f"connector set error: {obs.error}")
         return obs
     except Exception as exc:  # crash → recorded, never swallowed
         return Observation(error=f"{type(exc).__name__}: {exc}")
@@ -77,7 +85,10 @@ def _evaluate(chk: Check, subject: Any, observed: Any, ctx: CheckContext, eviden
         return Verdict.error(
             f"check {chk.name!r} returned {type(v).__name__}, not Verdict", evidence
         )
-    return v
+    try:  # re-validate: model_copy/model_construct can bypass the honesty rules
+        return Verdict.model_validate(v.model_dump())
+    except ValueError as exc:
+        return Verdict.error(f"check {chk.name!r} returned an invalid Verdict: {exc}", evidence)
 
 
 def run_metrics(observations: list[Observation]) -> dict[str, Any]:
@@ -103,7 +114,18 @@ def _builtin_verdict(name: str, observations: list[Observation], ctx: CheckConte
 
 
 # --------------------------------------------------------------------------- run
-def run(
+# Seeding and LLM-usage tracking are process-wide, so runs are serialised (the API runs
+# handlers in a threadpool). Runs are synchronous anyway; this keeps them independent.
+_RUN_LOCK = threading.Lock()
+
+
+def run(*args: Any, **kwargs: Any) -> "RunOutcome":
+    """See _run. Holds the process-wide run lock."""
+    with _RUN_LOCK:
+        return _run(*args, **kwargs)
+
+
+def _run(
     testset: TestSet,
     plugin: Plugin,
     target: TargetConfig,
@@ -117,7 +139,7 @@ def run(
         raise ValueError(f"test set {testset.name} is for plugin {testset.plugin!r}")
     seed = default_seed() if seed is None else seed
     seed_everything(seed)
-    llm.reset_usage()
+    llm.start_run(seed)
     run_id = run_id or uuid.uuid4().hex[:12]
     meta = {"plugin": plugin.name, "plugin_version": plugin.version, "seed": seed}
     rec = Run(
@@ -193,9 +215,9 @@ class _Builtin(Check):
 
 
 def save(engine: Engine, outcome: RunOutcome) -> None:
-    """Persist the test set (once), the run and every result."""
-    db.save_testset(engine, outcome.testset)
+    """Persist the test set (once), the run and every result in one transaction."""
     with Session(engine, expire_on_commit=False) as s:
+        db.add_testset(s, outcome.testset)
         s.add(outcome.run)
         s.flush()
         s.add_all(outcome.results)
@@ -223,7 +245,14 @@ def execute(
         th = decide.load_thresholds(thresholds_path or decide.default_path(plugin))
         if ts.plugin != plug.name:
             raise ValueError(f"test set {ts.name} is for plugin {ts.plugin!r}, not {plugin!r}")
-    except (registry.PluginNotFound, testsets.TestSetError, decide.ThresholdError, ValueError) as e:
+        db.check_testset(engine, ts)  # second witness: the DB copy must agree before we run
+    except (
+        registry.PluginNotFound,
+        testsets.TestSetError,
+        decide.ThresholdError,
+        db.ChecksumConflict,
+        ValueError,
+    ) as e:
         raise ConfigError(str(e)) from e
     outcome = run(ts, plug, target, th, seed=seed)
     save(engine, outcome)

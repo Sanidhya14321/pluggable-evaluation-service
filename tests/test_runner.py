@@ -146,3 +146,50 @@ def test_persist_all_results_with_raw(publish_set, tmp_path):
     assert len(rows) == 2 and all('"x"' in r.raw_json for r in rows)
     assert run.certified is False and run.decision_json and run.metrics_json
     assert db.load_testset(engine, "s", 1).checksum == out.testset.checksum
+
+
+class _NanConnector(fakes.FakeConnector):
+    def invoke(self, case, target):
+        obs = super().invoke(case, target)
+        return obs.model_copy(update={"latency_ms": float("nan")}) if case.id == "c1" else obs
+
+
+def test_nan_latency_is_connector_error_not_crash(publish_set):
+    plug = fakes.Plugin("fake", "0", _NanConnector(), (fakes.x_positive,))
+    out = runner.run(_set(publish_set, [1, 2]), plug, TARGET, TH)
+    conn = [r for r in out.results if r.check_name == decide.CONNECTOR_CHECK]
+    assert [r.case_id for r in conn] == ["c1"] and "invalid latency_ms" in conn[0].reason
+    assert out.metrics["latency_ms"]["n"] == 1  # only the valid sample
+    assert not out.decision.certified
+
+
+def test_na_verdict_smuggling_a_value_becomes_error(publish_set):
+    @fakes.check(name="sneaky", level="case")
+    def sneaky(case, obs, ctx):
+        return fakes.Verdict.na("n/a", ctx.ref(case)).model_copy(update={"value": 0.0})
+
+    th = {**TH, "sneaky": {}}
+    out = runner.run(_set(publish_set, [1]), fakes.make(fakes.x_positive, sneaky), TARGET, th)
+    r = next(r for r in out.results if r.check_name == "sneaky")
+    assert r.status == "error" and r.value is None and "invalid Verdict" in r.reason
+
+
+def test_execute_refuses_set_that_disagrees_with_db(stub_plugin_env, publish_set, tmp_path):
+    import json as _json
+
+    engine = db.get_engine(f"sqlite:///{tmp_path / 'x.db'}")
+    ts = publish_set("s", "fake", [Case(id="a", input={"x": 1})])
+    db.save_testset(engine, ts)
+    # rewrite v1 consistently (cases + checksum): the file alone can no longer tell
+    path = stub_plugin_env / "s" / "v1.json"
+    path.chmod(0o644)
+    data = _json.loads(path.read_text())
+    data["cases"][0]["input"]["x"] = -1
+    data["checksum"] = runner.testsets.checksum(
+        [runner.testsets.Case.model_validate(c) for c in data["cases"]]
+    )
+    path.write_text(_json.dumps(data))
+    with pytest.raises(runner.ConfigError, match="immutable"):
+        runner.execute(engine, plugin="fake", set_ref="s@1", target=TARGET)
+    with Session(engine) as s:
+        assert s.exec(select(db.Run)).all() == []  # refused before running

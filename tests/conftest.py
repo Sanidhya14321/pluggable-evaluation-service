@@ -19,10 +19,8 @@ def ts_root(tmp_path, monkeypatch) -> Path:
 @pytest.fixture
 def publish_set(ts_root):
     def _make(name: str, plugin: str, cases: list[Case]) -> TestSet:
-        reviewed = [
-            c.model_copy(update={"reviewed": True, "reviewed_by": "fixture"}) for c in cases
-        ]
-        testsets.save_draft(TestSet(name=name, plugin=plugin, cases=reviewed), ts_root)
+        testsets.save_draft(TestSet(name=name, plugin=plugin, cases=cases), ts_root)
+        testsets.review(name, all_cases=True, by="fixture", root=ts_root)
         return testsets.publish(name, ts_root)
 
     return _make

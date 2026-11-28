@@ -69,3 +69,30 @@ def test_load_thresholds_validates(tmp_path):
         decide.load_thresholds(p)
     with pytest.raises(decide.ThresholdError, match="not found"):
         decide.load_thresholds(tmp_path / "missing.yaml")
+
+
+@pytest.mark.parametrize(
+    "body, match",
+    [
+        ("a: {min_pass_rate: 0}", "min_pass_rate must be in"),
+        ("a: {min_pass_rate: -1}", "min_pass_rate must be in"),
+        ("a: {min_pass_rate: 1.5}", "min_pass_rate must be in"),
+        ("a: {min_pass_rate: high}", "finite number"),
+        ("a: {max: .nan}", "finite number"),
+        ("a: {min: true}", "finite number"),
+        ("a: 500", "expected a mapping"),
+        ("a: {required: 'yes'}", "required must be"),
+        ("a: {min: 5, max: 1}", "min 5 > max 1"),
+    ],
+)
+def test_dishonest_or_malformed_thresholds_rejected(tmp_path, body, match):
+    p = tmp_path / "t.yaml"
+    p.write_text("checks:\n  " + body + "\n")
+    with pytest.raises(decide.ThresholdError, match=match):
+        decide.load_thresholds(p)
+
+
+def test_error_summary_carries_no_value():
+    rows = [_row("c", "pass"), _row("c", "error")]
+    s = decide.decide(rows, {}, {"c": "case"}, seed=1).checks[0]
+    assert s.status == "error" and s.value is None and s.ci is None

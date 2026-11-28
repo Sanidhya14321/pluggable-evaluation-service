@@ -2,6 +2,7 @@
 
 Persistence lives in evalcore/db.py."""
 
+import math
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -10,11 +11,13 @@ Status = Literal["pass", "fail", "na", "error"]
 STATUSES: tuple[str, ...] = ("pass", "fail", "na", "error")
 
 # Case fields that record *who reviewed*, not *what is tested*: excluded from the checksum.
-REVIEW_FIELDS = frozenset({"reviewed", "reviewed_by"})
+REVIEW_FIELDS = frozenset({"reviewed", "reviewed_by", "reviewed_hash"})
 
 
 class Case(BaseModel):
-    """One test case. Every case starts unreviewed; only a human marks it reviewed."""
+    """One test case. Every case starts unreviewed; only a human marks it reviewed.
+    `reviewed_hash` pins the content that was reviewed: editing a case afterwards
+    (in a draft or a fork) makes it unreviewed again."""
 
     id: str = Field(min_length=1)
     input: dict[str, Any] = Field(default_factory=dict)
@@ -23,6 +26,7 @@ class Case(BaseModel):
     source: Literal["human", "llm"] = "human"
     reviewed: bool = False
     reviewed_by: str | None = None
+    reviewed_hash: str | None = None
 
 
 class TestSet(BaseModel):
@@ -80,6 +84,10 @@ class Verdict(BaseModel):
     def _no_value_without_measurement(self) -> "Verdict":
         if self.status in ("na", "error") and (self.value is not None or self.ci is not None):
             raise ValueError(f"a '{self.status}' verdict cannot carry a value (NA is never 0)")
+        nums = [self.value] if self.value is not None else []
+        nums += list(self.ci or ())
+        if any(not math.isfinite(x) for x in nums):
+            raise ValueError("verdict value/ci must be finite (got NaN or inf)")
         return self
 
     @classmethod

@@ -85,32 +85,49 @@ class ChecksumConflict(RuntimeError):
     pass
 
 
+def _existing(s: Session, ts: TestSet) -> TestSetRecord | None:
+    """The stored record for ts.name@ts.version; raises if it disagrees with `ts`."""
+    if ts.status != "published" or ts.version is None or not ts.checksum:
+        raise ValueError("only published test sets are stored")
+    stmt = select(TestSetRecord).where(
+        TestSetRecord.name == ts.name, TestSetRecord.version == ts.version
+    )
+    existing = s.exec(stmt).first()
+    if existing and existing.checksum != ts.checksum:
+        raise ChecksumConflict(
+            f"{ts.name}@v{ts.version} is recorded with checksum {existing.checksum[:12]}…, "
+            f"but the file now hashes to {ts.checksum[:12]}… — published sets are immutable"
+        )
+    return existing
+
+
+def check_testset(engine: Engine, ts: TestSet) -> None:
+    """Raise ChecksumConflict if the DB already holds a different name@version."""
+    with Session(engine) as s:
+        _existing(s, ts)
+
+
+def add_testset(s: Session, ts: TestSet) -> TestSetRecord:
+    """Insert a published set into an open session once (no-op if already stored)."""
+    if existing := _existing(s, ts):
+        return existing
+    rec = TestSetRecord(
+        name=ts.name,
+        version=ts.version,
+        plugin=ts.plugin,
+        checksum=ts.checksum,
+        published_at=ts.published_at,
+        body_json=ts.model_dump_json(),
+    )
+    s.add(rec)
+    return rec
+
+
 def save_testset(engine: Engine, ts: TestSet) -> TestSetRecord:
     """Insert a published set once. Re-saving the same version is a no-op; a different
     checksum under an existing name@version is refused (published sets are immutable)."""
-    if ts.status != "published" or ts.version is None or not ts.checksum:
-        raise ValueError("only published test sets are stored")
     with Session(engine, expire_on_commit=False) as s:
-        stmt = select(TestSetRecord).where(
-            TestSetRecord.name == ts.name, TestSetRecord.version == ts.version
-        )
-        existing = s.exec(stmt).first()
-        if existing:
-            if existing.checksum != ts.checksum:
-                raise ChecksumConflict(
-                    f"{ts.name}@v{ts.version} already stored with checksum "
-                    f"{existing.checksum[:12]}…, refusing {ts.checksum[:12]}…"
-                )
-            return existing
-        rec = TestSetRecord(
-            name=ts.name,
-            version=ts.version,
-            plugin=ts.plugin,
-            checksum=ts.checksum,
-            published_at=ts.published_at,
-            body_json=ts.model_dump_json(),
-        )
-        s.add(rec)
+        rec = add_testset(s, ts)
         s.commit()
         return rec
 

@@ -52,3 +52,9 @@ def test_plugin_rejects_duplicate_and_builtin_names():
 
     with pytest.raises(ValueError, match="built-in"):
         fakes.make(shadow)
+
+
+def test_entry_point_name_must_match_plugin_name(fake_entry_points):
+    fake_entry_points(EntryPoint("other", "tests.fakes:plugin", "evalcore.plugins"))
+    with pytest.raises(TypeError, match="provides plugin named 'fake'"):
+        registry.discover()

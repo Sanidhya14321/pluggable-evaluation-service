@@ -5,6 +5,7 @@ JSON:  /health  /plugins  /testsets  POST /runs  /runs  /runs/{id}
 UI:    /ui/runs → /ui/runs/{id} → (click 1) /ui/runs/{id}/checks/{check}
                                → (click 2) /ui/runs/{id}/cases/{case_id}"""
 
+import logging
 import os
 from pathlib import Path
 from typing import Any
@@ -34,8 +35,12 @@ def sync_testsets(engine: Engine, root: Path | None = None) -> int:
     n = 0
     for name in testsets.names(root):
         for v in testsets.published_versions(name, root):
-            db.save_testset(engine, testsets.load_published(name, v, root))
-            n += 1
+            try:
+                db.save_testset(engine, testsets.load_published(name, v, root))
+                n += 1
+            except (testsets.TestSetError, db.ChecksumConflict) as exc:
+                # Loud but not fatal: runs against this set are refused by runner.execute.
+                logging.getLogger("evalcore").error("test set %s@v%s not synced: %s", name, v, exc)
     return n
 
 

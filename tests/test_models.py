@@ -45,3 +45,11 @@ def test_new_cases_default_to_unreviewed():
 def test_observation_error_shape():
     o = Observation(error="ConnectionError: down")
     assert o.output is None and o.latency_ms is None
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf")])
+def test_non_finite_values_rejected(bad):
+    with pytest.raises(ValidationError, match="finite"):
+        Verdict.passed("r", "e", value=bad)
+    with pytest.raises(ValidationError, match="finite"):
+        Verdict.passed("r", "e", value=1.0, ci=(0.0, bad))

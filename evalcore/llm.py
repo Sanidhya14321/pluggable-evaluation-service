@@ -16,10 +16,14 @@ import httpx
 from evalcore.testsets import canonical_json
 
 _USED: set[str] = set()
+_RUN_SEED: int | None = None
 
 
-def reset_usage() -> None:
+def start_run(seed: int) -> None:
+    """Called by the runner: clears usage tracking and sets the seed clients default to."""
+    global _RUN_SEED
     _USED.clear()
+    _RUN_SEED = seed
 
 
 def used_models() -> list[str]:
@@ -48,12 +52,19 @@ class LLMClient:
             model=model,
             base_url=base.rstrip("/"),
             api_key=os.environ.get("LLM_API_KEY", ""),
-            seed=int(os.environ.get("EVAL_SEED", "42")),
+            seed=_RUN_SEED if _RUN_SEED is not None else int(os.environ.get("EVAL_SEED", "42")),
             cache_dir=Path(os.environ.get("LLM_CACHE_DIR", ".cache/llm")),
         )
 
     def cache_key(self, messages: list[dict[str, Any]]) -> str:
-        payload = canonical_json({"model": self.model, "messages": messages})
+        payload = canonical_json(
+            {
+                "base_url": self.base_url,
+                "model": self.model,
+                "seed": self.seed,
+                "messages": messages,
+            }
+        )
         return hashlib.sha256(payload.encode()).hexdigest()
 
     def complete(self, messages: list[dict[str, Any]]) -> str:

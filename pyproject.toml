@@ -21,6 +21,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5"]
+postgres = ["psycopg[binary]>=3.1"]  # production DATABASE_URL on Render
 
 [project.scripts]
 evalcore = "evalcore.cli:app"

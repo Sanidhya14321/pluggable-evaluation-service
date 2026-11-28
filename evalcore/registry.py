@@ -21,6 +21,8 @@ def discover() -> dict[str, Plugin]:
         plugin = obj() if callable(obj) and not isinstance(obj, Plugin) else obj
         if not isinstance(plugin, Plugin):
             raise TypeError(f"entry point {ep.name!r} did not provide a Plugin (got {type(obj)})")
+        if plugin.name != ep.name:
+            raise TypeError(f"entry point {ep.name!r} provides plugin named {plugin.name!r}")
         found[ep.name] = plugin
     return found
 

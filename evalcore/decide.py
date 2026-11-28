@@ -48,13 +48,33 @@ def load_thresholds(path: Path) -> dict[str, dict[str, Any]]:
     checks = data.get("checks")
     if not isinstance(checks, dict):
         raise ThresholdError(f"{path}: expected a top-level 'checks:' mapping")
-    out: dict[str, dict[str, Any]] = {}
-    for name, cfg in checks.items():
-        cfg = cfg or {}
-        if bad := set(cfg) - ALLOWED_KEYS:
-            raise ThresholdError(f"{path}: check {name} has unknown keys {sorted(bad)}")
-        out[name] = cfg
-    return out
+    return {name: _validate(path, name, cfg) for name, cfg in checks.items()}
+
+
+def _is_number(x: Any) -> bool:
+    return isinstance(x, int | float) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def _validate(path: Path, name: str, cfg: Any) -> dict[str, Any]:
+    """Reject configs that could certify dishonestly (e.g. min_pass_rate: 0) or crash later."""
+    cfg = {} if cfg is None else cfg
+    where = f"{path}: check {name}"
+    if not isinstance(cfg, dict):
+        raise ThresholdError(f"{where}: expected a mapping like {{max: 500}}, got {cfg!r}")
+    if bad := set(cfg) - ALLOWED_KEYS:
+        raise ThresholdError(f"{where} has unknown keys {sorted(bad)}")
+    for key in ("min", "max", "min_pass_rate"):
+        if key in cfg and not _is_number(cfg[key]):
+            raise ThresholdError(f"{where}: {key} must be a finite number, got {cfg[key]!r}")
+    if "min_pass_rate" in cfg and not 0 < cfg["min_pass_rate"] <= 1:
+        raise ThresholdError(
+            f"{where}: min_pass_rate must be in (0, 1], got {cfg['min_pass_rate']}"
+        )
+    if "required" in cfg and not isinstance(cfg["required"], bool):
+        raise ThresholdError(f"{where}: required must be true/false")
+    if "min" in cfg and "max" in cfg and cfg["min"] > cfg["max"]:
+        raise ThresholdError(f"{where}: min {cfg['min']} > max {cfg['max']}")
+    return cfg
 
 
 def config_hash(thresholds: dict[str, Any], extra: dict[str, Any] | None = None) -> str:
@@ -74,12 +94,12 @@ def apply_threshold(
     n: int | None = None,
 ) -> Verdict:
     """Compare a value to min/max; the boundary (value == threshold) passes. Raises when no
-    threshold is configured or the value is NaN — never guesses."""
+    threshold is configured or the value is NaN/inf/None — never guesses."""
     lo, hi = (cfg or {}).get("min"), (cfg or {}).get("max")
     if lo is None and hi is None:
         raise ThresholdError(f"no min/max threshold configured for check {check_name!r}")
-    if value is None or math.isnan(value):
-        raise ThresholdError(f"check {check_name!r} produced a NaN/None value")
+    if value is None or not math.isfinite(value):
+        raise ThresholdError(f"check {check_name!r} produced a NaN/inf/None value: {value!r}")
     ok = (lo is None or value >= lo) and (hi is None or value <= hi)
     bounds = ([f">= {lo}"] if lo is not None else []) + ([f"<= {hi}"] if hi is not None else [])
     low_conf = (n is not None and n < LOW_N) or any(stats.ci_straddles(ci, t) for t in (lo, hi))
@@ -132,6 +152,8 @@ def summarize_case_level(name: str, rows: list[Any], cfg: dict, seed: int) -> Ch
         status, why = "pass", f"pass rate {rate:.1%} >= required {need:.0%}"
     reason = f"{why}; {counts['pass']} pass, {counts['fail']} fail, {counts['na']} NA excluded"
     low = len(applicable) < LOW_N or stats.ci_straddles(ci, need)
+    if status == "error":  # an error is not a measurement: no value, rate stays in the reason
+        rate, ci = None, None
     return CheckSummary(
         **base,
         status=status,
