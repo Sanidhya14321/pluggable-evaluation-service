@@ -1,0 +1,623 @@
+{
+  "run": {
+    "id": "6f34b0778703",
+    "plugin": "ml",
+    "plugin_version": "0.1.0",
+    "testset_name": "ml/adult_test_no_sensitive",
+    "testset_version": 1,
+    "testset_checksum": "929a0035c3cb433eed3b461abef3e751a791d8bc1e7e666b87e8098af514c6cc",
+    "target_url": "http://127.0.0.1:53459?model=logreg",
+    "target_version": "logreg",
+    "config_hash": "6fc622880bf2cea6369fff9ab264ca67c1ac5337ab88a78e566f53de98499f88",
+    "seed": 42,
+    "started_at": "2026-11-28T20:55:59.028507Z",
+    "llm_model": null,
+    "finished_at": "2026-11-28T20:56:06.790167Z",
+    "certified": false
+  },
+  "certified": false,
+  "decision_reason": "blocked by: accuracy (fail)",
+  "metrics": {
+    "latency_ms": {
+      "p50": 13.000625069253147,
+      "p95": 39.99710862990467,
+      "n": 17
+    },
+    "ttft_ms": null
+  },
+  "llm_model": null,
+  "checks": [
+    {
+      "name": "accuracy",
+      "level": "run",
+      "required": true,
+      "status": "fail",
+      "reason": "accuracy 0.834 (CI 0.828\u20130.839) on 16,281 rows in 17 batches [0.834 violates >= 0.85]",
+      "value": 0.8340396781524476,
+      "ci": [
+        0.8283259627786991,
+        0.8394478226153185
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 0,
+        "fail": 1,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": false,
+      "failing": [
+        {
+          "check": "accuracy",
+          "level": "run",
+          "case_id": null,
+          "status": "fail",
+          "reason": "accuracy 0.834 (CI 0.828\u20130.839) on 16,281 rows in 17 batches [0.834 violates >= 0.85]",
+          "evidence": "run/6f34b0778703/check/accuracy",
+          "value": 0.8340396781524476,
+          "ci": [
+            0.8283259627786991,
+            0.8394478226153185
+          ],
+          "low_confidence": false
+        }
+      ],
+      "na": []
+    },
+    {
+      "name": "psi_slices",
+      "level": "run",
+      "required": false,
+      "status": "fail",
+      "reason": "psi on slice age>50 (n=3,348): 'age' 6.602 (major), 'marital-status' 0.631 (major), 'relationship' 0.407 (major); slice hours-per-week>=50 (n=3,219): 'hours-per-week' 7.727 (major), 'occupation' 0.304 (major), 'relationship' 0.255 (major); slice native-country!=United-States (n=1,619): 'native-country' 10.195 (major), 'race' 0.466 (major), 'education-num' 0.198 (moderate) [10.2 violates <= 0.1]",
+      "value": 10.195316978789338,
+      "ci": null,
+      "n": 1,
+      "counts": {
+        "pass": 0,
+        "fail": 1,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": false,
+      "failing": [
+        {
+          "check": "psi_slices",
+          "level": "run",
+          "case_id": null,
+          "status": "fail",
+          "reason": "psi on slice age>50 (n=3,348): 'age' 6.602 (major), 'marital-status' 0.631 (major), 'relationship' 0.407 (major); slice hours-per-week>=50 (n=3,219): 'hours-per-week' 7.727 (major), 'occupation' 0.304 (major), 'relationship' 0.255 (major); slice native-country!=United-States (n=1,619): 'native-country' 10.195 (major), 'race' 0.466 (major), 'education-num' 0.198 (moderate) [10.2 violates <= 0.1]",
+          "evidence": "run/6f34b0778703/check/psi_slices",
+          "value": 10.195316978789338,
+          "ci": null,
+          "low_confidence": false
+        }
+      ],
+      "na": []
+    },
+    {
+      "name": "auc",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "auc 0.905 (CI 0.900\u20130.910) on 16,281 rows in 17 batches [0.9053 meets >= 0.9]",
+      "value": 0.9053400197929912,
+      "ci": [
+        0.9004521928589341,
+        0.9102951257668194
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": false,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "consistent_model",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "all 17 batches from model 'logreg' sha256 3437360fbb60, threshold 0.3216",
+      "value": null,
+      "ci": null,
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": false,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "ece",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "ECE 0.0092 (CI 0.007\u20130.015), 15 equal-frequency bins; Brier 0.1019. Reliability, mean predicted\u2192observed (n): 0.002\u21920.002 (1086); 0.005\u21920.002 (1086); 0.010\u21920.003 (1086); 0.017\u21920.010 (1086); 0.027\u21920.020 (1086); 0.043\u21920.036 (1086); 0.069\u21920.059 (1085); 0.110\u21920.095 (1085); 0.165\u21920.154 (1085); 0.231\u21920.262 (1085); 0.310\u21920.318 (1085); 0.416\u21920.419 (1085); 0.555\u21920.565 (1085); 0.708\u21920.692 (1085); 0.910\u21920.908 (1085) [0.009212 meets <= 0.03]",
+      "value": 0.009212481730688804,
+      "ci": [
+        0.007210220526910929,
+        0.014921411641652288
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": false,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "f1",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "f1 0.684 (CI 0.673\u20130.696) on 16,281 rows in 17 batches [0.6842 meets >= 0.68]",
+      "value": 0.6841982234689107,
+      "ci": [
+        0.6734930267477935,
+        0.6956368999030254
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "latency_p95_ms",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "latency p50=13.0ms p95=40.0ms over n=17 [40 meets <= 500]",
+      "value": 39.99710862990467,
+      "ci": [
+        16.56944979913532,
+        52.34187503810972
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "max_psi",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "max_psi 0.004 (stable) over 12 features, 16,281 eval vs 26,048 reference rows: 'native-country' 0.004 (stable), 'occupation' 0.001 (stable), 'age' 0.001 (stable), 'hours-per-week' 0.001 (stable), 'workclass' 0.000 (stable), 'relationship' 0.000 (stable), 'education-num' 0.000 (stable), 'marital-status' 0.000 (stable), 'race' 0.000 (stable), 'sex' 0.000 (stable), 'capital-gain' 0.000 (stable), 'capital-loss' 0.000 (stable) [0.003757 meets <= 0.1]",
+      "value": 0.0037571660564873605,
+      "ci": null,
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": false,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "predictions_valid",
+      "level": "case",
+      "required": true,
+      "status": "pass",
+      "reason": "pass rate 100.0% >= required 100%; 17 pass, 0 fail, 0 NA excluded",
+      "value": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "n": 17,
+      "counts": {
+        "pass": 17,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "equal_opportunity_gap",
+      "level": "run",
+      "required": true,
+      "status": "na",
+      "reason": "no sensitive attribute declared",
+      "value": null,
+      "ci": null,
+      "n": 0,
+      "counts": {
+        "pass": 0,
+        "fail": 0,
+        "na": 1,
+        "error": 0
+      },
+      "low_confidence": false,
+      "failing": [],
+      "na": [
+        {
+          "check": "equal_opportunity_gap",
+          "level": "run",
+          "case_id": null,
+          "status": "na",
+          "reason": "no sensitive attribute declared",
+          "evidence": "run/6f34b0778703/check/equal_opportunity_gap",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "selection_rate_ratio",
+      "level": "run",
+      "required": false,
+      "status": "na",
+      "reason": "no sensitive attribute declared",
+      "value": null,
+      "ci": null,
+      "n": 0,
+      "counts": {
+        "pass": 0,
+        "fail": 0,
+        "na": 1,
+        "error": 0
+      },
+      "low_confidence": false,
+      "failing": [],
+      "na": [
+        {
+          "check": "selection_rate_ratio",
+          "level": "run",
+          "case_id": null,
+          "status": "na",
+          "reason": "no sensitive attribute declared",
+          "evidence": "run/6f34b0778703/check/selection_rate_ratio",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "check": "predictions_valid",
+      "level": "case",
+      "case_id": "batch-00",
+      "status": "pass",
+      "reason": "1000 predictions valid at threshold 0.3216",
+      "evidence": "run/6f34b0778703/case/batch-00",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "predictions_valid",
+      "level": "case",
+      "case_id": "batch-01",
+      "status": "pass",
+      "reason": "1000 predictions valid at threshold 0.3216",
+      "evidence": "run/6f34b0778703/case/batch-01",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "predictions_valid",
+      "level": "case",
+      "case_id": "batch-02",
+      "status": "pass",
+      "reason": "1000 predictions valid at threshold 0.3216",
+      "evidence": "run/6f34b0778703/case/batch-02",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "predictions_valid",
+      "level": "case",
+      "case_id": "batch-03",
+      "status": "pass",
+      "reason": "1000 predictions valid at threshold 0.3216",
+      "evidence": "run/6f34b0778703/case/batch-03",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "predictions_valid",
+      "level": "case",
+      "case_id": "batch-04",
+      "status": "pass",
+      "reason": "1000 predictions valid at threshold 0.3216",
+      "evidence": "run/6f34b0778703/case/batch-04",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "predictions_valid",
+      "level": "case",
+      "case_id": "batch-05",
+      "status": "pass",
+      "reason": "1000 predictions valid at threshold 0.3216",
+      "evidence": "run/6f34b0778703/case/batch-05",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "predictions_valid",
+      "level": "case",
+      "case_id": "batch-06",
+      "status": "pass",
+      "reason": "1000 predictions valid at threshold 0.3216",
+      "evidence": "run/6f34b0778703/case/batch-06",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "predictions_valid",
+      "level": "case",
+      "case_id": "batch-07",
+      "status": "pass",
+      "reason": "1000 predictions valid at threshold 0.3216",
+      "evidence": "run/6f34b0778703/case/batch-07",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "predictions_valid",
+      "level": "case",
+      "case_id": "batch-08",
+      "status": "pass",
+      "reason": "1000 predictions valid at threshold 0.3216",
+      "evidence": "run/6f34b0778703/case/batch-08",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "predictions_valid",
+      "level": "case",
+      "case_id": "batch-09",
+      "status": "pass",
+      "reason": "1000 predictions valid at threshold 0.3216",
+      "evidence": "run/6f34b0778703/case/batch-09",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "predictions_valid",
+      "level": "case",
+      "case_id": "batch-10",
+      "status": "pass",
+      "reason": "1000 predictions valid at threshold 0.3216",
+      "evidence": "run/6f34b0778703/case/batch-10",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "predictions_valid",
+      "level": "case",
+      "case_id": "batch-11",
+      "status": "pass",
+      "reason": "1000 predictions valid at threshold 0.3216",
+      "evidence": "run/6f34b0778703/case/batch-11",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "predictions_valid",
+      "level": "case",
+      "case_id": "batch-12",
+      "status": "pass",
+      "reason": "1000 predictions valid at threshold 0.3216",
+      "evidence": "run/6f34b0778703/case/batch-12",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "predictions_valid",
+      "level": "case",
+      "case_id": "batch-13",
+      "status": "pass",
+      "reason": "1000 predictions valid at threshold 0.3216",
+      "evidence": "run/6f34b0778703/case/batch-13",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "predictions_valid",
+      "level": "case",
+      "case_id": "batch-14",
+      "status": "pass",
+      "reason": "1000 predictions valid at threshold 0.3216",
+      "evidence": "run/6f34b0778703/case/batch-14",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "predictions_valid",
+      "level": "case",
+      "case_id": "batch-15",
+      "status": "pass",
+      "reason": "1000 predictions valid at threshold 0.3216",
+      "evidence": "run/6f34b0778703/case/batch-15",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "predictions_valid",
+      "level": "case",
+      "case_id": "batch-16",
+      "status": "pass",
+      "reason": "281 predictions valid at threshold 0.3216",
+      "evidence": "run/6f34b0778703/case/batch-16",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "consistent_model",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "all 17 batches from model 'logreg' sha256 3437360fbb60, threshold 0.3216",
+      "evidence": "run/6f34b0778703/check/consistent_model",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "auc",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "auc 0.905 (CI 0.900\u20130.910) on 16,281 rows in 17 batches [0.9053 meets >= 0.9]",
+      "evidence": "run/6f34b0778703/check/auc",
+      "value": 0.9053400197929912,
+      "ci": [
+        0.9004521928589341,
+        0.9102951257668194
+      ],
+      "low_confidence": false
+    },
+    {
+      "check": "f1",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "f1 0.684 (CI 0.673\u20130.696) on 16,281 rows in 17 batches [0.6842 meets >= 0.68]",
+      "evidence": "run/6f34b0778703/check/f1",
+      "value": 0.6841982234689107,
+      "ci": [
+        0.6734930267477935,
+        0.6956368999030254
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "accuracy",
+      "level": "run",
+      "case_id": null,
+      "status": "fail",
+      "reason": "accuracy 0.834 (CI 0.828\u20130.839) on 16,281 rows in 17 batches [0.834 violates >= 0.85]",
+      "evidence": "run/6f34b0778703/check/accuracy",
+      "value": 0.8340396781524476,
+      "ci": [
+        0.8283259627786991,
+        0.8394478226153185
+      ],
+      "low_confidence": false
+    },
+    {
+      "check": "ece",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "ECE 0.0092 (CI 0.007\u20130.015), 15 equal-frequency bins; Brier 0.1019. Reliability, mean predicted\u2192observed (n): 0.002\u21920.002 (1086); 0.005\u21920.002 (1086); 0.010\u21920.003 (1086); 0.017\u21920.010 (1086); 0.027\u21920.020 (1086); 0.043\u21920.036 (1086); 0.069\u21920.059 (1085); 0.110\u21920.095 (1085); 0.165\u21920.154 (1085); 0.231\u21920.262 (1085); 0.310\u21920.318 (1085); 0.416\u21920.419 (1085); 0.555\u21920.565 (1085); 0.708\u21920.692 (1085); 0.910\u21920.908 (1085) [0.009212 meets <= 0.03]",
+      "evidence": "run/6f34b0778703/check/ece",
+      "value": 0.009212481730688804,
+      "ci": [
+        0.007210220526910929,
+        0.014921411641652288
+      ],
+      "low_confidence": false
+    },
+    {
+      "check": "equal_opportunity_gap",
+      "level": "run",
+      "case_id": null,
+      "status": "na",
+      "reason": "no sensitive attribute declared",
+      "evidence": "run/6f34b0778703/check/equal_opportunity_gap",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "selection_rate_ratio",
+      "level": "run",
+      "case_id": null,
+      "status": "na",
+      "reason": "no sensitive attribute declared",
+      "evidence": "run/6f34b0778703/check/selection_rate_ratio",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "max_psi",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "max_psi 0.004 (stable) over 12 features, 16,281 eval vs 26,048 reference rows: 'native-country' 0.004 (stable), 'occupation' 0.001 (stable), 'age' 0.001 (stable), 'hours-per-week' 0.001 (stable), 'workclass' 0.000 (stable), 'relationship' 0.000 (stable), 'education-num' 0.000 (stable), 'marital-status' 0.000 (stable), 'race' 0.000 (stable), 'sex' 0.000 (stable), 'capital-gain' 0.000 (stable), 'capital-loss' 0.000 (stable) [0.003757 meets <= 0.1]",
+      "evidence": "run/6f34b0778703/check/max_psi",
+      "value": 0.0037571660564873605,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "psi_slices",
+      "level": "run",
+      "case_id": null,
+      "status": "fail",
+      "reason": "psi on slice age>50 (n=3,348): 'age' 6.602 (major), 'marital-status' 0.631 (major), 'relationship' 0.407 (major); slice hours-per-week>=50 (n=3,219): 'hours-per-week' 7.727 (major), 'occupation' 0.304 (major), 'relationship' 0.255 (major); slice native-country!=United-States (n=1,619): 'native-country' 10.195 (major), 'race' 0.466 (major), 'education-num' 0.198 (moderate) [10.2 violates <= 0.1]",
+      "evidence": "run/6f34b0778703/check/psi_slices",
+      "value": 10.195316978789338,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "latency_p95_ms",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "latency p50=13.0ms p95=40.0ms over n=17 [40 meets <= 500]",
+      "evidence": "run/6f34b0778703/check/latency_p95_ms",
+      "value": 39.99710862990467,
+      "ci": [
+        16.56944979913532,
+        52.34187503810972
+      ],
+      "low_confidence": true
+    }
+  ]
+}

@@ -11,9 +11,9 @@ All three options, built in order **core → A (RAG) → C (ML) → B (Chat)**.
 | Part | Plugin | Target app | Status |
 |---|---|---|---|
 | Core + `echo` reference plugin | `plugins/echo` | `apps/echo_target` | ✅ built, awaiting deploy |
-| A · RAG bot (40 policy docs) | `plugins/rag` | `apps/rag_bot` | 🟡 built + reviewed by agents; official runs await human review of `rag/policies` |
-| A · real-world data (Part 2b) | same `plugins/rag` (unchanged) | same `apps/rag_bot`, `?corpus=real` | 🟡 corpus + draft test set built; runs await human review of `rag/real_policies` |
-| C · Tabular classifiers (UCI Adult) | `plugins/ml` | `apps/ml_target` | ⏳ |
+| A · RAG bot (40 policy docs) | `plugins/rag` | `apps/rag_bot` | ✅ built, human-reviewed set, baseline certifies / naive doesn't (local; deploy pending) |
+| A · real-world data (Part 2b) | same `plugins/rag` (unchanged) | same `apps/rag_bot`, `/c/real` | ✅ v1/v2 not certified; certified after the review fix (see caveats) |
+| C · Tabular classifiers (UCI Adult) | `plugins/ml` | `apps/ml_target` | ✅ built locally: gbm certifies, logreg doesn't (deploy pending) |
 | B · Scoped chatbot | `plugins/chat` | `apps/chat_bot` | ⏳ |
 
 ## Live URLs
@@ -148,12 +148,68 @@ $ echo $?
   - `scripts/rag_eval.py --resume` re-runs only incomplete runs.
   - The bot's circuit breaker stops calling a provider that keeps failing.
 
+### Option C: tabular classifiers on UCI Adult (`python scripts/ml_eval.py`)
+```
+make ml-data ml-train                  # fetch (sha256-pinned) → clean → 80/20 train/valid → train
+python scripts/ml_eval.py              # starts ml_target, runs 5 evaluations → docs/examples/ml/
+```
+
+| run | model | test set | exit | result |
+|---|---|---|---|---|
+| gbm | calibrated HistGradientBoosting | `ml/adult_test` | **0** | CERTIFIED: all 9 required checks pass |
+| logreg | one-hot + LogisticRegression | `ml/adult_test` | **1** | NOT CERTIFIED: accuracy, equal_opportunity_gap |
+| gbm_rerun | gbm again | `ml/adult_test` | 0 | identical verdicts to the first gbm run |
+| gbm_no_sensitive | gbm | `ml/adult_test_no_sensitive` | 0 | fairness checks NA ("no sensitive attribute declared") |
+| logreg_no_sensitive | logreg | `ml/adult_test_no_sensitive` | 1 | still fails on accuracy |
+
+The full tables, with every reason, are in `docs/examples/ml/summary.md`. The test is the
+official `adult.test` (16,281 rows), held out until these runs. The thresholds were frozen
+before the runs.
+
+**Why gbm certifies:**
+- AUC 0.926 (CI 0.922–0.930), F1 0.718, accuracy 0.869, ECE 0.010.
+- TPR is 0.661 for women and 0.716 for men, a gap of **0.055** (CI 0.016–0.095), within ≤ 0.10.
+- Drift is stable: max PSI 0.004.
+
+**Why logreg does not:**
+- **Accuracy is 0.834 (CI 0.828–0.839), below 0.85.** Its F1-maximising threshold (0.32) labels
+  37 % of men positive. That trades accuracy for recall, and validation showed the same (0.837),
+  so it isn't a test-set surprise.
+- **The equal-opportunity gap is 0.116:** TPR is 0.779 for men vs 0.663 for women. The CI,
+  0.079–0.157, straddles the 0.10 gate, so the verdict is flagged ⚠ low confidence. A fail on
+  the point estimate is still a fail: the thresholds were not moved.
+
+**Fairness, and why selection-rate ratio is reported, not gated:**
+- Both models fail the 80 % rule: gbm's ratio is 0.351 (women 10.3 % predicted positive vs men
+  29.2 %).
+- That mirrors the data. In `adult.test`, 10.9 % of women and 30.0 % of men actually earn
+  >50K.
+- Forcing parity of outcomes would mean very different error rates by sex. So the gate is
+  equal opportunity (the same TPR for people who truly earn >50K), and the ratio is shown so the
+  disparity stays visible.
+- `sex` is not a model feature, but `relationship` (Husband / Wife) is a proxy for it, which is
+  why fairness is measured, not assumed.
+- With no attribute declared (`adult_test_no_sensitive`), the fairness checks are **NA, never 0**,
+  and gbm certifies on the 8 remaining gates. Not declaring a sensitive attribute removes a gate,
+  so that choice belongs in a review, not in a default.
+
+**Drift:**
+- The main eval is stable against the train reference (max PSI 0.004).
+- The three declared slices (age > 50, hours ≥ 50, born outside the US) are shifted on purpose,
+  and the detector reports them as major ("slice age>50: 'age' 6.602 (major)"). They are
+  reported, never a gate.
+- PSI values on slices are large because of the ε = 1e-4 smoothing of empty bins; read them as
+  a band, not a magnitude.
+
+**Latency:** p95 is 26–76 ms per batch of 1,000 rows (gate ≤ 500 ms).
+
 ## Data
 | dataset | where | licence | committed? | rebuild |
 |---|---|---|---|---|
 | Synthetic policy corpus: 40 fictional docs, the **certification set** for Option A | `data/policies/` | fictional, provided with the brief | yes | (static) |
 | GitHub site policies: 15 pages | `data/real/policies/GH-*.md` | CC0-1.0 | yes | `make fetch-real` |
 | GitLab Handbook: 45 people, travel, expense and security pages | `data/real/policies/GL-*.md` | **not stated for the handbook text** (repo LICENSE covers "the GitLab Software" only) | **no**, reproduced locally at pinned commit `3f489816` | `make fetch-real` |
+| UCI Adult (census income), Option C | `.cache/raw/` (source, sha256s, licence in `data/adult/README.md`) | CC BY 4.0 | **no** (cached, sha256-pinned) | `make ml-data` |
 | BANKING77 + CLINC150 seeds for the Part 4 chatbot | `data/banking/` | CC BY 4.0 / CC BY 3.0 (BANKING77-OOS: no licence → only its intent list is used) | yes | `python scripts/fetch_banking_data.py` |
 
 - **Real corpus is for robustness testing only.** It checks that the core and the `rag` plugin cope

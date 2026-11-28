@@ -569,3 +569,24 @@
 - **Noted, not hidden:** in the smoke run, ECE's bootstrap CI sat above its point estimate
   (0.0040 vs CI 0.005–0.013). ECE is biased upward and resampling adds to the bias. This is
   documented in TECHNICAL.md.
+
+### ml: step 5 — run and explain (local; deployment deferred by the user)
+- **Prompt:** the Part 3 brief, step 5.1–5.2. `scripts/ml_eval.py` runs 5 evaluations on the
+  held-out `adult.test`, its first and only use.
+- **Results:**
+
+  | run | result |
+  |---|---|
+  | gbm | CERTIFIED (exit 0): AUC 0.926, F1 0.718, accuracy 0.869, ECE 0.010, EO gap 0.055 |
+  | logreg | NOT CERTIFIED (exit 1): accuracy 0.834 < 0.85; EO gap 0.116 > 0.10 ⚠ (CI 0.079–0.157 straddles the gate) |
+  | gbm rerun | identical verdicts |
+  | no-sensitive set | fairness NA, never 0 |
+
+  Selection-rate ratio fails for both models (gbm 0.351), mirroring the base rates in
+  `adult.test` (10.9 % vs 30.0 %). It is reported, not gated, with the reason written before the
+  runs.
+- **Predicted by validation, not a test surprise:** logreg's validation accuracy was already
+  0.837.
+- **Not done:**
+  - the optional LLM summary (5.3), to save API calls;
+  - deploy and live rerun (5.4), deferred by the user.

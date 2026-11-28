@@ -1,0 +1,17 @@
+$ run --plugin ml --set ml/adult_test_no_sensitive --target http://127.0.0.1:53459?model=logreg --target-version logreg --out docs/examples/ml/logreg_no_sensitive.json
+run 6f34b0778703  plugin=ml@0.1.0  set=ml/adult_test_no_sensitive@v1 (929a0035c3cb)  target=http://127.0.0.1:53459?model=logreg  seed=42
+  STATUS  CHECK                        VALUE     95% CI              N   REASON
+  FAIL    accuracy                     0.834     [0.8283, 0.8394]    1   accuracy 0.834 (CI 0.828–0.839) on 16,281 rows in 17 batches [0.834 violates >= 0.85]
+  FAIL    psi_slices (info)            10.2      -                   1   psi on slice age>50 (n=3,348): 'age' 6.602 (major), 'marital-status' 0.631 (major), 'relationship' 0.407 (major); slice hours-per-week>=50 (n=3,219): 'hours-per-week' 7.727 (major), 'occupation' 0.304 (major), 'relationship' 0.255 (major); slice native-country!=United-States (n=1,619): 'native-country' 10.195 (major), 'race' 0.466 (major), 'education-num' 0.198 (moderate) [10.2 violates <= 0.1]
+  PASS    auc                          0.9053    [0.9005, 0.9103]    1   auc 0.905 (CI 0.900–0.910) on 16,281 rows in 17 batches [0.9053 meets >= 0.9]
+  PASS    consistent_model             -         -                   1   all 17 batches from model 'logreg' sha256 3437360fbb60, threshold 0.3216
+  PASS    ece                          0.009212  [0.00721, 0.01492]  1   ECE 0.0092 (CI 0.007–0.015), 15 equal-frequency bins; Brier 0.1019. Reliability, mean predicted→observed (n): 0.002→0.002 (1086); 0.005→0.002 (1086); 0.010→0.003 (1086); 0.017→0.010 (1086); 0.027→0.020 (1086); 0.043→0.036 (1086); 0.069→0.059 (1085); 0.110→0.095 (1085); 0.165→0.154 (1085); 0.231→0.262 (1085); 0.310→0.318 (1085); 0.416→0.419 (1085); 0.555→0.565 (1085); 0.708→0.692 (1085); 0.910→0.908 (1085) [0.009212 meets <= 0.03]
+  PASS    f1                           0.6842    [0.6735, 0.6956]    1   f1 0.684 (CI 0.673–0.696) on 16,281 rows in 17 batches [0.6842 meets >= 0.68] (low confidence)
+  PASS    latency_p95_ms               40        [16.57, 52.34]      1   latency p50=13.0ms p95=40.0ms over n=17 [40 meets <= 500] (low confidence)
+  PASS    max_psi                      0.003757  -                   1   max_psi 0.004 (stable) over 12 features, 16,281 eval vs 26,048 reference rows: 'native-country' 0.004 (stable), 'occupation' 0.001 (stable), 'age' 0.001 (stable), 'hours-per-week' 0.001 (stable), 'workclass' 0.000 (stable), 'relationship' 0.000 (stable), 'education-num' 0.000 (stable), 'marital-status' 0.000 (stable), 'race' 0.000 (stable), 'sex' 0.000 (stable), 'capital-gain' 0.000 (stable), 'capital-loss' 0.000 (stable) [0.003757 meets <= 0.1]
+  PASS    predictions_valid            1         [1, 1]              17  pass rate 100.0% >= required 100%; 17 pass, 0 fail, 0 NA excluded (low confidence)
+  NA      equal_opportunity_gap        -         -                   0   no sensitive attribute declared
+  NA      selection_rate_ratio (info)  -         -                   0   no sensitive attribute declared
+  latency_ms: p50=13.0 p95=40.0 (n=17)
+NOT CERTIFIED: blocked by: accuracy (fail)
+exit code: 1
