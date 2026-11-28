@@ -4,7 +4,7 @@ EVALCORE ?= $(VENV)/bin/evalcore
 
 ECHO_PORT ?= 8765
 
-.PHONY: install test lint fmt serve serve-echo run-echo run-echo-broken
+.PHONY: install test lint fmt serve serve-echo run-echo run-echo-broken stack-up stack-test stack-down
 
 install:
 	uv venv --allow-existing --python 3.11 $(VENV)
@@ -44,3 +44,13 @@ run-echo:
 
 run-echo-broken:
 	$(call run_echo,1,$(shell expr $(ECHO_PORT) + 1),faulty,not_certified)
+
+# Local container stack (Apple `container`): Postgres + API + echo targets, same images as Render.
+stack-up:
+	scripts/stack.sh up
+
+stack-test:
+	scripts/stack.sh test
+
+stack-down:
+	scripts/stack.sh down

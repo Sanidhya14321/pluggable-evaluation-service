@@ -101,6 +101,17 @@ Failing reasons name the cause, for example `GET /ok returned 503, expected 200`
 compare is NA (one per check), and NA cases are excluded from the rate rather than scored 0.
 `low confidence` is flagged because n = 4 < 30.
 
+## Local container stack (Apple `container`)
+These are the same images and topology as Render: Postgres, `evalcore-api`, `echo-target` and
+`echo-target-faulty`.
+```bash
+make stack-up      # build both images, start all four containers (Postgres seeded with echo@v1)
+make stack-test    # run both evaluations from inside the API container: exit 0 healthy, 1 faulty
+make stack-down
+```
+The API is published on `localhost:9100` (UI at `/ui/runs`), and the targets on `9101` and `9102`.
+`stack-test` runs container to container, as on Render, so it does not need host port forwarding.
+
 ## Deploy (Render)
 1. Push this repo to GitHub.
 2. Render dashboard → **New → Blueprint**, then pick the repo. `render.yaml` creates:

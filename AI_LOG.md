@@ -87,3 +87,21 @@
   joining, review-hash behaviour through the CLI, and the repo's published set. No new bugs.
 - **Lesson:** each fix needed its own review. The review-hash fix closed one gap and opened a
   display bug next to it. A second guardian pass caught it; my own tests only covered `publish`.
+
+### 2026-11-28 — Local container stack (Apple `container`)
+- **Prompt:** "for local testing you can use apple containers … works the same as docker".
+- **Result:**
+  - Both Dockerfiles build, and the stack runs: Postgres, API, healthy echo target and faulty echo target.
+  - The API seeded an empty Postgres with `echo@v1` from a `postgres://` URL. That is the first real
+    test of the psycopg path and the URL rewrite.
+  - Inside the image, both runs give certified/exit 0 and not-certified/exit 1, a bad set ref gives
+    exit 2, and the two-click UI path works on Postgres.
+- **Snags, and how I got past each:**
+  1. Host → container networking failed. `localhost:9100` reset the connection, and the container
+     IPs refused the connection even outside my sandbox. Container → container worked, so `stack-test`
+     runs the evaluations from inside the API container, which is also the topology on Render. Whether
+     the browser can reach `localhost:9100` on this Mac is still unverified.
+  2. `container exec` without `-i` silently dropped the piped script, so it produced no output and
+     exited 1. I noticed the missing output and added `-i`.
+  3. I guessed the wrong JSON path for the container IP in `container inspect`. The KeyError caught it,
+     and I looked at the real structure before fixing it.
