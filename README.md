@@ -11,7 +11,8 @@ All three options, built in order **core → A (RAG) → C (ML) → B (Chat)**.
 | Part | Plugin | Target app | Status |
 |---|---|---|---|
 | Core + `echo` reference plugin | `plugins/echo` | `apps/echo_target` | ✅ built, awaiting deploy |
-| A · RAG bot (40 policy docs) | `plugins/rag` | `apps/rag_bot` | ⏳ Part 2 |
+| A · RAG bot (40 policy docs) | `plugins/rag` | `apps/rag_bot` | 🟡 built + reviewed by agents; official runs await human review of `rag/policies` |
+| A · real-world data (Part 2b) | same `plugins/rag` (unchanged) | same `apps/rag_bot`, `?corpus=real` | 🟡 corpus + draft test set built; runs await human review of `rag/real_policies` |
 | C · Tabular classifiers (UCI Adult) | `plugins/ml` | `apps/ml_target` | ⏳ |
 | B · Scoped chatbot | `plugins/chat` | `apps/chat_bot` | ⏳ |
 
@@ -100,6 +101,22 @@ Failing reasons name the cause, for example `GET /ok returned 503, expected 200`
 `ok-body`, which shows that reason and the raw 503 response. Each case that declares nothing to
 compare is NA (one per check), and NA cases are excluded from the rate rather than scored 0.
 `low confidence` is flagged because n = 4 < 30.
+
+## Data
+| dataset | where | licence | committed? | rebuild |
+|---|---|---|---|---|
+| Synthetic policy corpus: 40 fictional docs, the **certification set** for Option A | `data/policies/` | fictional, provided with the brief | yes | (static) |
+| GitHub site policies: 15 pages | `data/real/policies/GH-*.md` | CC0-1.0 | yes | `make fetch-real` |
+| GitLab Handbook: 45 people, travel, expense and security pages | `data/real/policies/GL-*.md` | **not stated for the handbook text** (repo LICENSE covers "the GitLab Software" only) | **no**, reproduced locally at pinned commit `3f489816` | `make fetch-real` |
+| BANKING77 + CLINC150 seeds for the Part 4 chatbot | `data/banking/` | CC BY 4.0 / CC BY 3.0 (BANKING77-OOS: no licence → only its intent list is used) | yes | `python scripts/fetch_banking_data.py` |
+
+- **Real corpus is for robustness testing only.** It checks that the core and the `rag` plugin cope
+  with messy documents *without code changes*, and has its own test set
+  (`testsets/rag/real_policies`). It isn't the certification set, because real documents are
+  conditional and overlapping and GitLab's text can't be redistributed.
+- **Pinned and checkable:** every fetch is pinned to commit SHAs and sha256 values, and
+  `--check` rebuilds everything and fails unless it's byte-identical.
+- **Attribution:** see `data/real/README.md` and `data/banking/README.md`.
 
 ## Local container stack (Apple `container`)
 These are the same images and topology as Render: Postgres, `evalcore-api`, `echo-target` and
