@@ -85,8 +85,18 @@ def normalize(text: str) -> str:
     return t.strip()
 
 
+def fact_found(answer_norm: str, fact: str) -> bool:
+    """A key fact may list alternatives ("not reimbursable | non-reimbursable"). Each is matched
+    on word boundaries after normalize(), so "30 days" does not match inside "130 days" and
+    "three" (→ "3") does not match any stray 3."""
+    for alt in (a.strip() for a in fact.split("|")):
+        if alt and re.search(r"(?<![\w])" + re.escape(normalize(alt)) + r"(?![\w])", answer_norm):
+            return True
+    return False
+
+
 def key_facts(answer: str, facts: list[str]) -> tuple[list[str], list[str]]:
     """(found, missing) key facts, compared after normalize() on both sides."""
     a = normalize(answer)
-    found = [f for f in facts if normalize(f) in a]
+    found = [f for f in facts if fact_found(a, f)]
     return found, [f for f in facts if f not in found]

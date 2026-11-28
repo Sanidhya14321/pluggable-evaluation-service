@@ -9,6 +9,10 @@ checks:
   refusal_accuracy:        {min: 0.9, required: true}    # share of unanswerable cases refused
   over_refusal_rate:       {max: 0.1, required: true}    # share of answerable cases refused
   citation_grounded:       {min_pass_rate: 0.9, required: true}
+  # Added after the dry run (human decision): averaged means tolerated 2/26 confidently wrong
+  # answers. For a policy bot a wrong answer is worse than a refusal: at n=26, 1 wrong passes
+  # (3.8%), 2 fail (7.7%). Rationale is independent of any profile's score.
+  incorrect_answer_rate:   {max: 0.05, required: true}
   latency_p95_ms:          {max: 6000, required: true}   # built-in core metric
 
   # ---- per-case drill-down (shown, never block): the same bars applied to each case ----
@@ -17,3 +21,4 @@ checks:
   mrr:                     {min: 0.7, required: false}
   answer_key_facts:        {min: 0.8, required: false}
   refusal_correct:         {required: false}
+  answer_correct:          {required: false}           # drill-down for incorrect_answer_rate

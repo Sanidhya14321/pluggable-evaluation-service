@@ -167,6 +167,36 @@ def refusal_correct(case, obs, ctx) -> Verdict:
     return Verdict.passed("answered an answerable question", ev)
 
 
+def wrong_answer(case, obs) -> str | None:
+    """Why an ANSWERED answerable case is wrong (missing key facts, or no gold chunk cited);
+    None if it is right, refused (judged by refusal checks instead) or not applicable."""
+    if not answerable(case) or obs.output["refused"]:
+        return None
+    facts = case.expected.get("key_facts") or []
+    missing = metrics.key_facts(obs.output["answer"], facts)[1] if facts else []
+    gold_cited = set(obs.output["citations"]) & set(gold(case))
+    problems = ([f"missing key facts {missing}"] if missing else []) + (
+        [f"cites no gold chunk (cites {describe(obs.output['citations'], obs)})"]
+        if not gold_cited
+        else []
+    )
+    return "; ".join(problems) or None
+
+
+@check(name="answer_correct", level="case")
+def answer_correct(case, obs, ctx) -> Verdict:
+    """Drill-down for incorrect_answer_rate: a confidently wrong answer to a policy question."""
+    if not answerable(case):
+        return Verdict.na("unanswerable question: judged by refusal_correct", ctx.ref(case))
+    if obs.output["refused"]:
+        return Verdict.na(
+            f"bot refused ({refusal_label(obs)}): judged by refusal checks", ctx.ref(case)
+        )
+    if why := wrong_answer(case, obs):
+        return Verdict.failed(f"[wrong_answer] answered but {why}", ctx.ref(case))
+    return Verdict.passed("answer has every key fact and cites a gold chunk", ctx.ref(case))
+
+
 # ------------------------------------------------------------------ run level
 def _mean(name, fn, cases, observations, ctx) -> Verdict:
     """Mean of a per-case metric over cases where it applies, with a seeded bootstrap CI."""
@@ -233,6 +263,23 @@ def _rate(cases, observations, ctx, *, want_answerable: bool, label: str) -> Ver
     return ctx.threshold(point, reason, ctx.ref_run(), ci=ci, n=len(pairs))
 
 
+@check(name="incorrect_answer_rate", level="run")
+def incorrect_answer_rate(cases, observations, ctx) -> Verdict:
+    """Share of answerable cases the bot answered WRONGLY (refusals are not counted here; they
+    are gated by over_refusal_rate). For a policy bot a confident wrong answer is worse than a
+    refusal, so averaged quality means alone must not hide a few of them."""
+    pairs = [(c, o) for c, o in zip(cases, observations, strict=True) if answerable(c)]
+    if not pairs:
+        return Verdict.na("no answerable cases", ctx.ref_run())
+    wrong = np.array([wrong_answer(c, o) is not None for c, o in pairs], dtype=float)
+    point, ci = ctx.bootstrap(np.mean, wrong)
+    ids = [c.id for (c, o), w in zip(pairs, wrong, strict=True) if w]
+    reason = f"{int(wrong.sum())}/{len(pairs)} answerable cases answered wrongly" + (
+        f": {ids}" if ids else ""
+    )
+    return ctx.threshold(point, reason, ctx.ref_run(), ci=ci, n=len(pairs))
+
+
 @check(name="refusal_accuracy", level="run")
 def refusal_accuracy(cases, observations, ctx) -> Verdict:
     return _rate(
@@ -252,6 +299,7 @@ CASE_CHECKS = (
     answer_key_facts,
     citation_grounded,
     refusal_correct,
+    answer_correct,
 )
 RUN_CHECKS = (
     context_precision_mean,
@@ -260,4 +308,5 @@ RUN_CHECKS = (
     answer_key_facts_mean,
     refusal_accuracy,
     over_refusal_rate,
+    incorrect_answer_rate,
 )

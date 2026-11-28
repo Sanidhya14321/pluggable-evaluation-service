@@ -174,7 +174,7 @@
           "POL-006#s3"
         ],
         "key_facts": [
-          "1 hour"
+          "1 hour | one hour | an hour"
         ]
       },
       "tags": [
@@ -241,7 +241,7 @@
           "POL-012#s1"
         ],
         "key_facts": [
-          "three"
+          "three written quotes | 3 written quotes | three quotes | 3 quotes"
         ]
       },
       "tags": [
@@ -263,7 +263,7 @@
           "POL-013#s2"
         ],
         "key_facts": [
-          "INR 1,50,000"
+          "INR 1,50,000 | INR 150,000 | 1.5 lakh"
         ]
       },
       "tags": [
@@ -351,7 +351,7 @@
           "POL-022#s3"
         ],
         "key_facts": [
-          "6 months"
+          "6 months | six months | twice a year"
         ]
       },
       "tags": [
@@ -395,7 +395,7 @@
           "POL-029#s2"
         ],
         "key_facts": [
-          "31 January"
+          "31 January | January 31"
         ]
       },
       "tags": [
@@ -461,7 +461,7 @@
           "POL-025#s3"
         ],
         "key_facts": [
-          "in addition"
+          "in addition | additional | on top of | separate from"
         ]
       },
       "tags": [
@@ -527,7 +527,7 @@
           "POL-002#s5"
         ],
         "key_facts": [
-          "not reimbursable"
+          "not reimbursable | non-reimbursable | non reimbursable | cannot be reimbursed | not be reimbursed"
         ]
       },
       "tags": [
@@ -574,8 +574,8 @@
           "POL-036#s3"
         ],
         "key_facts": [
-          "pro rata",
-          "in full"
+          "pro rata | pro-rata | pro-rated | prorated | pro rated | proportionate",
+          "in full | the full | full amount | entire allowance | full relocation allowance"
         ]
       },
       "tags": [

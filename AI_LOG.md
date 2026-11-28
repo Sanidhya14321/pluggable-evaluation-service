@@ -252,3 +252,22 @@
   thresholds tolerate them. I chose not to touch thresholds without the human's decision.
 - **Test-set bug (my draft):** the key facts for q24 and q26 are too literal and fail correct
   answers ("non-reimbursable", "pro-rated", "full").
+- **Human decision: add a wrong-answer gate.**
+  - New required `incorrect_answer_rate` (max 0.05) and an `answer_correct` drill-down. A case is
+    wrong when the bot answered an answerable question but missed a key fact or cited no gold chunk.
+  - The key facts it relies on had to be fixed first:
+    - Matching was substring, so "30 days" matched "130 days" and "three" (→ "3") matched any 3.
+      It now matches on word boundaries.
+    - Facts can list alternatives (`not reimbursable | non-reimbursable`).
+    - My draft's q24/q26 facts rejected correct answers ("non-reimbursable", "pro-rated", "full"),
+      so they got alternatives, along with obvious variants elsewhere. The draft is still
+      unreviewed; the human's review decides.
+  - **Dry-run result:**
+    - baseline certified: 0/26 wrong, key facts 1.0, over-refusal 0/26, refusal 10/10;
+    - naive not certified: `incorrect_answer_rate` 2/26, from q24 (said alcohol is claimable with
+      director approval: wrong policy) and q26 (said relocation has no repayment: false). CI
+      [0, 0.19], low confidence at n=26.
+  - **Determinism:** a second baseline run gives identical status, value and reason for all 260
+    results, excluding only wall-clock latency.
+  - **Caveat noticed:** both cached runs show latency p95 ≈ 12 ms, which is not real latency. The real
+    uncached p95 was 5,223 ms. Saved examples will be taken with the bot's LLM cache cleared first.

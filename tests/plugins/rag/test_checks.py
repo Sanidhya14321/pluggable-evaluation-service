@@ -213,3 +213,26 @@ def test_run_level_na_when_no_applicable_cases():
 def test_bootstrap_is_seeded():
     a, b = run(rc.mrr_mean, {"min": 0.5}), run(rc.mrr_mean, {"min": 0.5})
     assert a == b and np.isfinite(a.ci).all()
+
+
+# ------------------------------------------------------------------ wrong-answer gate
+def test_answer_correct_case_level():
+    assert run_case(rc.answer_correct, A).status == "pass"  # key fact + gold cited
+    assert run_case(rc.answer_correct, C).status == "na"  # unanswerable
+    v = run_case(rc.answer_correct, D)  # cites travel per diem for the expense deadline
+    assert v.status == "fail" and v.reason.startswith("[wrong_answer]")
+    assert "missing key facts ['30 days']" in v.reason and "cites no gold chunk" in v.reason
+    refused = (A[0], obs(["POL-002#s1"], refused=True, reason="model_declined"))
+    assert run_case(rc.answer_correct, refused).status == "na"  # refusals judged elsewhere
+
+
+def test_incorrect_answer_rate_hand_computed():
+    # answerable A, B, D; wrong = D only → 1/3 = 0.3333
+    v = run(rc.incorrect_answer_rate, {"max": 0.05})
+    assert v.value == pytest.approx(1 / 3) and v.status == "fail" and "['D']" in v.reason
+    # a refusal of an answerable case is not "wrong" here (over_refusal_rate gates it)
+    refused_d = (D[0], obs(D[1].output and ["POL-001#s4"], refused=True, reason="model_declined"))
+    v = rc.incorrect_answer_rate.evaluate(
+        [A[0], refused_d[0]], [A[1], refused_d[1]], ctx("incorrect_answer_rate", {"max": 0.05})
+    )
+    assert v.value == 0.0 and v.status == "pass"

@@ -55,3 +55,11 @@ def test_key_facts_found_and_missing():
         [],
         ["30 days"],
     )
+
+
+def test_key_fact_alternatives_and_word_boundaries():
+    assert m.key_facts("Alcohol is non‑reimbursable.", ["not reimbursable | non-reimbursable"])[0]
+    # substring matching used to accept these
+    assert m.key_facts("within 130 days", ["30 days"]) == ([], ["30 days"])
+    assert m.key_facts("INR 2,00,000 limit", ["three"]) == ([], ["three"])  # "3" ≠ any stray 3
+    assert m.key_facts("needs three written quotes", ["3 written quotes"])[0]
