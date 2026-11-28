@@ -232,3 +232,12 @@ def test_first_rank_wildcards():
     assert first_rank(ids, ["B#x/y*"]) == 2
     assert first_rank(ids, ["B#x"]) is None  # exact unless "*"
     assert first_rank(ids, ["C#*", "A#s1"]) == 1
+
+
+def test_citation_example_is_a_real_id_from_the_context(real_index):
+    from rag_bot.retrieve import search
+
+    hits = search(real_index, "hotel limit", top_k=3)
+    sys_msg = build_messages("hotel limit", hits)[0]["content"]
+    assert f"e.g. [{hits[0].chunk_id}]" in sys_msg
+    assert "POL-002#s1" not in system_prompt()  # no corpus-specific id baked into the prompt

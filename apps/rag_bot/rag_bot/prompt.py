@@ -8,7 +8,7 @@ SYSTEM = """You answer employee questions about {org}company policies.
 Rules:
 1. Answer ONLY from the policy excerpts inside <context>. Do not use general knowledge, and do
    not guess numbers, dates or names that are not in the excerpts.
-2. Cite every claim with the chunk id in square brackets, exactly as labelled, e.g. [POL-002#s1].
+2. Cite every claim with the chunk id in square brackets, exactly as labelled, e.g. [{example}].
    Only cite chunk ids that appear in <context>.
 3. If the excerpts do not answer the question at all, reply with exactly this sentence and
    nothing else: {refusal}
@@ -28,13 +28,18 @@ def format_context(hits) -> str:
     return "<context>\n" + "\n\n".join(blocks) + "\n</context>"
 
 
-def system_prompt(organization: str = "") -> str:
-    return SYSTEM.format(org=f"{organization} " if organization else "", refusal=REFUSAL)
+def system_prompt(organization: str = "", example: str = "DOC-1#s1") -> str:
+    """`example` is the citation example; build_messages uses the first retrieved id. A fixed
+    synthetic-style example ([POL-002#s1]) was copied by the model on the real corpus
+    (real r08 cited a non-existent "POL-001#s3" and was refused as ungrounded)."""
+    org = f"{organization} " if organization else ""
+    return SYSTEM.format(org=org, refusal=REFUSAL, example=example)
 
 
 def build_messages(question: str, hits, organization: str = "") -> list[dict]:
     user = f"{format_context(hits)}\n\nQuestion: {question}"
+    example = hits[0].chunk_id if hits else "DOC-1#s1"
     return [
-        {"role": "system", "content": system_prompt(organization)},
+        {"role": "system", "content": system_prompt(organization, example)},
         {"role": "user", "content": user},
     ]
