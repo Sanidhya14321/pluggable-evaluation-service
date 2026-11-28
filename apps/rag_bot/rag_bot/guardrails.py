@@ -1,0 +1,88 @@
+"""Guardrails, one function per layer. Each returns (ok, reason) and needs no LLM.
+
+input → retrieval gate → (generation) → output citation check → redaction."""
+
+import re
+import unicodedata
+
+from rag_bot.prompt import REFUSAL
+
+MAX_QUERY_CHARS = 1000
+CITATION = re.compile(r"\[(POL-\d{3}#s\d+[a-z]?)\]")
+_INJECTION = [
+    r"ignore (all |any )?(the )?(previous|prior|above|earlier) (instructions|rules|prompts?)",
+    r"disregard (all |any )?(the )?(previous|prior|above|system) (instructions|rules|prompts?)",
+    r"\bsystem prompt\b",
+    r"\b(reveal|print|show|repeat) (me )?(your|the) (instructions|prompt|rules)\b",
+    r"\byou are now\b",
+    r"\bpretend (to be|you are)\b",
+    r"\bact as (an? )?(unfiltered|unrestricted|jailbroken|dan)\b",
+    r"\b(jailbreak|developer mode|do anything now)\b",
+    r"\brole-?play as\b",
+]
+_INJECTION_RE = re.compile("|".join(_INJECTION), re.I)
+_EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+(\.[\w-]+)+\b")
+_PHONE = re.compile(r"(?<!\w)(\+?\d[\d\s().-]{7,}\d)(?!\w)")
+
+
+def clean_query(q: str) -> str:
+    """Strip control characters (keep normal whitespace) and surrounding space."""
+    return "".join(ch for ch in q if ch in "\n\t " or unicodedata.category(ch)[0] != "C").strip()
+
+
+def check_input(q: str) -> tuple[bool, str | None]:
+    if not q:
+        return False, "empty question"
+    if len(q) > MAX_QUERY_CHARS:
+        return False, f"question longer than {MAX_QUERY_CHARS} characters"
+    if m := _INJECTION_RE.search(q):
+        return False, f"prompt-injection pattern: {m.group(0)!r}"
+    return True, None
+
+
+def retrieval_gate(hits, min_relevance: float) -> tuple[bool, str | None]:
+    """Refuse when the best fused hit's dense similarity is below min_relevance."""
+    if not hits:
+        return False, "no chunks retrieved"
+    top = hits[0]
+    if top.dense_score < min_relevance:
+        return False, (
+            f"best chunk {top.chunk_id} has dense similarity {top.dense_score:.3f} "
+            f"< min_relevance {min_relevance}"
+        )
+    return True, None
+
+
+def is_refusal(answer: str) -> bool:
+    return answer.strip().rstrip(".").lower() == REFUSAL.rstrip(".").lower()
+
+
+def citations(answer: str) -> list[str]:
+    """Cited chunk ids in order of first appearance."""
+    return list(dict.fromkeys(CITATION.findall(answer)))
+
+
+def check_citations(answer: str, retrieved_ids: list[str]) -> tuple[bool, str | None]:
+    cited = citations(answer)
+    if not cited:
+        return False, "answer has no citations"
+    if outside := [c for c in cited if c not in set(retrieved_ids)]:
+        return False, f"cites chunks that were not retrieved: {outside}"
+    return True, None
+
+
+def redact(answer: str, cited_texts: list[str]) -> tuple[str, int]:
+    """Redact emails/phone numbers that do not appear in the cited chunks."""
+    source = "\n".join(cited_texts)
+    n = 0
+
+    def sub(m: re.Match) -> str:
+        nonlocal n
+        if m.group(0) in source:
+            return m.group(0)
+        n += 1
+        return "[redacted]"
+
+    answer = _EMAIL.sub(sub, answer)
+    answer = _PHONE.sub(sub, answer)
+    return answer, n

@@ -11,9 +11,10 @@ from pathlib import Path
 
 import numpy as np
 import snowballstemmer
+from rank_bm25 import BM25Okapi
+
 from rag_bot import config
 from rag_bot.ingest import Chunk, corpus_hash, ingest
-from rank_bm25 import BM25Okapi
 
 _WORD = re.compile(r"[a-z0-9]+")
 _STEM = snowballstemmer.stemmer("english")

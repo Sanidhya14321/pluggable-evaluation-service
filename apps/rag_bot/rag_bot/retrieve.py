@@ -7,6 +7,7 @@ returns the same chunks in the same order. Every hit reports its dense cosine si
 from dataclasses import dataclass
 
 import numpy as np
+
 from rag_bot.index import Index, tokenize
 
 

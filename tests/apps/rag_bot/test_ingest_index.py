@@ -3,6 +3,7 @@
 import json
 
 import pytest
+
 from rag_bot import config
 from rag_bot.index import CorpusMismatch, build_or_load, tokenize
 from rag_bot.ingest import corpus_hash, ingest, read_jsonl
@@ -31,8 +32,18 @@ def test_chunk_ids_follow_convention_and_every_doc_has_a_chunk():
 
 def test_chunk_metadata_complete_and_title_heading_prepended():
     for c in _chunks():
-        assert all([c.doc_id, c.doc_title, c.section_no, c.section_title, c.owner,
-                    c.effective_date, c.source_path, c.content_sha256])  # fmt: skip
+        assert all(
+            [
+                c.doc_id,
+                c.doc_title,
+                c.section_no,
+                c.section_title,
+                c.owner,
+                c.effective_date,
+                c.source_path,
+                c.content_sha256,
+            ]
+        )
         assert c.text.startswith(f"{c.doc_title} — {c.section_no}. {c.section_title}")
     c = next(c for c in _chunks() if c.chunk_id == "POL-002#s1")
     assert (c.doc_title, c.section_title, c.owner) == (

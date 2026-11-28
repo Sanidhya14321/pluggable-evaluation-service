@@ -18,7 +18,10 @@ profiles:
     mode: hybrid
     top_k: 5
     retrieval_gate: true
-    min_relevance: 0.55
+    # Tuned on tuning/dev_questions.yaml (disjoint from the test set), via `python -m tuning.gate`:
+    # 0.60 refuses 0/15 answerable and stops 7/10 unanswerable before the LLM; the rest must be
+    # declined by the model. 0.65 stops 10/10 but starts refusing real questions (1/15).
+    min_relevance: 0.60
     citation_check: true
   naive:                     # should NOT certify: same code path, weaker config
     mode: dense

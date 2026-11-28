@@ -122,3 +122,22 @@
   a top dense similarity of 0.618 (Remote Work › Equipment). That is above the playbook's starting
   `min_relevance` of 0.55, because bge-small similarities sit in a narrow, high band. The gate has to
   be tuned on real answerable vs unanswerable questions (step 2/3), not set at 0.55.
+
+### rag: step 2 — answer, cite, refuse (LLM mocked)
+- **Prompt:** Part 2 step 2 (llm.py, guardrails.py, prompt.py, POST /ask, baseline/naive profiles).
+- **Built:**
+  - Each of the four guardrail layers is a pure `(ok, reason)` function, tested without an LLM.
+  - `/ask` reports, per layer, whether the guardrail was `ok`, `tripped`, `off` or `skipped`, plus
+    `refusal_reason` and `refusal_detail`. The evaluation can therefore tell "refused correctly"
+    apart from "a guardrail misfired".
+  - Both profiles use the same code path: `naive` passes an ungrounded citation straight through, and
+    a test pins this.
+- **Retrieval gate tuned, not guessed.** I wrote a dev set (`apps/rag_bot/tuning/dev_questions.yaml`,
+  15 answerable and 10 unanswerable questions) that is kept **disjoint from the test set**, so the gate
+  isn't tuned on the cases it is scored on.
+  - bge-small's top-hit similarities overlap. The lowest answerable question is 0.635 ("laptop when I
+    leave"), the highest unanswerable 0.645 ("stock options").
+  - The playbook's 0.55 would let 6 of 10 unanswerable questions through to the LLM. I set 0.60: it
+    refuses 0 of 15 answerable and stops 7 of 10 unanswerable.
+  - The remaining three (gratuity, pets, stock options) depend on the model declining. Step 5 will show
+    whether it does.

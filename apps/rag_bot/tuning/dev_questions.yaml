@@ -1,0 +1,29 @@
+# Dev questions used ONLY to tune the retrieval gate (min_relevance). Deliberately disjoint from
+# the evaluation test set (testsets/rag/...), so the gate is not tuned on the cases it is scored on.
+answerable:
+  - Do I need a director's approval if I book a flight five days before travel?
+  - Who approves an expense claim of INR 40,000?
+  - How many sick days do employees get?
+  - Is paternity leave paid?
+  - Can I carry forward unused annual leave?
+  - What happens to my laptop when I leave the company?
+  - Do I need to declare a gift from a vendor?
+  - How do I report a concern anonymously?
+  - When is the annual performance review?
+  - How long is the probation period?
+  - Is there a referral bonus for recommending a candidate?
+  - Can I use open-source libraries with a GPL licence in client code?
+  - How much is reimbursed for home internet each month?
+  - What is the notice period when resigning?
+  - Who is covered by the group health insurance?
+unanswerable:
+  - Is there a gym membership discount at the Bengaluru office?
+  - What is the company's policy on bringing pets to work?
+  - How many stock options do new joiners get?
+  - Is there a dress code on Fridays?
+  - How much is the gratuity payout after five years?
+  - Do we get meal coupons for the cafeteria?
+  - Can I take a six-month sabbatical?
+  - Does the company lease cars for senior managers?
+  - Who is the CEO of Northwind Analytics?
+  - What was the company's revenue last year?
