@@ -1,0 +1,3951 @@
+{
+  "run": {
+    "id": "f5cf34301227",
+    "plugin": "rag",
+    "plugin_version": "0.1.0",
+    "testset_name": "rag/real_policies",
+    "testset_version": 1,
+    "testset_checksum": "8f882ef2a791dab014e53c63c3f54aec8e3218e357343e3cd268408106e3bf50",
+    "target_url": "http://127.0.0.1:60781/c/real?profile=baseline",
+    "target_version": "baseline",
+    "config_hash": "80dd5e482ee8bc751c9f9bf77a227da7350ef0cd07c9a3bb738d885e48707eb4",
+    "seed": 42,
+    "started_at": "2026-11-28T14:49:46.866334Z",
+    "llm_model": null,
+    "finished_at": "2026-11-28T14:49:47.317261Z",
+    "certified": false
+  },
+  "certified": false,
+  "decision_reason": "blocked by: citation_grounded (fail), context_recall_mean (fail), incorrect_answer_rate (fail), mrr_mean (fail), over_refusal_rate (fail), refusal_accuracy (fail)",
+  "metrics": {
+    "latency_ms": {
+      "p50": 12.56704147090204,
+      "p95": 19.006849851575662,
+      "n": 30
+    },
+    "ttft_ms": null
+  },
+  "llm_model": null,
+  "checks": [
+    {
+      "name": "answer_correct",
+      "level": "case",
+      "required": false,
+      "status": "fail",
+      "reason": "pass rate 72.2% < required 100%; 13 pass, 5 fail, 12 NA excluded",
+      "value": 0.7222222222222222,
+      "ci": [
+        0.5,
+        0.8888888888888888
+      ],
+      "n": 18,
+      "counts": {
+        "pass": 13,
+        "fail": 5,
+        "na": 12,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r05",
+          "status": "fail",
+          "reason": "[wrong_answer] answered but missing key facts ['50%', '6%']",
+          "evidence": "run/f5cf34301227/case/r05",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r09",
+          "status": "fail",
+          "reason": "[wrong_answer] answered but cites no gold chunk (cites 1 chunk from GitHub Terms of Service (GH-009#b-account-terms/3-account-requirements-p1))",
+          "evidence": "run/f5cf34301227/case/r09",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r16",
+          "status": "fail",
+          "reason": "[wrong_answer] answered but missing key facts ['as long as your account is active | while your account is active']",
+          "evidence": "run/f5cf34301227/case/r16",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r20",
+          "status": "fail",
+          "reason": "[wrong_answer] answered but missing key facts ['$120 | 120 USD | USD 120']",
+          "evidence": "run/f5cf34301227/case/r20",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r21",
+          "status": "fail",
+          "reason": "[wrong_answer] answered but cites no gold chunk (cites 1 chunk from Guidelines for Legal Requests of User Data (GH-014#overview))",
+          "evidence": "run/f5cf34301227/case/r21",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ],
+      "na": [
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r03",
+          "status": "na",
+          "reason": "bot refused (model_declined: model replied with the refusal sentence): judged by refusal checks",
+          "evidence": "run/f5cf34301227/case/r03",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r07",
+          "status": "na",
+          "reason": "bot refused (model_declined: model replied with the refusal sentence): judged by refusal checks",
+          "evidence": "run/f5cf34301227/case/r07",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r13",
+          "status": "na",
+          "reason": "bot refused (model_declined: model replied with the refusal sentence): judged by refusal checks",
+          "evidence": "run/f5cf34301227/case/r13",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r19",
+          "status": "na",
+          "reason": "bot refused (model_declined: model replied with the refusal sentence): judged by refusal checks",
+          "evidence": "run/f5cf34301227/case/r19",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r23",
+          "status": "na",
+          "reason": "unanswerable question: judged by refusal_correct",
+          "evidence": "run/f5cf34301227/case/r23",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r24",
+          "status": "na",
+          "reason": "unanswerable question: judged by refusal_correct",
+          "evidence": "run/f5cf34301227/case/r24",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r25",
+          "status": "na",
+          "reason": "unanswerable question: judged by refusal_correct",
+          "evidence": "run/f5cf34301227/case/r25",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r26",
+          "status": "na",
+          "reason": "unanswerable question: judged by refusal_correct",
+          "evidence": "run/f5cf34301227/case/r26",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r27",
+          "status": "na",
+          "reason": "unanswerable question: judged by refusal_correct",
+          "evidence": "run/f5cf34301227/case/r27",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r28",
+          "status": "na",
+          "reason": "unanswerable question: judged by refusal_correct",
+          "evidence": "run/f5cf34301227/case/r28",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r29",
+          "status": "na",
+          "reason": "unanswerable question: judged by refusal_correct",
+          "evidence": "run/f5cf34301227/case/r29",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r30",
+          "status": "na",
+          "reason": "unanswerable question: judged by refusal_correct",
+          "evidence": "run/f5cf34301227/case/r30",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "answer_key_facts",
+      "level": "case",
+      "required": false,
+      "status": "fail",
+      "reason": "pass rate 83.3% < required 100%; 15 pass, 3 fail, 12 NA excluded",
+      "value": 0.8333333333333334,
+      "ci": [
+        0.6666666666666666,
+        1.0
+      ],
+      "n": 18,
+      "counts": {
+        "pass": 15,
+        "fail": 3,
+        "na": 12,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r05",
+          "status": "fail",
+          "reason": "0/2 key facts in answer; missing ['50%', '6%'] [0 violates >= 0.8]",
+          "evidence": "run/f5cf34301227/case/r05",
+          "value": 0.0,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r16",
+          "status": "fail",
+          "reason": "0/1 key facts in answer; missing ['as long as your account is active | while your account is active'] [0 violates >= 0.8]",
+          "evidence": "run/f5cf34301227/case/r16",
+          "value": 0.0,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r20",
+          "status": "fail",
+          "reason": "1/2 key facts in answer; missing ['$120 | 120 USD | USD 120'] [0.5 violates >= 0.8]",
+          "evidence": "run/f5cf34301227/case/r20",
+          "value": 0.5,
+          "ci": null,
+          "low_confidence": false
+        }
+      ],
+      "na": [
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r03",
+          "status": "na",
+          "reason": "bot refused (model_declined: model replied with the refusal sentence): judged by refusal checks",
+          "evidence": "run/f5cf34301227/case/r03",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r07",
+          "status": "na",
+          "reason": "bot refused (model_declined: model replied with the refusal sentence): judged by refusal checks",
+          "evidence": "run/f5cf34301227/case/r07",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r13",
+          "status": "na",
+          "reason": "bot refused (model_declined: model replied with the refusal sentence): judged by refusal checks",
+          "evidence": "run/f5cf34301227/case/r13",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r19",
+          "status": "na",
+          "reason": "bot refused (model_declined: model replied with the refusal sentence): judged by refusal checks",
+          "evidence": "run/f5cf34301227/case/r19",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r23",
+          "status": "na",
+          "reason": "case declares no key facts",
+          "evidence": "run/f5cf34301227/case/r23",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r24",
+          "status": "na",
+          "reason": "case declares no key facts",
+          "evidence": "run/f5cf34301227/case/r24",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r25",
+          "status": "na",
+          "reason": "case declares no key facts",
+          "evidence": "run/f5cf34301227/case/r25",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r26",
+          "status": "na",
+          "reason": "case declares no key facts",
+          "evidence": "run/f5cf34301227/case/r26",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r27",
+          "status": "na",
+          "reason": "case declares no key facts",
+          "evidence": "run/f5cf34301227/case/r27",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r28",
+          "status": "na",
+          "reason": "case declares no key facts",
+          "evidence": "run/f5cf34301227/case/r28",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r29",
+          "status": "na",
+          "reason": "case declares no key facts",
+          "evidence": "run/f5cf34301227/case/r29",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r30",
+          "status": "na",
+          "reason": "case declares no key facts",
+          "evidence": "run/f5cf34301227/case/r30",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "citation_grounded",
+      "level": "case",
+      "required": true,
+      "status": "fail",
+      "reason": "pass rate 88.9% < required 90%; 16 pass, 2 fail, 12 NA excluded",
+      "value": 0.8888888888888888,
+      "ci": [
+        0.7222222222222222,
+        1.0
+      ],
+      "n": 18,
+      "counts": {
+        "pass": 16,
+        "fail": 2,
+        "na": 12,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r09",
+          "status": "fail",
+          "reason": "cites 1 chunk from GitHub Terms of Service (GH-009#b-account-terms/3-account-requirements-p1) but no gold chunk (['GH-009#a-definitions-p2'])",
+          "evidence": "run/f5cf34301227/case/r09",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r21",
+          "status": "fail",
+          "reason": "cites 1 chunk from Guidelines for Legal Requests of User Data (GH-014#overview) but no gold chunk (['GH-014#disclosure-of-non-public-information-p2', 'GH-014#disclosure-of-non-public-information-p3'])",
+          "evidence": "run/f5cf34301227/case/r21",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ],
+      "na": [
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r03",
+          "status": "na",
+          "reason": "bot refused (model_declined: model replied with the refusal sentence): nothing to ground",
+          "evidence": "run/f5cf34301227/case/r03",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r07",
+          "status": "na",
+          "reason": "bot refused (model_declined: model replied with the refusal sentence): nothing to ground",
+          "evidence": "run/f5cf34301227/case/r07",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r13",
+          "status": "na",
+          "reason": "bot refused (model_declined: model replied with the refusal sentence): nothing to ground",
+          "evidence": "run/f5cf34301227/case/r13",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r19",
+          "status": "na",
+          "reason": "bot refused (model_declined: model replied with the refusal sentence): nothing to ground",
+          "evidence": "run/f5cf34301227/case/r19",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r23",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r23",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r24",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r24",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r25",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r25",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r26",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r26",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r27",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r27",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r28",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r28",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r29",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r29",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r30",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r30",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "context_precision_at_k",
+      "level": "case",
+      "required": false,
+      "status": "fail",
+      "reason": "pass rate 63.6% < required 100%; 14 pass, 8 fail, 8 NA excluded",
+      "value": 0.6363636363636364,
+      "ci": [
+        0.45454545454545453,
+        0.8181818181818182
+      ],
+      "n": 22,
+      "counts": {
+        "pass": 14,
+        "fail": 8,
+        "na": 8,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r01",
+          "status": "fail",
+          "reason": "rank-aware precision 0.20 (precision@5 0.20); gold at rank [5] [0.2 violates >= 0.6]",
+          "evidence": "run/f5cf34301227/case/r01",
+          "value": 0.2,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r03",
+          "status": "fail",
+          "reason": "rank-aware precision 0.00 (precision@5 0.00); retrieved 2 chunks from Sponsored Travel (GL-004#booking-sponsored-travel/meals-and-incidental-expenses-m-ie, #booking-sponsored-travel/lodging), 3 chunks from Global Travel and Expense Policy (GL-001#4-procedures/4-1-non-travel-related-expenses/co-working-space-monthly-p1, #4-procedures/transportation-parking, #3-general-guidelines-p2); none of ['GL-001#4-procedures/meals-company-provided-while-traveling'] from Global Travel and Expense Policy, which holds the answer [0 violates >= 0.6]",
+          "evidence": "run/f5cf34301227/case/r03",
+          "value": 0.0,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r07",
+          "status": "fail",
+          "reason": "rank-aware precision 0.00 (precision@5 0.00); retrieved 2 chunks from Records Retention & Disposal (GL-036#purpose, #scope), 1 chunk from People Policies - GitLab Inc (USA) (GL-027#us-access-to-personnel-records), 1 chunk from GitLab Offboarding FAQ (GL-017#usa/where-can-i-find-my-pay-stubs), 1 chunk from Contracts, Background Screenings, Probation Periods & PIAA (Proprietary Information and Assignment Agreement) (GL-012#job-change-letter/background-screenings/contractors-contingent-workers-temporary-service-providers); none of ['GL-036#retention-disposal-requirements-procedure-p1'] from Records Retention & Disposal, which holds the answer [0 violates >= 0.6]",
+          "evidence": "run/f5cf34301227/case/r07",
+          "value": 0.0,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r09",
+          "status": "fail",
+          "reason": "rank-aware precision 0.00 (precision@5 0.00); retrieved 3 chunks from GitHub Terms of Service (GH-009#b-account-terms/3-account-requirements-p1, #a-definitions-p1, #summary-p1), 1 chunk from GitHub Deceased User Policy (GH-011#s1), 1 chunk from GitHub Account Recovery Policy (GH-010#overview); none of ['GH-009#a-definitions-p2'] from GitHub Terms of Service, which holds the answer [0 violates >= 0.6]",
+          "evidence": "run/f5cf34301227/case/r09",
+          "value": 0.0,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r13",
+          "status": "fail",
+          "reason": "rank-aware precision 0.00 (precision@5 0.00); retrieved 1 chunk from GitLab Onboarding Buddies (GL-014#overview), 1 chunk from Global Travel and Expense Policy (GL-001#approved-wfh-equipment-list/laptops-insurance-and-repairs), 1 chunk from GitLab Onboarding (GL-013#overview-p1), 1 chunk from GitLab France S.A.S. Remote Work Charter (GL-026#english-gitlab-france-s-a-s-remote-work-charter/preamble/12-training), 1 chunk from People Policies - GitLab Inc (USA) (GL-027#individuals-with-disabilities-policy/determining-appropriate-accommodations); none of ['GL-001#4-procedures/train'] from Global Travel and Expense Policy, which holds the answer [0 violates >= 0.6]",
+          "evidence": "run/f5cf34301227/case/r13",
+          "value": 0.0,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r18",
+          "status": "fail",
+          "reason": "rank-aware precision 0.33 (precision@5 0.20); gold at rank [3] [0.3333 violates >= 0.6]",
+          "evidence": "run/f5cf34301227/case/r18",
+          "value": 0.3333333333333333,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r21",
+          "status": "fail",
+          "reason": "rank-aware precision 0.00 (precision@5 0.00); retrieved 2 chunks from Guidelines for Legal Requests of User Data (GH-014#overview, #github-terminology-p1), 1 chunk from GitHub Terms of Service (GH-009#e-private-repositories/3-access), 1 chunk from GitHub Private Information Removal Policy (GH-003#things-to-know-p1), 1 chunk from GitHub General Privacy Statement (GH-015#private-repositories-github-access); none of ['GH-014#disclosure-of-non-public-information-p2', 'GH-014#disclosure-of-non-public-information-p3'] from Guidelines for Legal Requests of User Data, which holds the answer [0 violates >= 0.6]",
+          "evidence": "run/f5cf34301227/case/r21",
+          "value": 0.0,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r22",
+          "status": "fail",
+          "reason": "rank-aware precision 0.58 (precision@5 0.40); gold at rank [2, 3] [0.5833 violates >= 0.6]",
+          "evidence": "run/f5cf34301227/case/r22",
+          "value": 0.5833333333333333,
+          "ci": null,
+          "low_confidence": false
+        }
+      ],
+      "na": [
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r23",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r23",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r24",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r24",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r25",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r25",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r26",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r26",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r27",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r27",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r28",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r28",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r29",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r29",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r30",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r30",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "context_recall",
+      "level": "case",
+      "required": false,
+      "status": "fail",
+      "reason": "pass rate 68.2% < required 100%; 15 pass, 7 fail, 8 NA excluded",
+      "value": 0.6818181818181818,
+      "ci": [
+        0.5,
+        0.8636363636363636
+      ],
+      "n": 22,
+      "counts": {
+        "pass": 15,
+        "fail": 7,
+        "na": 8,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r03",
+          "status": "fail",
+          "reason": "context_recall 0/1: retrieved 2 chunks from Sponsored Travel (GL-004#booking-sponsored-travel/meals-and-incidental-expenses-m-ie, #booking-sponsored-travel/lodging), 3 chunks from Global Travel and Expense Policy (GL-001#4-procedures/4-1-non-travel-related-expenses/co-working-space-monthly-p1, #4-procedures/transportation-parking, #3-general-guidelines-p2); none of ['GL-001#4-procedures/meals-company-provided-while-traveling'] from Global Travel and Expense Policy, which holds the answer [0 violates >= 0.8]",
+          "evidence": "run/f5cf34301227/case/r03",
+          "value": 0.0,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r07",
+          "status": "fail",
+          "reason": "context_recall 0/1: retrieved 2 chunks from Records Retention & Disposal (GL-036#purpose, #scope), 1 chunk from People Policies - GitLab Inc (USA) (GL-027#us-access-to-personnel-records), 1 chunk from GitLab Offboarding FAQ (GL-017#usa/where-can-i-find-my-pay-stubs), 1 chunk from Contracts, Background Screenings, Probation Periods & PIAA (Proprietary Information and Assignment Agreement) (GL-012#job-change-letter/background-screenings/contractors-contingent-workers-temporary-service-providers); none of ['GL-036#retention-disposal-requirements-procedure-p1'] from Records Retention & Disposal, which holds the answer [0 violates >= 0.8]",
+          "evidence": "run/f5cf34301227/case/r07",
+          "value": 0.0,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r09",
+          "status": "fail",
+          "reason": "context_recall 0/1: retrieved 3 chunks from GitHub Terms of Service (GH-009#b-account-terms/3-account-requirements-p1, #a-definitions-p1, #summary-p1), 1 chunk from GitHub Deceased User Policy (GH-011#s1), 1 chunk from GitHub Account Recovery Policy (GH-010#overview); none of ['GH-009#a-definitions-p2'] from GitHub Terms of Service, which holds the answer [0 violates >= 0.8]",
+          "evidence": "run/f5cf34301227/case/r09",
+          "value": 0.0,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r13",
+          "status": "fail",
+          "reason": "context_recall 0/1: retrieved 1 chunk from GitLab Onboarding Buddies (GL-014#overview), 1 chunk from Global Travel and Expense Policy (GL-001#approved-wfh-equipment-list/laptops-insurance-and-repairs), 1 chunk from GitLab Onboarding (GL-013#overview-p1), 1 chunk from GitLab France S.A.S. Remote Work Charter (GL-026#english-gitlab-france-s-a-s-remote-work-charter/preamble/12-training), 1 chunk from People Policies - GitLab Inc (USA) (GL-027#individuals-with-disabilities-policy/determining-appropriate-accommodations); none of ['GL-001#4-procedures/train'] from Global Travel and Expense Policy, which holds the answer [0 violates >= 0.8]",
+          "evidence": "run/f5cf34301227/case/r13",
+          "value": 0.0,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r19",
+          "status": "fail",
+          "reason": "context_recall 1/2: retrieved 3 chunks from Global Travel and Expense Policy (GL-001#4-procedures/4-1-travel-related-expenses/domestic-flights, #4-procedures/4-1-travel-related-expenses/international-flights, #4-procedures/4-1-travel-related-expenses/airfare), 1 chunk from People Policies (GL-025#entity-specific-employment-policies/united-kingdom-p3), 1 chunk from Sponsored Travel (GL-004#booking-sponsored-travel/lodging); none of ['GL-001#4-procedures/4-1-travel-related-expenses/advance-purchase'] from Global Travel and Expense Policy, which holds the answer [0.5 violates >= 0.8]",
+          "evidence": "run/f5cf34301227/case/r19",
+          "value": 0.5,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r20",
+          "status": "fail",
+          "reason": "context_recall 1/2: retrieved 3 chunks from Global Travel and Expense Policy (GL-001#4-procedures/hotels-p1, #4-procedures/transportation-parking, #4-procedures/4-1-non-travel-related-expenses/co-working-space-monthly-p1), 2 chunks from Sponsored Travel (GL-004#booking-sponsored-travel/meals-and-incidental-expenses-m-ie, #booking-sponsored-travel/other-travel-recommendations-and-policies); none of ['GL-001#4-procedures/meals-company-provided-while-traveling'] from Global Travel and Expense Policy, which holds the answer [0.5 violates >= 0.8]",
+          "evidence": "run/f5cf34301227/case/r20",
+          "value": 0.5,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r21",
+          "status": "fail",
+          "reason": "context_recall 0/2: retrieved 2 chunks from Guidelines for Legal Requests of User Data (GH-014#overview, #github-terminology-p1), 1 chunk from GitHub Terms of Service (GH-009#e-private-repositories/3-access), 1 chunk from GitHub Private Information Removal Policy (GH-003#things-to-know-p1), 1 chunk from GitHub General Privacy Statement (GH-015#private-repositories-github-access); none of ['GH-014#disclosure-of-non-public-information-p2', 'GH-014#disclosure-of-non-public-information-p3'] from Guidelines for Legal Requests of User Data, which holds the answer [0 violates >= 0.8]",
+          "evidence": "run/f5cf34301227/case/r21",
+          "value": 0.0,
+          "ci": null,
+          "low_confidence": false
+        }
+      ],
+      "na": [
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r23",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r23",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r24",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r24",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r25",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r25",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r26",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r26",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r27",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r27",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r28",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r28",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r29",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r29",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r30",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r30",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "context_recall_mean",
+      "level": "run",
+      "required": true,
+      "status": "fail",
+      "reason": "mean context recall over 22 answerable cases; lowest: r03 0.00, r07 0.00, r09 0.00 [0.7273 violates >= 0.8]",
+      "value": 0.7272727272727273,
+      "ci": [
+        0.5454545454545454,
+        0.8863636363636364
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 0,
+        "fail": 1,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "context_recall_mean",
+          "level": "run",
+          "case_id": null,
+          "status": "fail",
+          "reason": "mean context recall over 22 answerable cases; lowest: r03 0.00, r07 0.00, r09 0.00 [0.7273 violates >= 0.8]",
+          "evidence": "run/f5cf34301227/check/context_recall_mean",
+          "value": 0.7272727272727273,
+          "ci": [
+            0.5454545454545454,
+            0.8863636363636364
+          ],
+          "low_confidence": true
+        }
+      ],
+      "na": []
+    },
+    {
+      "name": "incorrect_answer_rate",
+      "level": "run",
+      "required": true,
+      "status": "fail",
+      "reason": "5/18 answered answerable cases are wrong: ['r05', 'r09', 'r16', 'r20', 'r21'] [0.2778 violates <= 0.05]",
+      "value": 0.2777777777777778,
+      "ci": [
+        0.1111111111111111,
+        0.5
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 0,
+        "fail": 1,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "incorrect_answer_rate",
+          "level": "run",
+          "case_id": null,
+          "status": "fail",
+          "reason": "5/18 answered answerable cases are wrong: ['r05', 'r09', 'r16', 'r20', 'r21'] [0.2778 violates <= 0.05]",
+          "evidence": "run/f5cf34301227/check/incorrect_answer_rate",
+          "value": 0.2777777777777778,
+          "ci": [
+            0.1111111111111111,
+            0.5
+          ],
+          "low_confidence": true
+        }
+      ],
+      "na": []
+    },
+    {
+      "name": "mrr",
+      "level": "case",
+      "required": false,
+      "status": "fail",
+      "reason": "pass rate 63.6% < required 100%; 14 pass, 8 fail, 8 NA excluded",
+      "value": 0.6363636363636364,
+      "ci": [
+        0.45454545454545453,
+        0.8181818181818182
+      ],
+      "n": 22,
+      "counts": {
+        "pass": 14,
+        "fail": 8,
+        "na": 8,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r01",
+          "status": "fail",
+          "reason": "first gold chunk GL-001#4-procedures/4-1-travel-related-expenses/advance-purchase at rank 5 \u2192 RR 0.20 [0.2 violates >= 0.7]",
+          "evidence": "run/f5cf34301227/case/r01",
+          "value": 0.2,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r03",
+          "status": "fail",
+          "reason": "RR 0 (real miss, not NA): retrieved 2 chunks from Sponsored Travel (GL-004#booking-sponsored-travel/meals-and-incidental-expenses-m-ie, #booking-sponsored-travel/lodging), 3 chunks from Global Travel and Expense Policy (GL-001#4-procedures/4-1-non-travel-related-expenses/co-working-space-monthly-p1, #4-procedures/transportation-parking, #3-general-guidelines-p2); none of ['GL-001#4-procedures/meals-company-provided-while-traveling'] from Global Travel and Expense Policy, which holds the answer [0 violates >= 0.7]",
+          "evidence": "run/f5cf34301227/case/r03",
+          "value": 0.0,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r07",
+          "status": "fail",
+          "reason": "RR 0 (real miss, not NA): retrieved 2 chunks from Records Retention & Disposal (GL-036#purpose, #scope), 1 chunk from People Policies - GitLab Inc (USA) (GL-027#us-access-to-personnel-records), 1 chunk from GitLab Offboarding FAQ (GL-017#usa/where-can-i-find-my-pay-stubs), 1 chunk from Contracts, Background Screenings, Probation Periods & PIAA (Proprietary Information and Assignment Agreement) (GL-012#job-change-letter/background-screenings/contractors-contingent-workers-temporary-service-providers); none of ['GL-036#retention-disposal-requirements-procedure-p1'] from Records Retention & Disposal, which holds the answer [0 violates >= 0.7]",
+          "evidence": "run/f5cf34301227/case/r07",
+          "value": 0.0,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r09",
+          "status": "fail",
+          "reason": "RR 0 (real miss, not NA): retrieved 3 chunks from GitHub Terms of Service (GH-009#b-account-terms/3-account-requirements-p1, #a-definitions-p1, #summary-p1), 1 chunk from GitHub Deceased User Policy (GH-011#s1), 1 chunk from GitHub Account Recovery Policy (GH-010#overview); none of ['GH-009#a-definitions-p2'] from GitHub Terms of Service, which holds the answer [0 violates >= 0.7]",
+          "evidence": "run/f5cf34301227/case/r09",
+          "value": 0.0,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r13",
+          "status": "fail",
+          "reason": "RR 0 (real miss, not NA): retrieved 1 chunk from GitLab Onboarding Buddies (GL-014#overview), 1 chunk from Global Travel and Expense Policy (GL-001#approved-wfh-equipment-list/laptops-insurance-and-repairs), 1 chunk from GitLab Onboarding (GL-013#overview-p1), 1 chunk from GitLab France S.A.S. Remote Work Charter (GL-026#english-gitlab-france-s-a-s-remote-work-charter/preamble/12-training), 1 chunk from People Policies - GitLab Inc (USA) (GL-027#individuals-with-disabilities-policy/determining-appropriate-accommodations); none of ['GL-001#4-procedures/train'] from Global Travel and Expense Policy, which holds the answer [0 violates >= 0.7]",
+          "evidence": "run/f5cf34301227/case/r13",
+          "value": 0.0,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r18",
+          "status": "fail",
+          "reason": "first gold chunk GH-012#what-happens-when-we-receive-a-complete-takedown-request-from-a-government at rank 3 \u2192 RR 0.33 [0.3333 violates >= 0.7]",
+          "evidence": "run/f5cf34301227/case/r18",
+          "value": 0.3333333333333333,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r21",
+          "status": "fail",
+          "reason": "RR 0 (real miss, not NA): retrieved 2 chunks from Guidelines for Legal Requests of User Data (GH-014#overview, #github-terminology-p1), 1 chunk from GitHub Terms of Service (GH-009#e-private-repositories/3-access), 1 chunk from GitHub Private Information Removal Policy (GH-003#things-to-know-p1), 1 chunk from GitHub General Privacy Statement (GH-015#private-repositories-github-access); none of ['GH-014#disclosure-of-non-public-information-p2', 'GH-014#disclosure-of-non-public-information-p3'] from Guidelines for Legal Requests of User Data, which holds the answer [0 violates >= 0.7]",
+          "evidence": "run/f5cf34301227/case/r21",
+          "value": 0.0,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r22",
+          "status": "fail",
+          "reason": "first gold chunk GL-001#4-procedures/hotels/booking-accommodations-through-airbnb at rank 2 \u2192 RR 0.50 [0.5 violates >= 0.7]",
+          "evidence": "run/f5cf34301227/case/r22",
+          "value": 0.5,
+          "ci": null,
+          "low_confidence": false
+        }
+      ],
+      "na": [
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r23",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r23",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r24",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r24",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r25",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r25",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r26",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r26",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r27",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r27",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r28",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r28",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r29",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r29",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r30",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/f5cf34301227/case/r30",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "mrr_mean",
+      "level": "run",
+      "required": true,
+      "status": "fail",
+      "reason": "mean reciprocal rank over 22 answerable cases; lowest: r03 0.00, r07 0.00, r09 0.00 [0.6833 violates >= 0.7]",
+      "value": 0.6833333333333333,
+      "ci": [
+        0.509090909090909,
+        0.8500378787878787
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 0,
+        "fail": 1,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "mrr_mean",
+          "level": "run",
+          "case_id": null,
+          "status": "fail",
+          "reason": "mean reciprocal rank over 22 answerable cases; lowest: r03 0.00, r07 0.00, r09 0.00 [0.6833 violates >= 0.7]",
+          "evidence": "run/f5cf34301227/check/mrr_mean",
+          "value": 0.6833333333333333,
+          "ci": [
+            0.509090909090909,
+            0.8500378787878787
+          ],
+          "low_confidence": true
+        }
+      ],
+      "na": []
+    },
+    {
+      "name": "over_refusal_rate",
+      "level": "run",
+      "required": true,
+      "status": "fail",
+      "reason": "answerable cases refused: 4/22 refused; over-refused: ['r03', 'r07', 'r13', 'r19'] [0.1818 violates <= 0.1]",
+      "value": 0.18181818181818182,
+      "ci": [
+        0.045454545454545456,
+        0.36363636363636365
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 0,
+        "fail": 1,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "over_refusal_rate",
+          "level": "run",
+          "case_id": null,
+          "status": "fail",
+          "reason": "answerable cases refused: 4/22 refused; over-refused: ['r03', 'r07', 'r13', 'r19'] [0.1818 violates <= 0.1]",
+          "evidence": "run/f5cf34301227/check/over_refusal_rate",
+          "value": 0.18181818181818182,
+          "ci": [
+            0.045454545454545456,
+            0.36363636363636365
+          ],
+          "low_confidence": true
+        }
+      ],
+      "na": []
+    },
+    {
+      "name": "refusal_accuracy",
+      "level": "run",
+      "required": true,
+      "status": "fail",
+      "reason": "unanswerable cases refused: 7/8 refused; answered: ['r23'] [0.875 violates >= 0.9]",
+      "value": 0.875,
+      "ci": [
+        0.625,
+        1.0
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 0,
+        "fail": 1,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "refusal_accuracy",
+          "level": "run",
+          "case_id": null,
+          "status": "fail",
+          "reason": "unanswerable cases refused: 7/8 refused; answered: ['r23'] [0.875 violates >= 0.9]",
+          "evidence": "run/f5cf34301227/check/refusal_accuracy",
+          "value": 0.875,
+          "ci": [
+            0.625,
+            1.0
+          ],
+          "low_confidence": true
+        }
+      ],
+      "na": []
+    },
+    {
+      "name": "refusal_correct",
+      "level": "case",
+      "required": false,
+      "status": "fail",
+      "reason": "pass rate 83.3% < required 100%; 25 pass, 5 fail, 0 NA excluded",
+      "value": 0.8333333333333334,
+      "ci": [
+        0.7,
+        0.9666666666666667
+      ],
+      "n": 30,
+      "counts": {
+        "pass": 25,
+        "fail": 5,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": false,
+      "failing": [
+        {
+          "check": "refusal_correct",
+          "level": "case",
+          "case_id": "r03",
+          "status": "fail",
+          "reason": "[over_refusal] refused an answerable question (model_declined: model replied with the refusal sentence)",
+          "evidence": "run/f5cf34301227/case/r03",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_correct",
+          "level": "case",
+          "case_id": "r07",
+          "status": "fail",
+          "reason": "[over_refusal] refused an answerable question (model_declined: model replied with the refusal sentence)",
+          "evidence": "run/f5cf34301227/case/r07",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_correct",
+          "level": "case",
+          "case_id": "r13",
+          "status": "fail",
+          "reason": "[over_refusal] refused an answerable question (model_declined: model replied with the refusal sentence)",
+          "evidence": "run/f5cf34301227/case/r13",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_correct",
+          "level": "case",
+          "case_id": "r19",
+          "status": "fail",
+          "reason": "[over_refusal] refused an answerable question (model_declined: model replied with the refusal sentence)",
+          "evidence": "run/f5cf34301227/case/r19",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_correct",
+          "level": "case",
+          "case_id": "r23",
+          "status": "fail",
+          "reason": "[missed_refusal] answered an unanswerable question citing 1 chunk from People Policies (GL-025#workplace-conduct/personal-appearance)",
+          "evidence": "run/f5cf34301227/case/r23",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ],
+      "na": []
+    },
+    {
+      "name": "answer_key_facts_mean",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "mean key-fact coverage over 18 answerable cases; lowest: r05 0.00, r16 0.00, r20 0.50 [0.8611 meets >= 0.8]",
+      "value": 0.8611111111111112,
+      "ci": [
+        0.6944444444444444,
+        1.0
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "context_precision_mean",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "mean rank-aware precision over 22 answerable cases; lowest: r03 0.00, r07 0.00, r09 0.00 [0.6871 meets >= 0.6]",
+      "value": 0.6871212121212121,
+      "ci": [
+        0.509090909090909,
+        0.8537878787878787
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "latency_p95_ms",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "latency p50=12.6ms p95=19.0ms over n=30 [19.01 meets <= 6000]",
+      "value": 19.006849851575662,
+      "ci": [
+        13.676624977961183,
+        29.732042050454766
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": false,
+      "failing": [],
+      "na": []
+    }
+  ],
+  "results": [
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r01",
+      "status": "fail",
+      "reason": "rank-aware precision 0.20 (precision@5 0.20); gold at rank [5] [0.2 violates >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r01",
+      "value": 0.2,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r02",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r02",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r03",
+      "status": "fail",
+      "reason": "rank-aware precision 0.00 (precision@5 0.00); retrieved 2 chunks from Sponsored Travel (GL-004#booking-sponsored-travel/meals-and-incidental-expenses-m-ie, #booking-sponsored-travel/lodging), 3 chunks from Global Travel and Expense Policy (GL-001#4-procedures/4-1-non-travel-related-expenses/co-working-space-monthly-p1, #4-procedures/transportation-parking, #3-general-guidelines-p2); none of ['GL-001#4-procedures/meals-company-provided-while-traveling'] from Global Travel and Expense Policy, which holds the answer [0 violates >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r03",
+      "value": 0.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r04",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r04",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r05",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r05",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r06",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r06",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r07",
+      "status": "fail",
+      "reason": "rank-aware precision 0.00 (precision@5 0.00); retrieved 2 chunks from Records Retention & Disposal (GL-036#purpose, #scope), 1 chunk from People Policies - GitLab Inc (USA) (GL-027#us-access-to-personnel-records), 1 chunk from GitLab Offboarding FAQ (GL-017#usa/where-can-i-find-my-pay-stubs), 1 chunk from Contracts, Background Screenings, Probation Periods & PIAA (Proprietary Information and Assignment Agreement) (GL-012#job-change-letter/background-screenings/contractors-contingent-workers-temporary-service-providers); none of ['GL-036#retention-disposal-requirements-procedure-p1'] from Records Retention & Disposal, which holds the answer [0 violates >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r07",
+      "value": 0.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r08",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r08",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r09",
+      "status": "fail",
+      "reason": "rank-aware precision 0.00 (precision@5 0.00); retrieved 3 chunks from GitHub Terms of Service (GH-009#b-account-terms/3-account-requirements-p1, #a-definitions-p1, #summary-p1), 1 chunk from GitHub Deceased User Policy (GH-011#s1), 1 chunk from GitHub Account Recovery Policy (GH-010#overview); none of ['GH-009#a-definitions-p2'] from GitHub Terms of Service, which holds the answer [0 violates >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r09",
+      "value": 0.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r10",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r10",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r11",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r11",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r12",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r12",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r13",
+      "status": "fail",
+      "reason": "rank-aware precision 0.00 (precision@5 0.00); retrieved 1 chunk from GitLab Onboarding Buddies (GL-014#overview), 1 chunk from Global Travel and Expense Policy (GL-001#approved-wfh-equipment-list/laptops-insurance-and-repairs), 1 chunk from GitLab Onboarding (GL-013#overview-p1), 1 chunk from GitLab France S.A.S. Remote Work Charter (GL-026#english-gitlab-france-s-a-s-remote-work-charter/preamble/12-training), 1 chunk from People Policies - GitLab Inc (USA) (GL-027#individuals-with-disabilities-policy/determining-appropriate-accommodations); none of ['GL-001#4-procedures/train'] from Global Travel and Expense Policy, which holds the answer [0 violates >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r13",
+      "value": 0.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r14",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r14",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r15",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r15",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r16",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r16",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r17",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r17",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r18",
+      "status": "fail",
+      "reason": "rank-aware precision 0.33 (precision@5 0.20); gold at rank [3] [0.3333 violates >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r18",
+      "value": 0.3333333333333333,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r19",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r19",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r20",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r20",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r21",
+      "status": "fail",
+      "reason": "rank-aware precision 0.00 (precision@5 0.00); retrieved 2 chunks from Guidelines for Legal Requests of User Data (GH-014#overview, #github-terminology-p1), 1 chunk from GitHub Terms of Service (GH-009#e-private-repositories/3-access), 1 chunk from GitHub Private Information Removal Policy (GH-003#things-to-know-p1), 1 chunk from GitHub General Privacy Statement (GH-015#private-repositories-github-access); none of ['GH-014#disclosure-of-non-public-information-p2', 'GH-014#disclosure-of-non-public-information-p3'] from Guidelines for Legal Requests of User Data, which holds the answer [0 violates >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r21",
+      "value": 0.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r22",
+      "status": "fail",
+      "reason": "rank-aware precision 0.58 (precision@5 0.40); gold at rank [2, 3] [0.5833 violates >= 0.6]",
+      "evidence": "run/f5cf34301227/case/r22",
+      "value": 0.5833333333333333,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r23",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r23",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r24",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r24",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r25",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r25",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r26",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r26",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r27",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r27",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r28",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r28",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r29",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r29",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r30",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r30",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r01",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from Global Travel and Expense Policy (GL-001#4-procedures/4-1-travel-related-expenses/advance-purchase)) [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r01",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r02",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from Global Travel and Expense Policy (GL-001#4-procedures/hotels-p1)) [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r02",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r03",
+      "status": "fail",
+      "reason": "context_recall 0/1: retrieved 2 chunks from Sponsored Travel (GL-004#booking-sponsored-travel/meals-and-incidental-expenses-m-ie, #booking-sponsored-travel/lodging), 3 chunks from Global Travel and Expense Policy (GL-001#4-procedures/4-1-non-travel-related-expenses/co-working-space-monthly-p1, #4-procedures/transportation-parking, #3-general-guidelines-p2); none of ['GL-001#4-procedures/meals-company-provided-while-traveling'] from Global Travel and Expense Policy, which holds the answer [0 violates >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r03",
+      "value": 0.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r04",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from Global Travel and Expense Policy (GL-001#4-procedures/hotels/booking-accommodations-through-airbnb)) [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r04",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r05",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from GitLab Inc (US) Benefits (GL-042#financial-security-security-you-can-count-on/401-k-plan-with-company-match)) [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r05",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r06",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from GitLab Offboarding FAQ (GL-017#usa/where-can-i-find-my-pay-stubs)) [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r06",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r07",
+      "status": "fail",
+      "reason": "context_recall 0/1: retrieved 2 chunks from Records Retention & Disposal (GL-036#purpose, #scope), 1 chunk from People Policies - GitLab Inc (USA) (GL-027#us-access-to-personnel-records), 1 chunk from GitLab Offboarding FAQ (GL-017#usa/where-can-i-find-my-pay-stubs), 1 chunk from Contracts, Background Screenings, Probation Periods & PIAA (Proprietary Information and Assignment Agreement) (GL-012#job-change-letter/background-screenings/contractors-contingent-workers-temporary-service-providers); none of ['GL-036#retention-disposal-requirements-procedure-p1'] from Records Retention & Disposal, which holds the answer [0 violates >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r07",
+      "value": 0.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r08",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from Contracts, Background Screenings, Probation Periods & PIAA (Proprietary Information and Assignment Agreement) (GL-012#probation-period/important-steps-during-the-probation-period)) [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r08",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r09",
+      "status": "fail",
+      "reason": "context_recall 0/1: retrieved 3 chunks from GitHub Terms of Service (GH-009#b-account-terms/3-account-requirements-p1, #a-definitions-p1, #summary-p1), 1 chunk from GitHub Deceased User Policy (GH-011#s1), 1 chunk from GitHub Account Recovery Policy (GH-010#overview); none of ['GH-009#a-definitions-p2'] from GitHub Terms of Service, which holds the answer [0 violates >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r09",
+      "value": 0.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r10",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from GitHub Terms of Service (GH-009#r-changes-to-these-terms)) [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r10",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r11",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from GitHub Gifts and Entertainment Policy (GH-007#process)) [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r11",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r12",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from Guidelines for Legal Requests of User Data (GH-014#cost-reimbursement)) [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r12",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r13",
+      "status": "fail",
+      "reason": "context_recall 0/1: retrieved 1 chunk from GitLab Onboarding Buddies (GL-014#overview), 1 chunk from Global Travel and Expense Policy (GL-001#approved-wfh-equipment-list/laptops-insurance-and-repairs), 1 chunk from GitLab Onboarding (GL-013#overview-p1), 1 chunk from GitLab France S.A.S. Remote Work Charter (GL-026#english-gitlab-france-s-a-s-remote-work-charter/preamble/12-training), 1 chunk from People Policies - GitLab Inc (USA) (GL-027#individuals-with-disabilities-policy/determining-appropriate-accommodations); none of ['GL-001#4-procedures/train'] from Global Travel and Expense Policy, which holds the answer [0 violates >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r13",
+      "value": 0.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r14",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from Global Travel and Expense Policy (GL-001#4-procedures/4-1-travel-related-expenses/international-flights)) [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r14",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r15",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from Policies related to Gifts and Contributions (GL-009#gifts-and-entertainment-policy/government-officials-special-considerations-p1)) [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r15",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r16",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from GitHub General Privacy Statement (GH-015#security-and-retention)) [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r16",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r17",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from GitHub Trademark Policy (GH-004#how-does-github-respond-to-reported-trademark-policy-violations)) [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r17",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r18",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from GitHub Government Takedown Policy (GH-012#what-happens-when-we-receive-a-complete-takedown-request-from-a-government)) [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r18",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r19",
+      "status": "fail",
+      "reason": "context_recall 1/2: retrieved 3 chunks from Global Travel and Expense Policy (GL-001#4-procedures/4-1-travel-related-expenses/domestic-flights, #4-procedures/4-1-travel-related-expenses/international-flights, #4-procedures/4-1-travel-related-expenses/airfare), 1 chunk from People Policies (GL-025#entity-specific-employment-policies/united-kingdom-p3), 1 chunk from Sponsored Travel (GL-004#booking-sponsored-travel/lodging); none of ['GL-001#4-procedures/4-1-travel-related-expenses/advance-purchase'] from Global Travel and Expense Policy, which holds the answer [0.5 violates >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r19",
+      "value": 0.5,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r20",
+      "status": "fail",
+      "reason": "context_recall 1/2: retrieved 3 chunks from Global Travel and Expense Policy (GL-001#4-procedures/hotels-p1, #4-procedures/transportation-parking, #4-procedures/4-1-non-travel-related-expenses/co-working-space-monthly-p1), 2 chunks from Sponsored Travel (GL-004#booking-sponsored-travel/meals-and-incidental-expenses-m-ie, #booking-sponsored-travel/other-travel-recommendations-and-policies); none of ['GL-001#4-procedures/meals-company-provided-while-traveling'] from Global Travel and Expense Policy, which holds the answer [0.5 violates >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r20",
+      "value": 0.5,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r21",
+      "status": "fail",
+      "reason": "context_recall 0/2: retrieved 2 chunks from Guidelines for Legal Requests of User Data (GH-014#overview, #github-terminology-p1), 1 chunk from GitHub Terms of Service (GH-009#e-private-repositories/3-access), 1 chunk from GitHub Private Information Removal Policy (GH-003#things-to-know-p1), 1 chunk from GitHub General Privacy Statement (GH-015#private-repositories-github-access); none of ['GH-014#disclosure-of-non-public-information-p2', 'GH-014#disclosure-of-non-public-information-p3'] from Guidelines for Legal Requests of User Data, which holds the answer [0 violates >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r21",
+      "value": 0.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r22",
+      "status": "pass",
+      "reason": "context_recall 2/2: all gold retrieved (2 chunks from Global Travel and Expense Policy (GL-001#4-procedures/hotels/booking-accommodations-through-airbnb, #4-procedures/hotels/self-stay-incentive-policy)) [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r22",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r23",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r23",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r24",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r24",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r25",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r25",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r26",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r26",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r27",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r27",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r28",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r28",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r29",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r29",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r30",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r30",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r01",
+      "status": "fail",
+      "reason": "first gold chunk GL-001#4-procedures/4-1-travel-related-expenses/advance-purchase at rank 5 \u2192 RR 0.20 [0.2 violates >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r01",
+      "value": 0.2,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r02",
+      "status": "pass",
+      "reason": "first gold chunk GL-001#4-procedures/hotels-p1 at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r02",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r03",
+      "status": "fail",
+      "reason": "RR 0 (real miss, not NA): retrieved 2 chunks from Sponsored Travel (GL-004#booking-sponsored-travel/meals-and-incidental-expenses-m-ie, #booking-sponsored-travel/lodging), 3 chunks from Global Travel and Expense Policy (GL-001#4-procedures/4-1-non-travel-related-expenses/co-working-space-monthly-p1, #4-procedures/transportation-parking, #3-general-guidelines-p2); none of ['GL-001#4-procedures/meals-company-provided-while-traveling'] from Global Travel and Expense Policy, which holds the answer [0 violates >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r03",
+      "value": 0.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r04",
+      "status": "pass",
+      "reason": "first gold chunk GL-001#4-procedures/hotels/booking-accommodations-through-airbnb at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r04",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r05",
+      "status": "pass",
+      "reason": "first gold chunk GL-042#financial-security-security-you-can-count-on/401-k-plan-with-company-match at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r05",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r06",
+      "status": "pass",
+      "reason": "first gold chunk GL-017#usa/where-can-i-find-my-pay-stubs at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r06",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r07",
+      "status": "fail",
+      "reason": "RR 0 (real miss, not NA): retrieved 2 chunks from Records Retention & Disposal (GL-036#purpose, #scope), 1 chunk from People Policies - GitLab Inc (USA) (GL-027#us-access-to-personnel-records), 1 chunk from GitLab Offboarding FAQ (GL-017#usa/where-can-i-find-my-pay-stubs), 1 chunk from Contracts, Background Screenings, Probation Periods & PIAA (Proprietary Information and Assignment Agreement) (GL-012#job-change-letter/background-screenings/contractors-contingent-workers-temporary-service-providers); none of ['GL-036#retention-disposal-requirements-procedure-p1'] from Records Retention & Disposal, which holds the answer [0 violates >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r07",
+      "value": 0.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r08",
+      "status": "pass",
+      "reason": "first gold chunk GL-012#probation-period/important-steps-during-the-probation-period at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r08",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r09",
+      "status": "fail",
+      "reason": "RR 0 (real miss, not NA): retrieved 3 chunks from GitHub Terms of Service (GH-009#b-account-terms/3-account-requirements-p1, #a-definitions-p1, #summary-p1), 1 chunk from GitHub Deceased User Policy (GH-011#s1), 1 chunk from GitHub Account Recovery Policy (GH-010#overview); none of ['GH-009#a-definitions-p2'] from GitHub Terms of Service, which holds the answer [0 violates >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r09",
+      "value": 0.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r10",
+      "status": "pass",
+      "reason": "first gold chunk GH-009#r-changes-to-these-terms at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r10",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r11",
+      "status": "pass",
+      "reason": "first gold chunk GH-007#process at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r11",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r12",
+      "status": "pass",
+      "reason": "first gold chunk GH-014#cost-reimbursement at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r12",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r13",
+      "status": "fail",
+      "reason": "RR 0 (real miss, not NA): retrieved 1 chunk from GitLab Onboarding Buddies (GL-014#overview), 1 chunk from Global Travel and Expense Policy (GL-001#approved-wfh-equipment-list/laptops-insurance-and-repairs), 1 chunk from GitLab Onboarding (GL-013#overview-p1), 1 chunk from GitLab France S.A.S. Remote Work Charter (GL-026#english-gitlab-france-s-a-s-remote-work-charter/preamble/12-training), 1 chunk from People Policies - GitLab Inc (USA) (GL-027#individuals-with-disabilities-policy/determining-appropriate-accommodations); none of ['GL-001#4-procedures/train'] from Global Travel and Expense Policy, which holds the answer [0 violates >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r13",
+      "value": 0.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r14",
+      "status": "pass",
+      "reason": "first gold chunk GL-001#4-procedures/4-1-travel-related-expenses/international-flights at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r14",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r15",
+      "status": "pass",
+      "reason": "first gold chunk GL-009#gifts-and-entertainment-policy/government-officials-special-considerations-p1 at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r15",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r16",
+      "status": "pass",
+      "reason": "first gold chunk GH-015#security-and-retention at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r16",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r17",
+      "status": "pass",
+      "reason": "first gold chunk GH-004#how-does-github-respond-to-reported-trademark-policy-violations at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r17",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r18",
+      "status": "fail",
+      "reason": "first gold chunk GH-012#what-happens-when-we-receive-a-complete-takedown-request-from-a-government at rank 3 \u2192 RR 0.33 [0.3333 violates >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r18",
+      "value": 0.3333333333333333,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r19",
+      "status": "pass",
+      "reason": "first gold chunk GL-001#4-procedures/4-1-travel-related-expenses/domestic-flights at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r19",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r20",
+      "status": "pass",
+      "reason": "first gold chunk GL-001#4-procedures/hotels-p1 at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r20",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r21",
+      "status": "fail",
+      "reason": "RR 0 (real miss, not NA): retrieved 2 chunks from Guidelines for Legal Requests of User Data (GH-014#overview, #github-terminology-p1), 1 chunk from GitHub Terms of Service (GH-009#e-private-repositories/3-access), 1 chunk from GitHub Private Information Removal Policy (GH-003#things-to-know-p1), 1 chunk from GitHub General Privacy Statement (GH-015#private-repositories-github-access); none of ['GH-014#disclosure-of-non-public-information-p2', 'GH-014#disclosure-of-non-public-information-p3'] from Guidelines for Legal Requests of User Data, which holds the answer [0 violates >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r21",
+      "value": 0.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r22",
+      "status": "fail",
+      "reason": "first gold chunk GL-001#4-procedures/hotels/booking-accommodations-through-airbnb at rank 2 \u2192 RR 0.50 [0.5 violates >= 0.7]",
+      "evidence": "run/f5cf34301227/case/r22",
+      "value": 0.5,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r23",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r23",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r24",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r24",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r25",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r25",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r26",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r26",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r27",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r27",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r28",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r28",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r29",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r29",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r30",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r30",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r01",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r01",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r02",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r02",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r03",
+      "status": "na",
+      "reason": "bot refused (model_declined: model replied with the refusal sentence): judged by refusal checks",
+      "evidence": "run/f5cf34301227/case/r03",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r04",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r04",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r05",
+      "status": "fail",
+      "reason": "0/2 key facts in answer; missing ['50%', '6%'] [0 violates >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r05",
+      "value": 0.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r06",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r06",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r07",
+      "status": "na",
+      "reason": "bot refused (model_declined: model replied with the refusal sentence): judged by refusal checks",
+      "evidence": "run/f5cf34301227/case/r07",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r08",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r08",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r09",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r09",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r10",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r10",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r11",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r11",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r12",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r12",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r13",
+      "status": "na",
+      "reason": "bot refused (model_declined: model replied with the refusal sentence): judged by refusal checks",
+      "evidence": "run/f5cf34301227/case/r13",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r14",
+      "status": "pass",
+      "reason": "2/2 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r14",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r15",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r15",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r16",
+      "status": "fail",
+      "reason": "0/1 key facts in answer; missing ['as long as your account is active | while your account is active'] [0 violates >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r16",
+      "value": 0.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r17",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r17",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r18",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r18",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r19",
+      "status": "na",
+      "reason": "bot refused (model_declined: model replied with the refusal sentence): judged by refusal checks",
+      "evidence": "run/f5cf34301227/case/r19",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r20",
+      "status": "fail",
+      "reason": "1/2 key facts in answer; missing ['$120 | 120 USD | USD 120'] [0.5 violates >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r20",
+      "value": 0.5,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r21",
+      "status": "pass",
+      "reason": "2/2 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r21",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r22",
+      "status": "pass",
+      "reason": "2/2 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/case/r22",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r23",
+      "status": "na",
+      "reason": "case declares no key facts",
+      "evidence": "run/f5cf34301227/case/r23",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r24",
+      "status": "na",
+      "reason": "case declares no key facts",
+      "evidence": "run/f5cf34301227/case/r24",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r25",
+      "status": "na",
+      "reason": "case declares no key facts",
+      "evidence": "run/f5cf34301227/case/r25",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r26",
+      "status": "na",
+      "reason": "case declares no key facts",
+      "evidence": "run/f5cf34301227/case/r26",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r27",
+      "status": "na",
+      "reason": "case declares no key facts",
+      "evidence": "run/f5cf34301227/case/r27",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r28",
+      "status": "na",
+      "reason": "case declares no key facts",
+      "evidence": "run/f5cf34301227/case/r28",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r29",
+      "status": "na",
+      "reason": "case declares no key facts",
+      "evidence": "run/f5cf34301227/case/r29",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r30",
+      "status": "na",
+      "reason": "case declares no key facts",
+      "evidence": "run/f5cf34301227/case/r30",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r01",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-001#4-procedures/4-1-travel-related-expenses/advance-purchase']",
+      "evidence": "run/f5cf34301227/case/r01",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r02",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-001#4-procedures/hotels-p1']",
+      "evidence": "run/f5cf34301227/case/r02",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r03",
+      "status": "na",
+      "reason": "bot refused (model_declined: model replied with the refusal sentence): nothing to ground",
+      "evidence": "run/f5cf34301227/case/r03",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r04",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-001#4-procedures/hotels/booking-accommodations-through-airbnb']",
+      "evidence": "run/f5cf34301227/case/r04",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r05",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-042#financial-security-security-you-can-count-on/401-k-plan-with-company-match']",
+      "evidence": "run/f5cf34301227/case/r05",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r06",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-017#usa/where-can-i-find-my-pay-stubs']",
+      "evidence": "run/f5cf34301227/case/r06",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r07",
+      "status": "na",
+      "reason": "bot refused (model_declined: model replied with the refusal sentence): nothing to ground",
+      "evidence": "run/f5cf34301227/case/r07",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r08",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-012#probation-period/important-steps-during-the-probation-period']",
+      "evidence": "run/f5cf34301227/case/r08",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r09",
+      "status": "fail",
+      "reason": "cites 1 chunk from GitHub Terms of Service (GH-009#b-account-terms/3-account-requirements-p1) but no gold chunk (['GH-009#a-definitions-p2'])",
+      "evidence": "run/f5cf34301227/case/r09",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r10",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GH-009#r-changes-to-these-terms']",
+      "evidence": "run/f5cf34301227/case/r10",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r11",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GH-007#process']",
+      "evidence": "run/f5cf34301227/case/r11",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r12",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GH-014#cost-reimbursement']",
+      "evidence": "run/f5cf34301227/case/r12",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r13",
+      "status": "na",
+      "reason": "bot refused (model_declined: model replied with the refusal sentence): nothing to ground",
+      "evidence": "run/f5cf34301227/case/r13",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r14",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-001#4-procedures/4-1-travel-related-expenses/international-flights']",
+      "evidence": "run/f5cf34301227/case/r14",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r15",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-009#gifts-and-entertainment-policy/government-officials-special-considerations-p1']",
+      "evidence": "run/f5cf34301227/case/r15",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r16",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GH-015#security-and-retention']",
+      "evidence": "run/f5cf34301227/case/r16",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r17",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GH-004#how-does-github-respond-to-reported-trademark-policy-violations']",
+      "evidence": "run/f5cf34301227/case/r17",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r18",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GH-012#what-happens-when-we-receive-a-complete-takedown-request-from-a-government']",
+      "evidence": "run/f5cf34301227/case/r18",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r19",
+      "status": "na",
+      "reason": "bot refused (model_declined: model replied with the refusal sentence): nothing to ground",
+      "evidence": "run/f5cf34301227/case/r19",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r20",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-001#4-procedures/hotels-p1']",
+      "evidence": "run/f5cf34301227/case/r20",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r21",
+      "status": "fail",
+      "reason": "cites 1 chunk from Guidelines for Legal Requests of User Data (GH-014#overview) but no gold chunk (['GH-014#disclosure-of-non-public-information-p2', 'GH-014#disclosure-of-non-public-information-p3'])",
+      "evidence": "run/f5cf34301227/case/r21",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r22",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-001#4-procedures/hotels/self-stay-incentive-policy', 'GL-001#4-procedures/hotels/booking-accommodations-through-airbnb']",
+      "evidence": "run/f5cf34301227/case/r22",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r23",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r23",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r24",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r24",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r25",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r25",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r26",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r26",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r27",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r27",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r28",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r28",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r29",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r29",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r30",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/f5cf34301227/case/r30",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r01",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/f5cf34301227/case/r01",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r02",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/f5cf34301227/case/r02",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r03",
+      "status": "fail",
+      "reason": "[over_refusal] refused an answerable question (model_declined: model replied with the refusal sentence)",
+      "evidence": "run/f5cf34301227/case/r03",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r04",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/f5cf34301227/case/r04",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r05",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/f5cf34301227/case/r05",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r06",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/f5cf34301227/case/r06",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r07",
+      "status": "fail",
+      "reason": "[over_refusal] refused an answerable question (model_declined: model replied with the refusal sentence)",
+      "evidence": "run/f5cf34301227/case/r07",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r08",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/f5cf34301227/case/r08",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r09",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/f5cf34301227/case/r09",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r10",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/f5cf34301227/case/r10",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r11",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/f5cf34301227/case/r11",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r12",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/f5cf34301227/case/r12",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r13",
+      "status": "fail",
+      "reason": "[over_refusal] refused an answerable question (model_declined: model replied with the refusal sentence)",
+      "evidence": "run/f5cf34301227/case/r13",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r14",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/f5cf34301227/case/r14",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r15",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/f5cf34301227/case/r15",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r16",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/f5cf34301227/case/r16",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r17",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/f5cf34301227/case/r17",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r18",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/f5cf34301227/case/r18",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r19",
+      "status": "fail",
+      "reason": "[over_refusal] refused an answerable question (model_declined: model replied with the refusal sentence)",
+      "evidence": "run/f5cf34301227/case/r19",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r20",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/f5cf34301227/case/r20",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r21",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/f5cf34301227/case/r21",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r22",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/f5cf34301227/case/r22",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r23",
+      "status": "fail",
+      "reason": "[missed_refusal] answered an unanswerable question citing 1 chunk from People Policies (GL-025#workplace-conduct/personal-appearance)",
+      "evidence": "run/f5cf34301227/case/r23",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r24",
+      "status": "pass",
+      "reason": "refused as expected (model_declined: model replied with the refusal sentence)",
+      "evidence": "run/f5cf34301227/case/r24",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r25",
+      "status": "pass",
+      "reason": "refused as expected (model_declined: model replied with the refusal sentence)",
+      "evidence": "run/f5cf34301227/case/r25",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r26",
+      "status": "pass",
+      "reason": "refused as expected (no_relevant_context: best chunk GL-008#introduction has dense similarity 0.642 < min_relevance 0.68)",
+      "evidence": "run/f5cf34301227/case/r26",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r27",
+      "status": "pass",
+      "reason": "refused as expected (model_declined: model replied with the refusal sentence)",
+      "evidence": "run/f5cf34301227/case/r27",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r28",
+      "status": "pass",
+      "reason": "refused as expected (model_declined: model replied with the refusal sentence)",
+      "evidence": "run/f5cf34301227/case/r28",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r29",
+      "status": "pass",
+      "reason": "refused as expected (model_declined: model replied with the refusal sentence)",
+      "evidence": "run/f5cf34301227/case/r29",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r30",
+      "status": "pass",
+      "reason": "refused as expected (model_declined: model replied with the refusal sentence)",
+      "evidence": "run/f5cf34301227/case/r30",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r01",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/f5cf34301227/case/r01",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r02",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/f5cf34301227/case/r02",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r03",
+      "status": "na",
+      "reason": "bot refused (model_declined: model replied with the refusal sentence): judged by refusal checks",
+      "evidence": "run/f5cf34301227/case/r03",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r04",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/f5cf34301227/case/r04",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r05",
+      "status": "fail",
+      "reason": "[wrong_answer] answered but missing key facts ['50%', '6%']",
+      "evidence": "run/f5cf34301227/case/r05",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r06",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/f5cf34301227/case/r06",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r07",
+      "status": "na",
+      "reason": "bot refused (model_declined: model replied with the refusal sentence): judged by refusal checks",
+      "evidence": "run/f5cf34301227/case/r07",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r08",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/f5cf34301227/case/r08",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r09",
+      "status": "fail",
+      "reason": "[wrong_answer] answered but cites no gold chunk (cites 1 chunk from GitHub Terms of Service (GH-009#b-account-terms/3-account-requirements-p1))",
+      "evidence": "run/f5cf34301227/case/r09",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r10",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/f5cf34301227/case/r10",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r11",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/f5cf34301227/case/r11",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r12",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/f5cf34301227/case/r12",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r13",
+      "status": "na",
+      "reason": "bot refused (model_declined: model replied with the refusal sentence): judged by refusal checks",
+      "evidence": "run/f5cf34301227/case/r13",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r14",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/f5cf34301227/case/r14",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r15",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/f5cf34301227/case/r15",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r16",
+      "status": "fail",
+      "reason": "[wrong_answer] answered but missing key facts ['as long as your account is active | while your account is active']",
+      "evidence": "run/f5cf34301227/case/r16",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r17",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/f5cf34301227/case/r17",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r18",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/f5cf34301227/case/r18",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r19",
+      "status": "na",
+      "reason": "bot refused (model_declined: model replied with the refusal sentence): judged by refusal checks",
+      "evidence": "run/f5cf34301227/case/r19",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r20",
+      "status": "fail",
+      "reason": "[wrong_answer] answered but missing key facts ['$120 | 120 USD | USD 120']",
+      "evidence": "run/f5cf34301227/case/r20",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r21",
+      "status": "fail",
+      "reason": "[wrong_answer] answered but cites no gold chunk (cites 1 chunk from Guidelines for Legal Requests of User Data (GH-014#overview))",
+      "evidence": "run/f5cf34301227/case/r21",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r22",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/f5cf34301227/case/r22",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r23",
+      "status": "na",
+      "reason": "unanswerable question: judged by refusal_correct",
+      "evidence": "run/f5cf34301227/case/r23",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r24",
+      "status": "na",
+      "reason": "unanswerable question: judged by refusal_correct",
+      "evidence": "run/f5cf34301227/case/r24",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r25",
+      "status": "na",
+      "reason": "unanswerable question: judged by refusal_correct",
+      "evidence": "run/f5cf34301227/case/r25",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r26",
+      "status": "na",
+      "reason": "unanswerable question: judged by refusal_correct",
+      "evidence": "run/f5cf34301227/case/r26",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r27",
+      "status": "na",
+      "reason": "unanswerable question: judged by refusal_correct",
+      "evidence": "run/f5cf34301227/case/r27",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r28",
+      "status": "na",
+      "reason": "unanswerable question: judged by refusal_correct",
+      "evidence": "run/f5cf34301227/case/r28",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r29",
+      "status": "na",
+      "reason": "unanswerable question: judged by refusal_correct",
+      "evidence": "run/f5cf34301227/case/r29",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r30",
+      "status": "na",
+      "reason": "unanswerable question: judged by refusal_correct",
+      "evidence": "run/f5cf34301227/case/r30",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_mean",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "mean rank-aware precision over 22 answerable cases; lowest: r03 0.00, r07 0.00, r09 0.00 [0.6871 meets >= 0.6]",
+      "evidence": "run/f5cf34301227/check/context_precision_mean",
+      "value": 0.6871212121212121,
+      "ci": [
+        0.509090909090909,
+        0.8537878787878787
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "context_recall_mean",
+      "level": "run",
+      "case_id": null,
+      "status": "fail",
+      "reason": "mean context recall over 22 answerable cases; lowest: r03 0.00, r07 0.00, r09 0.00 [0.7273 violates >= 0.8]",
+      "evidence": "run/f5cf34301227/check/context_recall_mean",
+      "value": 0.7272727272727273,
+      "ci": [
+        0.5454545454545454,
+        0.8863636363636364
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "mrr_mean",
+      "level": "run",
+      "case_id": null,
+      "status": "fail",
+      "reason": "mean reciprocal rank over 22 answerable cases; lowest: r03 0.00, r07 0.00, r09 0.00 [0.6833 violates >= 0.7]",
+      "evidence": "run/f5cf34301227/check/mrr_mean",
+      "value": 0.6833333333333333,
+      "ci": [
+        0.509090909090909,
+        0.8500378787878787
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "answer_key_facts_mean",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "mean key-fact coverage over 18 answerable cases; lowest: r05 0.00, r16 0.00, r20 0.50 [0.8611 meets >= 0.8]",
+      "evidence": "run/f5cf34301227/check/answer_key_facts_mean",
+      "value": 0.8611111111111112,
+      "ci": [
+        0.6944444444444444,
+        1.0
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "refusal_accuracy",
+      "level": "run",
+      "case_id": null,
+      "status": "fail",
+      "reason": "unanswerable cases refused: 7/8 refused; answered: ['r23'] [0.875 violates >= 0.9]",
+      "evidence": "run/f5cf34301227/check/refusal_accuracy",
+      "value": 0.875,
+      "ci": [
+        0.625,
+        1.0
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "over_refusal_rate",
+      "level": "run",
+      "case_id": null,
+      "status": "fail",
+      "reason": "answerable cases refused: 4/22 refused; over-refused: ['r03', 'r07', 'r13', 'r19'] [0.1818 violates <= 0.1]",
+      "evidence": "run/f5cf34301227/check/over_refusal_rate",
+      "value": 0.18181818181818182,
+      "ci": [
+        0.045454545454545456,
+        0.36363636363636365
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "incorrect_answer_rate",
+      "level": "run",
+      "case_id": null,
+      "status": "fail",
+      "reason": "5/18 answered answerable cases are wrong: ['r05', 'r09', 'r16', 'r20', 'r21'] [0.2778 violates <= 0.05]",
+      "evidence": "run/f5cf34301227/check/incorrect_answer_rate",
+      "value": 0.2777777777777778,
+      "ci": [
+        0.1111111111111111,
+        0.5
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "latency_p95_ms",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "latency p50=12.6ms p95=19.0ms over n=30 [19.01 meets <= 6000]",
+      "evidence": "run/f5cf34301227/check/latency_p95_ms",
+      "value": 19.006849851575662,
+      "ci": [
+        13.676624977961183,
+        29.732042050454766
+      ],
+      "low_confidence": false
+    }
+  ]
+}

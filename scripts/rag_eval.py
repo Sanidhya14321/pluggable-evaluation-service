@@ -166,7 +166,11 @@ def summary(corpus: str, set_ref: str, runs: list[dict], identical: bool, diffs:
             "identical status, value and reason for every content result (latency is wall-clock "
             "and the rerun is served from cache, so latency is compared separately, above)."
             if identical
-            else f"**{len(diffs)} differences**: " + "; ".join(map(str, diffs[:5]))
+            else (
+                f"**{len(diffs)} differences**: " + "; ".join(map(str, diffs[:5]))
+                if diffs
+                else "**NOT identical: the two runs have different numbers of results**"
+            )
         ),
         "",
         "Commands:",

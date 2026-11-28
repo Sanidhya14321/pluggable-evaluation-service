@@ -46,7 +46,9 @@ def check_case(case, chunks: dict[str, str], corpus_lower: str) -> list[str]:
             if not metrics.fact_found(text, f):
                 problems.append(f"key fact {f!r} is not in the gold chunk text")
         for g, quote in (exp.get("source_quote") or {}).items():
-            if g in chunks and quote not in chunks[g]:
+            if g not in chunks:
+                problems.append(f"source_quote keyed to unknown chunk {g}")
+            elif quote not in chunks[g]:
                 problems.append(f"source_quote not verbatim in {g}")
     else:
         if gold or facts:
@@ -83,10 +85,12 @@ def main() -> None:
     for cid, problems in bad.items():
         for p in problems:
             print(f"  FAIL {cid}: {p}")
-    if args.apply and ok:
+    # only cases NOT already validly reviewed: a human's review of an unchanged case is kept
+    pending = [c.id for c in draft.cases if c.id in ok and not testsets.is_reviewed(c)]
+    if args.apply and pending:
         who = f"auto-check (delegated by {getpass.getuser()})"
-        testsets.review(args.testset, ok, by=who)
-        print(f"marked {len(ok)} reviewed by {who!r}; {len(bad)} left unreviewed")
+        testsets.review(args.testset, pending, by=who)
+        print(f"marked {pending} reviewed by {who!r}; human reviews of the other cases kept")
     raise SystemExit(1 if bad else 0)
 
 

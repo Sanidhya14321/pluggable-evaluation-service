@@ -8,7 +8,8 @@ sample one:
 - doc_id: the "Document ID"/"Policy ID" metadata if present, else a slug of the filename
 - documents without headings (plain text, most PDFs) are split into paragraph windows
 
-Chunk ids are stable: "<doc_id>#s<section_no>", sections split for length get #s3a, #s3b…
+Chunk ids are stable: "<doc_id>#s<N>" for fully numbered docs, heading-path slugs otherwise;
+sections split for length get -p1, -p2 …
 The document title and the heading path are prepended to each chunk's text.
 Run: python -m rag_bot.ingest"""
 
@@ -21,10 +22,19 @@ from pathlib import Path
 from rag_bot import config
 
 CHUNKS_PATH = config.APP_DIR / "data" / "chunks.jsonl"  # committed: gold labels point here
-INGEST_VERSION = 3  # bump when chunking logic changes (part of the corpus hash)
+INGEST_VERSION = 4  # bump when chunking logic changes (part of the corpus hash)
 SUPPORTED = (".md", ".markdown", ".txt", ".pdf", ".docx")
 
-_HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$", re.M)
+_HEADING = re.compile(r"^(#{1,6})[ \t]+(\S.*?)(?:[ \t]+#+)?[ \t]*$", re.M)
+_FENCE = re.compile(r"^[ \t]*(```|~~~)[^\n]*\n.*?^[ \t]*\1[ \t]*$", re.M | re.S)
+
+
+def _headings(text: str) -> list[re.Match]:
+    """ATX headings outside fenced code blocks ("# install deps" in a ``` block is not one)."""
+    fences = [m.span() for m in _FENCE.finditer(text)]
+    return [m for m in _HEADING.finditer(text) if not any(a <= m.start() < b for a, b in fences)]
+
+
 _NUMBERED = re.compile(r"^(?:section\s+)?(\d+(?:\.\d+)*)[.):]?\s+(.+)$", re.I)
 _META_BOLD = re.compile(r"^\*\*(.+?):\*\*\s*(.+?)\s*$")
 _META_PLAIN = re.compile(r"^([A-Za-z][A-Za-z /-]{1,30}):\s+(\S.*?)\s*$")
@@ -125,10 +135,21 @@ def _units(body: str, limit: int) -> list[str]:
             if count_tokens(sent) <= limit:
                 out.append(sent)
                 continue
-            words = sent.split()
-            step = max(1, int(limit * 0.7))  # words ≈ 1.0–1.4 tokens each
-            out += [" ".join(words[i : i + step]) for i in range(0, len(words), step)]
+            out += _word_windows(sent.split(), limit)
     return out
+
+
+def _word_windows(words: list[str], limit: int) -> list[str]:
+    """Greedy windows of whole words, each <= limit tokens (a word over the limit stands alone)."""
+    windows, cur, n = [], [], 0
+    for w in words:
+        k = count_tokens(w)
+        if cur and n + k > limit:
+            windows.append(" ".join(cur))
+            cur, n = [], 0
+        cur.append(w)
+        n += k
+    return windows + ([" ".join(cur)] if cur else [])
 
 
 def _tail(text: str, overlap: int) -> str:
@@ -138,7 +159,14 @@ def _tail(text: str, overlap: int) -> str:
         if count_tokens(" ".join([sent, *tail])) > overlap:
             break
         tail.insert(0, sent)
-    return " ".join(tail)
+    if tail:
+        return " ".join(tail)
+    words, keep = text.split(), []  # last sentence alone exceeds the overlap: take its last words
+    for w in reversed(words):
+        if count_tokens(" ".join([w, *keep])) > overlap:
+            break
+        keep.insert(0, w)
+    return " ".join(keep)
 
 
 def _split(body: str, limit: int, overlap: int = 0) -> list[str]:
@@ -166,7 +194,7 @@ def heading_slug(text: str) -> str:
 # ------------------------------------------------------------------ parsing
 def _sections(body: str) -> list[tuple[str | None, str, list[str], str]]:
     """[(number|None, heading, parent headings, text)] for every heading with text below it."""
-    heads = list(_HEADING.finditer(body))
+    heads = _headings(body)
     out, stack = [], []  # stack of (level, display heading)
     for i, m in enumerate(heads):
         level, heading = len(m.group(1)), m.group(2).strip()
@@ -183,7 +211,8 @@ def _sections(body: str) -> list[tuple[str | None, str, list[str], str]]:
 
 def _entries_numbered(sections, preamble, split_tokens) -> list[tuple[str, list[str], str]]:
     """Fully numbered docs (e.g. the synthetic corpus): ids "#s<N>", unchanged from v1."""
-    entries = [("s0", ["Overview"], preamble)] if preamble and sections else []
+    pre_id = "overview" if any(num == "0" for num, *_ in sections) else "s0"
+    entries = [(pre_id, ["Overview"], preamble)] if preamble and sections else []
     entries += [(f"s{num}", [*parents, heading], text) for num, heading, parents, text in sections]
     if not sections:  # no headings: paragraph windows
         body = preamble
@@ -210,8 +239,12 @@ def _entries_slugged(sections, preamble, min_tokens) -> list[tuple[str, list[str
             entries[-1][2] += f"\n\n{heading}\n\n{text}"  # keep the sub-heading as context
             continue
         sid = "/".join(heading_slug(h) for h in path)
-        seen[sid] = seen.get(sid, 0) + 1
-        entries.append([sid if seen[sid] == 1 else f"{sid}-{seen[sid]}", path, text])
+        uid, k = sid, 1
+        while uid in seen:
+            k += 1
+            uid = f"{sid}-{k}"
+        seen[uid] = 1
+        entries.append([uid, path, text])
     return [tuple(e) for e in entries]
 
 
@@ -219,12 +252,12 @@ def parse_doc(
     path: Path, root: Path, split_tokens: int = 350, overlap_tokens: int = 50, min_tokens: int = 25
 ) -> list[Chunk]:
     meta, raw = _front_matter(load_text(path).replace("\r\n", "\n"))
-    heads = list(_HEADING.finditer(raw))
+    heads = _headings(raw)
     title = meta.get("title")
     if heads and len(heads[0].group(1)) == 1 and not raw[: heads[0].start()].strip():
         title = title or heads[0].group(2).strip()
         raw = raw[heads[0].end() :]
-        heads = list(_HEADING.finditer(raw))
+        heads = _headings(raw)
     first = heads[0].start() if heads else len(raw)
     pre_meta, preamble = _split_meta(raw[:first])
     meta = {**pre_meta, **meta}

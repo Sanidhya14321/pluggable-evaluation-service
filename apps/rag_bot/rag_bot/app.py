@@ -12,11 +12,12 @@ Run: uvicorn rag_bot.app:app (from apps/rag_bot). RAG_INDEX_STRICT=1 refuses to 
 index built from a different corpus; RAG_LLM_* configure the pinned model (see llm.py)."""
 
 import os
+import threading
 
 from fastapi import APIRouter, FastAPI, HTTPException, Query
 
 from rag_bot import config
-from rag_bot.index import Index, build_or_load
+from rag_bot.index import CorpusMismatch, Index, build_or_load
 from rag_bot.llm import LLMClient, LLMError, LLMNotConfigured
 from rag_bot.pipeline import answer, public_config
 from rag_bot.schemas import AskRequest, AskResponse
@@ -32,16 +33,24 @@ def create_app(cfg: dict | None = None, index: Index | None = None, llm=None) ->
     cfgs: dict[str, dict] = {default: default_cfg}
     indexes: dict[str, Index] = {default: index or build_or_load(default_cfg, strict=strict)}
     state = {"llm": llm}
+    lock = threading.Lock()  # one lazy index build per corpus, even under concurrent requests
     app = FastAPI(title="rag-bot")
 
     def corpus_of(name: str | None) -> tuple[dict, Index]:
         name = name or default
-        if name not in indexes:
-            try:
-                cfgs[name] = config.load(corpus=name)
-            except KeyError as exc:
-                raise HTTPException(400, str(exc)) from exc
-            indexes[name] = build_or_load(cfgs[name], strict=strict)
+        if name in indexes:
+            return cfgs[name], indexes[name]
+        with lock:
+            if name not in indexes:
+                try:
+                    c = config.load(corpus=name)
+                except KeyError as exc:
+                    raise HTTPException(400, str(exc)) from exc
+                try:
+                    indexes[name] = build_or_load(c, strict=strict)
+                except (CorpusMismatch, FileNotFoundError) as exc:
+                    raise HTTPException(503, f"corpus {name!r} unavailable: {exc}") from exc
+                cfgs[name] = c
         return cfgs[name], indexes[name]
 
     def get_llm():
@@ -114,8 +123,8 @@ def create_app(cfg: dict | None = None, index: Index | None = None, llm=None) ->
         return config_payload(profile, corpus)
 
     @app.get("/health")
-    def health() -> dict:
-        return health_payload()
+    def health(corpus: str | None = None) -> dict:
+        return health_payload(corpus)
 
     # ---- path-prefix form: /c/<corpus>/...
     router = APIRouter(prefix="/c/{corpus}")
