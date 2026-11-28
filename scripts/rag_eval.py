@@ -237,7 +237,11 @@ def run_all(args, d: dict, set_ref: str, out: Path) -> None:
         ]
     finally:
         bot.terminate()
-        bot.wait(timeout=30)
+        try:
+            bot.wait(timeout=30)
+        except subprocess.TimeoutExpired:  # a busy uvicorn may ignore SIGTERM for a while
+            bot.kill()
+            bot.wait(timeout=30)
     finish(args, set_ref, out, runs)
 
 
