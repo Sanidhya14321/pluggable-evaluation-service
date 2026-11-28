@@ -175,11 +175,12 @@ def _finish(tmp_path, monkeypatch, a, b, expect=None, exits=(0, 1, 0)):
     monkeypatch.setattr(re_, "ROOT", tmp_path)  # finish() prints out.relative_to(ROOT)
     out = tmp_path / "out"
     out.mkdir(exist_ok=True)
+    reps = [copy.deepcopy(r) for r in (a, _rep([]), b)]
+    for r, rid in zip(reps, ("run-baseline", "run-naive", "run-rerun"), strict=True):
+        r["run"]["id"] = rid  # real runs always get distinct ids (rag_eval now rejects repeats)
     runs = [
         {"name": n, "cmd": f"run {n}", "exit": e, "report": r}
-        for n, e, r in zip(
-            ("baseline", "naive", "baseline_rerun"), exits, (a, _rep([]), b), strict=True
-        )
+        for n, e, r in zip(("baseline", "naive", "baseline_rerun"), exits, reps, strict=True)
     ]
     with pytest.raises(SystemExit) as ei:
         re_.finish(SimpleNamespace(corpus="synthetic", expect=expect), "rag/policies", out, runs)

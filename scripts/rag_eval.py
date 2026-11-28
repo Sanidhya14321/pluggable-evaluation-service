@@ -87,6 +87,7 @@ def run(name: str, target: str, set_ref: str, out: Path, version: str) -> dict:
         "--out",
         str((out / f"{name}.json").relative_to(ROOT)),  # repo-relative: no local paths in docs
     ]
+    (out / f"{name}.json").unlink(missing_ok=True)  # never compare against a stale report
     t0 = time.perf_counter()
     p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     (out / f"{name}.txt").write_text(
@@ -247,9 +248,17 @@ def finish(args, set_ref: str, out: Path, runs: list[dict]) -> None:
     (out / "summary.md").write_text(summary(args.corpus, set_ref, runs, identical, diffs))
     print(
         f"  determinism: {'identical' if identical else f'{len(diffs)} differences'}"
-        f"  → {out.relative_to(ROOT)}/summary.md"
+        f"  → {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}/summary.md"
     )
     failed = not identical
+    for r in runs:  # exit 2 (config error) or a crash is a failure in itself
+        if r["exit"] not in (0, 1) or r["report"] is None:
+            print(f"  RUN FAILED: {r['name']} exit {r['exit']} (no usable report)")
+            failed = True
+    ids = [(r["report"] or {}).get("run", {}).get("id") for r in runs]
+    if len(set(ids)) != len(ids):
+        print(f"  STALE REPORT: run ids repeat {ids}")
+        failed = True
     if args.expect:
         want = dict(kv.split("=") for kv in args.expect.split(","))
         for r in runs:
