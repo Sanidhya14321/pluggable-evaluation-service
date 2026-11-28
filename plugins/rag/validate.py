@@ -1,5 +1,6 @@
-"""Validate a rag test set against the corpus chunks: every gold id must exist in
-apps/rag_bot/chunks.jsonl, answerable ⇔ gold ids present, composition per the brief.
+"""Validate a rag test set against the corpus: every gold id must exist (plugins/rag/corpus.json,
+generated from apps/rag_bot/data/chunks.jsonl), answerable ⇔ gold ids present, and the
+composition matches the brief.
 Run: python -m plugins.rag.validate testsets/rag/policies/draft.json"""
 
 import json
@@ -7,14 +8,14 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-CHUNKS = Path(__file__).resolve().parents[2] / "apps" / "rag_bot" / "data" / "chunks.jsonl"
+from plugins.rag import corpus
+
 TAGS = {"single", "confusable", "multi", "unanswerable"}
 
 
-def chunk_ids(path: Path = CHUNKS) -> dict[str, str]:
-    """chunk_id → doc_id for every chunk in the corpus."""
-    rows = [json.loads(line) for line in path.read_text().splitlines()]
-    return {r["chunk_id"]: r["doc_id"] for r in rows}
+def chunk_ids() -> dict[str, str]:
+    """chunk_id → doc_id for every chunk in the corpus (plugins/rag/corpus.json)."""
+    return dict(corpus.load()["chunks"])
 
 
 def validate(ts: dict, known: dict[str, str] | None = None) -> list[str]:

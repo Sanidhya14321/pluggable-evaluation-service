@@ -1,0 +1,19 @@
+# Thresholds for the rag plugin. Starting values from the brief; tuned once on the baseline
+# profile (see docs/TECHNICAL.md), then frozen. Never tuned to make "naive" pass.
+checks:
+  # ---- certification gates (required) ----
+  context_precision_mean:  {min: 0.6, required: true}    # rank-aware (Ragas-style) precision
+  context_recall_mean:     {min: 0.8, required: true}
+  mrr_mean:                {min: 0.7, required: true}
+  answer_key_facts_mean:   {min: 0.8, required: true}
+  refusal_accuracy:        {min: 0.9, required: true}    # share of unanswerable cases refused
+  over_refusal_rate:       {max: 0.1, required: true}    # share of answerable cases refused
+  citation_grounded:       {min_pass_rate: 0.9, required: true}
+  latency_p95_ms:          {max: 6000, required: true}   # built-in core metric
+
+  # ---- per-case drill-down (shown, never block): the same bars applied to each case ----
+  context_precision_at_k:  {min: 0.6, required: false}
+  context_recall:          {min: 0.8, required: false}
+  mrr:                     {min: 0.7, required: false}
+  answer_key_facts:        {min: 0.8, required: false}
+  refusal_correct:         {required: false}

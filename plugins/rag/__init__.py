@@ -1,1 +1,1 @@
-"""A · RAG plugin — not implemented yet (see CLAUDE.md build order)."""
+"""Option A plugin: evaluates a RAG service exposing POST /ask (rag_bot/schemas.py)."""

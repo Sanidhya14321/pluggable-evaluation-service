@@ -159,3 +159,27 @@
 - **Weak spots I flagged for the reviewer:** q11 key fact "three" (the model may write "3"); q21
   "in addition" depends on phrasing; q25 day 45 falls between the 30-day deadline and the 60-day
   rejection, and the policy doesn't say what happens to an over-cap amount.
+
+### rag: step 4 — plugins/rag (connector + checks), zero evalcore/ changes
+- **Prompt:** Part 2 step 4 (new-plugin + new-check skills; precision@k with a rank-aware variant,
+  recall, MRR, key facts, citation_grounded, refusal_correct; run-level means with CIs).
+- **Design:**
+  - Run-level means and the refusal rates are the certification gates.
+  - Per-case versions of the same metrics are `required: false` drill-downs. They keep the two-click
+    path working: run page → failing case-level check → case.
+  - The plugin ships `corpus.json` (chunk → doc → title), so miss reasons can name the document that
+    holds the answer even when it wasn't retrieved. It also makes the plugin work in the evalcore
+    image, which doesn't contain apps/. A test fails if `corpus.json` drifts from chunks.jsonl.
+- **Caught by the hand-computed tests:**
+  1. Key-fact normalisation only mapped number words up to "twenty". "file within **thirty** days"
+     failed the key fact "30 days", so a model that writes numbers as words would be scored as wrong.
+     Fixed: tens and compounds ("twenty-six" → 26), with a word-boundary guard so "someone" is left alone.
+  2. My own determinism test compared `latency_p95_ms` *values* across two runs. Latency is wall-clock,
+     so only its status must match. I fixed the test rather than make latency look deterministic.
+- **Restructure (same session):**
+  - `apps/rag_bot` split into `schemas.py` (the /ask contract), `pipeline.py` (the guardrail chain,
+    no HTTP) and a thin `app.py`. `data/chunks.jsonl` moved into place.
+  - Added the **Dockerfile that step 1 asked for and I had not written**. It builds from the repo
+    root, downloads the pinned model and builds the index at image build time, then runs offline in
+    strict mode. Built with Apple `container`; the in-image index hash matches the local one
+    (`d72a46cdb962`).
