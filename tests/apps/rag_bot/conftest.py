@@ -36,7 +36,9 @@ def no_real_env_file(monkeypatch, tmp_path):
     """Tests must never read the developer's real .env (it holds live API keys): without this,
     create_app() loaded it and a test made a real LLM call."""
     monkeypatch.setenv("RAG_ENV_FILE", str(tmp_path / "no.env"))
-    for k in ("RAG_LLM_MODEL", "RAG_LLM_BASE_URL", "RAG_LLM_API_KEY"):
+    import os
+
+    for k in [k for k in os.environ if k.startswith("RAG_LLM_")]:
         monkeypatch.delenv(k, raising=False)
 
 

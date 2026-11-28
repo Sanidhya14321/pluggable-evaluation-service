@@ -7,6 +7,7 @@ import pytest
 from evalcore.models import Case, Observation
 from evalcore.plugin_api import CheckContext
 from plugins.rag import checks as rc
+from plugins.rag.connector import annotate
 from plugins.rag.corpus import title_of
 
 CFG = {"min": 0.6}
@@ -83,8 +84,14 @@ D = (
 )
 
 
+def annotated(case, o):
+    """Attach the gold annotation exactly as the connector does (validated against the bundled
+    corpus, as for a target without /corpus)."""
+    return o.model_copy(update={"output": {**o.output, "_eval": annotate(case, None)}})
+
+
 def run_case(chk, pair, cfg=None):
-    return chk.evaluate(pair[0], pair[1], ctx(chk.name, cfg))
+    return chk.evaluate(pair[0], annotated(*pair), ctx(chk.name, cfg))
 
 
 def test_case_retrieval_metrics_hand_computed():
@@ -118,7 +125,7 @@ def test_miss_is_a_real_zero_and_reason_names_documents():
     assert r.value == 0.0 and r.status == "fail" and "real miss, not NA" in r.reason
 
 
-def test_key_facts_normalised_and_refusal_scores_zero():
+def test_key_facts_normalised_and_na_when_refused():
     assert run_case(rc.answer_key_facts, B, {"min": 0.8}).value == pytest.approx(
         1.0
     )  # ₹7500, thirty
@@ -133,7 +140,8 @@ def test_key_facts_normalised_and_refusal_scores_zero():
         ),
     )
     v = run_case(rc.answer_key_facts, refused, {"min": 0.8})
-    assert v.value == 0.0 and v.status == "fail" and "bot refused (no_relevant_context" in v.reason
+    # a refusal is judged once, by the refusal checks: key facts are NA, never 0
+    assert v.status == "na" and v.value is None and "bot refused (no_relevant_context" in v.reason
 
 
 def test_citation_grounded():
@@ -178,7 +186,8 @@ CASES, OBS = zip(A, B, C, D, strict=True)
 
 
 def run(chk, cfg):
-    return chk.evaluate(list(CASES), list(OBS), ctx(chk.name, cfg))
+    obs_ = [annotated(c, o) for c, o in zip(CASES, OBS, strict=True)]
+    return chk.evaluate(list(CASES), obs_, ctx(chk.name, cfg))
 
 
 def test_run_means_hand_computed_over_non_na_cases():

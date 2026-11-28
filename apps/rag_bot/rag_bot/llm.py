@@ -72,7 +72,12 @@ class LLMClient:
 
     def cache_key(self, messages: list[dict]) -> str:
         payload = json.dumps(
-            {"model": self.model, "params": self.params(), "messages": messages},
+            {
+                "base_url": self.base_url,
+                "model": self.model,
+                "params": self.params(),
+                "messages": messages,
+            },
             sort_keys=True,
             separators=(",", ":"),
             ensure_ascii=False,
@@ -89,11 +94,14 @@ class LLMClient:
         choice = data["choices"][0]
         content = (choice["message"].get("content") or "").strip()
         served = data.get("model") or self.model
-        if not content:  # never cache or pass on a non-answer: it is an error, not a refusal
-            why = choice.get("finish_reason")
+        why = choice.get("finish_reason")
+        # Never cache or pass on a non-answer or a cut-off answer: it is an error, not a refusal.
+        # (finish_reason may be absent on some providers; "stop" is the only complete ending.)
+        if not content or why not in (None, "stop"):
             hint = " (max_tokens spent on reasoning? raise it or lower reasoning_effort)"
+            kind = "empty" if not content else "truncated"
             raise LLMError(
-                f"empty completion, finish_reason={why}" + (hint if why == "length" else "")
+                f"{kind} completion, finish_reason={why}" + (hint if why == "length" else "")
             )
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"model": served, "messages": messages, "content": content}))

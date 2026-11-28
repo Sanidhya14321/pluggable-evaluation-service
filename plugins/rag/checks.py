@@ -8,7 +8,7 @@ import numpy as np
 
 from evalcore.models import Verdict
 from evalcore.plugin_api import check
-from plugins.rag import corpus, metrics
+from plugins.rag import metrics
 
 
 # ------------------------------------------------------------------ helpers
@@ -26,7 +26,8 @@ def ranked(obs) -> list[str]:
 
 def lookup(obs) -> tuple[dict[str, str], dict[str, str]]:
     """chunk → doc and doc → title for THIS target: retrieved items and the connector's gold
-    annotation (from the target's /corpus) first; the bundled sample corpus.json is the fallback."""
+    annotation. The bundled sample corpus.json is only used when the connector validated against
+    it (target without /corpus) — otherwise a colliding id could borrow a wrong title."""
     doc_of, title = {}, {}
     for h in obs.output.get("retrieved", []):
         doc_of[h["chunk_id"]], title[h["doc_id"]] = h["doc_id"], h["doc_title"]
@@ -36,11 +37,11 @@ def lookup(obs) -> tuple[dict[str, str], dict[str, str]]:
 
 
 def _doc(cid: str, doc_of: dict) -> str:
-    return doc_of.get(cid) or corpus.doc_of(cid)
+    return doc_of.get(cid) or cid.split("#", 1)[0]
 
 
 def _title(doc: str, title: dict) -> str:
-    return title.get(doc) or corpus.title_of(doc)
+    return title.get(doc, doc)
 
 
 def describe(ids: list[str], obs=None) -> str:
@@ -123,10 +124,13 @@ def answer_key_facts(case, obs, ctx) -> Verdict:
     facts = case.expected.get("key_facts") or []
     if not facts:
         return Verdict.na("case declares no key facts", ctx.ref(case))
+    if obs.output["refused"]:
+        return Verdict.na(
+            f"bot refused ({refusal_label(obs)}): judged by refusal checks", ctx.ref(case)
+        )
     found, missing = metrics.key_facts(obs.output["answer"], facts)
     value = len(found) / len(facts)
-    why = f"bot refused ({refusal_label(obs)}); " if obs.output["refused"] else ""
-    reason = f"{why}{len(found)}/{len(facts)} key facts in answer; missing {missing}"
+    reason = f"{len(found)}/{len(facts)} key facts in answer; missing {missing}"
     return ctx.threshold(value, reason, ctx.ref(case))
 
 
@@ -239,9 +243,11 @@ def mrr_mean(cases, observations, ctx) -> Verdict:
 
 @check(name="answer_key_facts_mean", level="run")
 def answer_key_facts_mean(cases, observations, ctx) -> Verdict:
-    def cov(c, o):
+    def cov(c, o):  # NA (None) when there are no facts or the bot refused
         facts = c.expected.get("key_facts") or []
-        return len(metrics.key_facts(o.output["answer"], facts)[0]) / len(facts) if facts else None
+        if not facts or o.output["refused"]:
+            return None
+        return len(metrics.key_facts(o.output["answer"], facts)[0]) / len(facts)
 
     return _mean("key-fact coverage", cov, cases, observations, ctx)
 
@@ -265,16 +271,20 @@ def _rate(cases, observations, ctx, *, want_answerable: bool, label: str) -> Ver
 
 @check(name="incorrect_answer_rate", level="run")
 def incorrect_answer_rate(cases, observations, ctx) -> Verdict:
-    """Share of answerable cases the bot answered WRONGLY (refusals are not counted here; they
-    are gated by over_refusal_rate). For a policy bot a confident wrong answer is worse than a
-    refusal, so averaged quality means alone must not hide a few of them."""
-    pairs = [(c, o) for c, o in zip(cases, observations, strict=True) if answerable(c)]
+    """Share of ANSWERED answerable cases that are wrong. Refusals are NA here (excluded from
+    numerator and denominator) and gated by over_refusal_rate instead. For a policy bot a
+    confident wrong answer is worse than a refusal, so averaged means must not hide a few."""
+    pairs = [
+        (c, o)
+        for c, o in zip(cases, observations, strict=True)
+        if answerable(c) and not o.output["refused"]  # refusals are NA here (over_refusal_rate)
+    ]
     if not pairs:
-        return Verdict.na("no answerable cases", ctx.ref_run())
+        return Verdict.na("no answered answerable cases", ctx.ref_run())
     wrong = np.array([wrong_answer(c, o) is not None for c, o in pairs], dtype=float)
     point, ci = ctx.bootstrap(np.mean, wrong)
     ids = [c.id for (c, o), w in zip(pairs, wrong, strict=True) if w]
-    reason = f"{int(wrong.sum())}/{len(pairs)} answerable cases answered wrongly" + (
+    reason = f"{int(wrong.sum())}/{len(pairs)} answered answerable cases are wrong" + (
         f": {ids}" if ids else ""
     )
     return ctx.threshold(point, reason, ctx.ref_run(), ci=ci, n=len(pairs))

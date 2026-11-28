@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, urlsplit, urlunsplit
 import httpx
 
 from evalcore.models import Case, Observation, TargetConfig
+from plugins.rag import corpus
 
 REQUIRED = ("answer", "refused", "refusal_reason", "citations", "retrieved")
 _CORPUS: dict[str, dict | None] = {}  # base URL → /corpus payload (None: target has no /corpus)
@@ -30,27 +31,59 @@ def split_target(target: TargetConfig) -> tuple[str, dict[str, str]]:
 
 
 def target_corpus(base: str, headers: dict, timeout: float, expected_hash: str | None):
-    """GET {base}/corpus, cached per base URL and refreshed when the corpus hash changes."""
-    cached = _CORPUS.get(base)
-    if base in _CORPUS and (cached is None or cached.get("corpus_hash") == expected_hash):
-        return cached
+    """GET {base}/corpus → payload, or None if the target has no such endpoint (404/405).
+
+    Only successful payloads (and a definite "no endpoint") are cached; a 5xx or network error
+    raises, so one hiccup cannot switch off gold-id validation for the rest of the process."""
+    if base in _CORPUS:
+        cached = _CORPUS[base]
+        if cached is None or cached.get("corpus_hash") == expected_hash:
+            return cached
     r = httpx.get(f"{base}/corpus", headers=headers, timeout=timeout)
-    _CORPUS[base] = r.json() if r.status_code == 200 else None
+    if r.status_code in (404, 405):
+        _CORPUS[base] = None
+    else:
+        r.raise_for_status()
+        _CORPUS[base] = r.json()
     return _CORPUS[base]
 
 
-def annotate(case: Case, corpus: dict | None) -> dict:
+def annotate(case: Case, target: dict | None) -> dict:
+    """Validate the case's gold ids against the target's corpus (or, if the target exposes no
+    /corpus, the bundled sample corpus) — unknown gold ids are an error, never a silent 0."""
     gold = case.expected.get("gold_chunk_ids") or []
-    if corpus is None:
-        return {"corpus": "unavailable", "gold": {}}
-    chunks, docs = corpus["chunks"], corpus["docs"]
+    source = "target" if target is not None else "bundled"
+    known = target if target is not None else corpus.load()
+    chunks, docs = known["chunks"], known["docs"]
     if unknown := [g for g in gold if g not in chunks]:
+        where = (
+            f"the target corpus (corpus_hash {str(known.get('corpus_hash'))[:12]})"
+            if target is not None
+            else "the bundled sample corpus, and the target exposes no GET /corpus to check"
+        )
         raise ValueError(
-            f"gold chunk ids {unknown} do not exist in the target corpus "
-            f"(corpus_hash {str(corpus.get('corpus_hash'))[:12]}); test set and target disagree"
+            f"gold chunk ids {unknown} do not exist in {where}; test set and target disagree"
         )
     info = {g: {"doc_id": chunks[g], "doc_title": docs.get(chunks[g], chunks[g])} for g in gold}
-    return {"corpus": corpus.get("corpus_hash"), "gold": info}
+    return {"corpus": known.get("corpus_hash", "bundled-sample"), "source": source, "gold": info}
+
+
+def check_types(data: dict) -> None:
+    """Malformed responses are errors: a null `refused` must not silently decide a verdict, and
+    duplicate retrieved chunks must not inflate precision."""
+    if not isinstance(data["refused"], bool):
+        raise ValueError(f"'refused' must be a bool, got {data['refused']!r}")
+    for key in ("citations", "retrieved"):
+        if not isinstance(data[key], list):
+            raise ValueError(f"'{key}' must be a list, got {type(data[key]).__name__}")
+    if not isinstance(data["answer"], str):
+        raise ValueError("'answer' must be a string")
+    for hit in data["retrieved"]:
+        if gaps := [k for k in REQUIRED_HIT if k not in hit]:
+            raise ValueError(f"retrieved item missing fields {gaps}")
+    ids = [h["chunk_id"] for h in data["retrieved"]]
+    if dups := sorted({i for i in ids if ids.count(i) > 1}):
+        raise ValueError(f"retrieved list repeats chunk ids {dups}")
 
 
 class RagHttpConnector:
@@ -72,9 +105,7 @@ class RagHttpConnector:
         data = resp.json()
         if missing := [k for k in REQUIRED if k not in data]:
             raise ValueError(f"/ask response missing fields {missing}")
-        for hit in data["retrieved"]:
-            if gaps := [k for k in REQUIRED_HIT if k not in hit]:
-                raise ValueError(f"retrieved item missing fields {gaps}")
+        check_types(data)
         raw = {
             "request": {"url": f"{base}/ask", "params": params, "json": body},
             "status_code": resp.status_code,

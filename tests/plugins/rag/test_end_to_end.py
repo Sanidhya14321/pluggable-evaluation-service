@@ -198,3 +198,76 @@ def test_reasons_use_target_titles_for_unknown_corpora():
     )
     assert "1 chunk from Acme IT Rules (ACME-IT#s1)" in v.reason
     assert "from Acme HR Handbook, which holds the answer" in v.reason
+
+
+# ------------------------------------------------------------------ guardian findings
+def _fake_target(monkeypatch, ask_json, corpus_status=200, corpus_json=None):
+    from plugins.rag import connector as conn
+
+    conn._CORPUS.clear()
+    calls = {"corpus": 0}
+
+    def get(url, **kw):
+        calls["corpus"] += 1
+        return httpx.Response(
+            corpus_status, json=corpus_json or {}, request=httpx.Request("GET", url)
+        )
+
+    monkeypatch.setattr(httpx, "get", get)
+    monkeypatch.setattr(
+        httpx,
+        "post",
+        lambda url, **kw: httpx.Response(200, json=ask_json, request=httpx.Request("POST", url)),
+    )
+    return calls
+
+
+ASK = {
+    "answer": "x [POL-002#s1]",
+    "refused": False,
+    "refusal_reason": None,
+    "citations": [],
+    "corpus_hash": "h",
+    "retrieved": [
+        {
+            "chunk_id": "POL-002#s1",
+            "doc_id": "POL-002",
+            "doc_title": "Expense Reimbursement Policy",
+            "rank": 1,
+        }
+    ],
+}
+
+
+def test_no_corpus_endpoint_falls_back_to_bundled_validation(monkeypatch):
+    _fake_target(monkeypatch, ASK, corpus_status=404)
+    o = RagHttpConnector().invoke(CASES[0], TargetConfig(url="http://other"))
+    assert o.output["_eval"]["source"] == "bundled"
+    stale = CASES[0].model_copy(
+        update={"expected": {**CASES[0].expected, "gold_chunk_ids": ["OTHER-9#s1"]}}
+    )
+    with pytest.raises(ValueError, match="bundled sample corpus.*no GET /corpus"):
+        RagHttpConnector().invoke(stale, TargetConfig(url="http://other"))  # never a silent 0
+
+
+def test_corpus_5xx_raises_and_is_not_cached(monkeypatch):
+    calls = _fake_target(monkeypatch, ASK, corpus_status=503)
+    for _ in range(2):
+        with pytest.raises(httpx.HTTPStatusError):
+            RagHttpConnector().invoke(CASES[0], TargetConfig(url="http://flaky"))
+    assert calls["corpus"] == 2  # retried each time: the failure was not cached as "no corpus"
+
+
+@pytest.mark.parametrize(
+    "patch, msg",
+    [
+        ({"refused": None}, "'refused' must be a bool"),
+        ({"refused": "false"}, "'refused' must be a bool"),
+        ({"citations": "POL-002#s1"}, "'citations' must be a list"),
+        ({"retrieved": [ASK["retrieved"][0]] * 3}, "repeats chunk ids"),
+    ],
+)
+def test_malformed_responses_are_errors(monkeypatch, patch, msg):
+    _fake_target(monkeypatch, {**ASK, **patch}, corpus_status=404)
+    with pytest.raises(ValueError, match=msg):
+        RagHttpConnector().invoke(CASES[0], TargetConfig(url="http://bad"))

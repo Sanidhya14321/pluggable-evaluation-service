@@ -310,3 +310,29 @@ def test_empty_completion_maps_to_502(real_index):
     client = TestClient(create_app(config.load(), index=real_index, llm=Empty()))
     r = client.post("/ask?profile=baseline", json={"question": "expense claim deadline"})
     assert r.status_code == 502  # the evaluator records a connector error, not a refusal
+
+
+def test_truncated_nonempty_completion_is_an_error_and_not_cached(tmp_path):
+    # guardian finding: only EMPTY content raised; a mid-sentence cut-off was cached and served
+    from rag_bot.llm import LLMError
+
+    resp = {
+        "model": "m",
+        "choices": [{"message": {"content": "Per diem is INR"}, "finish_reason": "length"}],
+    }
+    c = LLMClient(
+        "m",
+        "http://llm/v1",
+        cache_dir=tmp_path,
+        transport=httpx.MockTransport(lambda req: httpx.Response(200, json=resp)),
+    )
+    with pytest.raises(LLMError, match="truncated completion, finish_reason=length"):
+        c.complete([{"role": "user", "content": "q"}])
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_cache_key_includes_base_url(tmp_path):
+    msgs = [{"role": "user", "content": "q"}]
+    a = LLMClient("m", "http://provider-a/v1", cache_dir=tmp_path)
+    b = LLMClient("m", "http://provider-b/v1", cache_dir=tmp_path)
+    assert a.cache_key(msgs) != b.cache_key(msgs)
