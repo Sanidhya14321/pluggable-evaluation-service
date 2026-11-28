@@ -2,9 +2,9 @@
 questions, and the false-refusal / false-pass rate at each candidate threshold.
 
 For a new corpus: write a dev file like dev_questions.yaml (questions the corpus does and does
-not answer — NOT the evaluation test set), run, and set profiles.baseline.min_relevance to the
-highest threshold with 0 answerable refused.
-Run: cd apps/rag_bot && python -m tuning.gate [--dev path/to/dev.yaml]"""
+not answer — NOT the evaluation test set), run, and set corpora.<corpus>.min_relevance in
+config.yaml to the highest threshold with 0 answerable refused.
+Run: cd apps/rag_bot && python -m tuning.gate [--corpus real] [--dev path/to/dev.yaml]"""
 
 import argparse
 from pathlib import Path
@@ -17,11 +17,13 @@ from rag_bot.retrieve import search
 
 
 def main() -> None:
-    cfg = config.load()
-    idx = build_or_load(cfg)
     ap = argparse.ArgumentParser()
+    ap.add_argument("--corpus", choices=config.corpora(), default=config.default_corpus())
     ap.add_argument("--dev", type=Path, default=Path(__file__).parent / "dev_questions.yaml")
-    qs = yaml.safe_load(ap.parse_args().dev.read_text())
+    args = ap.parse_args()
+    cfg = config.load(corpus=args.corpus)
+    idx = build_or_load(cfg)
+    qs = yaml.safe_load(args.dev.read_text())
     top = {k: [(search(idx, q, top_k=1)[0].dense_score, q) for q in v] for k, v in qs.items()}
     for k, rows in top.items():
         print(f"\n{k} (n={len(rows)})")

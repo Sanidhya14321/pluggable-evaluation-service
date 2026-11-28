@@ -19,6 +19,7 @@ def _ms(t0: float) -> float:
 def public_config(cfg: dict, prof: config.Profile) -> dict:
     e = cfg["embedding"]
     return {
+        "corpus": cfg.get("corpus"),
         "profile": prof.__dict__,
         "embedding_model": e["model"],
         "embedding_revision": e["revision"],
@@ -32,7 +33,12 @@ def answer(
     t0 = time.perf_counter()
     g = {"input": "ok", "retrieval_gate": "off", "output": "off"}
     timings = {"retrieve": 0.0, "generate": 0.0, "total": 0.0}
-    base = {"config": public_config(cfg, prof), "corpus_hash": idx.corpus_hash, "model": None}
+    base = {
+        "config": public_config(cfg, prof),
+        "corpus": cfg.get("corpus", ""),
+        "corpus_hash": idx.corpus_hash,
+        "model": None,
+    }
 
     def refuse(reason: str, detail: str, retrieved: list[Retrieved]) -> AskResponse:
         timings["total"] = _ms(t0)

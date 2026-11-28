@@ -320,3 +320,32 @@
   *safety* (International SOS). The actual booking rules live inside the 10k-word
   expenses page, which makes it a natural confusable.
 - **Reproducibility:** `--check` rebuilt the corpus twice into temp dirs with identical manifests.
+
+### realdata: step 2, multi-corpus bot + sturdier chunker (apps/rag_bot only)
+- **Prompt:** Part 2b step 2 (CORPUS / ?corpus=, per-corpus chunks, index and hash, heading-path
+  slug ids, -pN splits with overlap, merging tiny chunks, per-corpus min_relevance, corpus report).
+- **Constraint found while designing it:** frozen `plugins/rag` fetches `{base}/corpus` *without*
+  query params. With the brief's `?corpus=real`, gold ids would be validated against the default
+  corpus. That would be a loud failure, not a silent one, but still a broken run. I added a
+  `/c/<corpus>/…` path prefix so that `--target http://host/c/real?profile=…` works with zero plugin
+  changes.
+- **Synthetic stays byte-identical:** fully numbered docs keep `#s<N>` and the v1 text format, and
+  tiny-chunk merging applies only to slug-style docs (many synthetic sections are under 25 tokens).
+  A test asserts the ingest equals the committed chunks.jsonl.
+- **Bug caught by the duplicate-id guard on real data:** GL-035 has intro text (→ `#overview`)
+  *and* a heading literally titled "Overview". Both slugged to `#overview`, so the ingest refused.
+  The preamble now reserves the slug. Regression test added.
+- **My own mistakes caught while writing it up:**
+  1. My synthetic config comment said 0.60 was "the highest threshold that refuses 0/15
+     answerable", which is false (0.61–0.63 also do). I re-read my own table, corrected the comment,
+     and stated the actual rule (lowest answerable − 0.035, rounded down) for both corpora.
+  2. While fixing that, I first wrote "stops 4/10". The table's column is *passed*, so it stops
+     6/10. Fixed in the config and TECHNICAL.md.
+- **Real-corpus findings, deliberately left unfixed until step 4 (no tuning near the test set):**
+  - Gate: unanswerable dev questions score 0.688–0.767 and the lowest answerable 0.718. The
+    margin rule gives 0.68, which stops 0/10, so the gate is effectively off on real data.
+  - RRF weakness: "Airbnb" question → BM25 rank **1**, dense rank **318** → fused #14.
+  - Confusable: "expense deadline" → offboarding FAQ first; the 90-day rule is in
+    spending-company-money.
+- **Corpus report:** real = 60 docs, 1,167 chunks, median ≈139 / p95 ≈360 / max 423 tokens. Two
+  ingests give an identical file.

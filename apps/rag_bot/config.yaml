@@ -1,13 +1,35 @@
-# rag_bot configuration. Paths are relative to this file; RAG_CORPUS_DIR / RAG_CACHE_DIR override.
-corpus_dir: ../../data/policies
-cache_dir: .cache/index
-organization: Northwind Analytics
+# rag_bot configuration. Paths are relative to this file.
+# Corpus: env CORPUS picks the default; requests choose with ?corpus= or the /c/<corpus>/ prefix.
+# RAG_CORPUS_DIR / RAG_CACHE_DIR override the DEFAULT corpus' directories (tests, containers).
+default_corpus: synthetic
+corpora:
+  synthetic:                          # the certification corpus
+    dir: ../../data/policies
+    chunks_file: data/chunks.jsonl    # committed: gold labels in testsets/rag/policies point here
+    cache_dir: .cache/index/synthetic
+    organization: Northwind Analytics # used in the system prompt; "" = generic "company policies"
+    # Rule (both corpora): lowest answerable dev similarity − 0.035 margin, rounded down to 0.01
+    # (n=15 dev questions is small, so no threshold right at the edge).
+    # tuning/dev_questions.yaml: lowest answerable 0.635 → 0.60; stops 6/10 unanswerable before
+    # the LLM. (An earlier comment called 0.60 "the highest value refusing 0/15"; 0.61–0.63 also
+    # refuse 0 — 0.60 is the margin rule, corrected 2026-11-28.)
+    min_relevance: 0.60
+  real:                               # GitLab handbook + GitHub site policy (Part 2b)
+    dir: ../../data/real/policies
+    chunks_file: .cache/real/chunks.jsonl  # NOT committed: contains GitLab handbook text
+    cache_dir: .cache/index/real
+    organization: ""
+    # tuning/dev_real.yaml: lowest answerable 0.718 → 0.68; stops 0/10 unanswerable (they score
+    # 0.688–0.767: 1,167 real chunks cover many adjacent topics). The gate is ~a no-op on real
+    # data; refusing is the model's job. 0.70 would stop 3/10 with only 0.018 headroom.
+    min_relevance: 0.68
+
 llm:                       # env RAG_LLM_MAX_TOKENS / RAG_LLM_REASONING_EFFORT override
   max_tokens: 400          # the brief's value
   # gpt-oss-120b is a reasoning model: at the default effort its hidden reasoning used all 400
   # tokens on a hard multi-doc question and returned an empty answer. "low" keeps the answer in
   # budget. Set to "" for models that do not accept reasoning_effort.
-  reasoning_effort: low   # used in the system prompt; empty = generic "company policies"
+  reasoning_effort: low
 
 embedding:
   model: BAAI/bge-small-en-v1.5
@@ -17,23 +39,19 @@ embedding:
 
 retrieval:
   rrf_k: 60
-  split_tokens: 350          # only sections longer than this are split (#s3a, #s3b)
+  split_tokens: 350          # sections longer than this are split into -p1, -p2 …
+  overlap_tokens: 50         # carried from one split part into the next
+  min_tokens: 25             # slug-style chunks smaller than this merge into the previous one
 
 default_profile: baseline
-profiles:
+profiles:                    # min_relevance comes from the corpus (a profile may override it)
   baseline:                  # should certify
     mode: hybrid
     top_k: 5
     retrieval_gate: true
-    # Tuned on tuning/dev_questions.yaml (disjoint from the test set in questions and topics):
-    # `python -m tuning.gate`. 0.60 is the highest value that refuses 0/15 answerable; it stops
-    # 6/10 unanswerable before the LLM. Near-miss topics (bereavement leave 0.735, sign-on bonus
-    # 0.714) outscore real questions, so the gate cannot separate them: the model must decline.
-    min_relevance: 0.60
     citation_check: true
   naive:                     # should NOT certify: same code path, weaker config
     mode: dense
     top_k: 2
     retrieval_gate: false
-    min_relevance: 0.0
     citation_check: false

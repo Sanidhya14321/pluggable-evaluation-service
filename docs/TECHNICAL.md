@@ -85,9 +85,18 @@
   1/190) outweighed real dense differences.
 - **The retrieval gate is tuned on a dev set, not the test set.** `apps/rag_bot/tuning/` holds 15
   answerable and 10 unanswerable questions, disjoint from the test set in both questions and
-  topics. `min_relevance = 0.60` is the highest value that refuses 0/15 answerable; it stops 6/10
-  unanswerable. bge-small similarities overlap (bereavement leave 0.735 vs some real questions
-  ~0.64), so the model's refusal is the main defence and the gate is a cost and safety filter.
+  topics. **Rule, used for every corpus:** `min_relevance` = the lowest answerable dev similarity
+  minus a 0.035 margin, rounded down to 0.01. The margin exists because 15 dev questions is a
+  small sample.
+  - **Synthetic:** 0.635 → **0.60**. It refuses 0/15 answerable and stops 6/10 unanswerable.
+    (An earlier version of this note called 0.60 "the highest value that refuses 0/15". That was
+    wrong: 0.61–0.63 also refuse 0. 0.60 comes from the margin rule.)
+  - **Real:** 0.718 → **0.68**. It stops **0/10** unanswerable dev questions, which score
+    0.688–0.767 because 1,167 real chunks cover many adjacent topics. On real data the gate is
+    effectively off.
+  bge-small similarities overlap on both corpora (synthetic: bereavement leave 0.735 vs real
+  questions around 0.64), so the model's refusal is the main defence. The gate is a cost and
+  safety filter.
 - **Profiles change config only.** `baseline` is hybrid, top-5, gate on, citation check on. `naive`
   is dense, top-2, no gate, no citation check. Both go through the same `pipeline.answer()`.
 - **Plugin metrics are layered.** Run-level means (with a seeded bootstrap CI), refusal accuracy,
@@ -124,3 +133,31 @@
 - **Test set name `rag/policies` is nested.** It works for review, publish and run. The core's
   `testset list` and API startup mirroring only look one level deep, so it appears there after
   its first run. Left unchanged, because Part 2 must not touch `evalcore/`.
+
+
+### Multi-corpus (Part 2b)
+- **One service, several corpora.** `config.yaml → corpora:` gives each corpus its own source
+  dir, chunks file, index dir, corpus hash, organisation name and `min_relevance`. Profiles are
+  shared, and `min_relevance` comes from the corpus. The corpus is chosen by env `CORPUS`, by
+  `?corpus=`, or by the `/c/<corpus>/…` path prefix.
+- **Why the prefix exists:** `plugins/rag` (frozen in Part 2b) fetches `{base}/corpus` without
+  query parameters. With `?corpus=real`, gold ids would be validated against the *default*
+  corpus and every case would fail loudly with a connector error. With `--target
+  http://host/c/real?profile=…`, `/ask` and `/corpus` both resolve to the real corpus, with zero
+  plugin changes.
+- **Chunker:**
+  - Fully numbered documents (the synthetic corpus) keep `#s<N>` ids and their v1 text format, so
+    the synthetic `chunks.jsonl` is byte-identical and a test enforces it.
+  - Other documents get heading-path slug ids (`GL-001#4-procedures/hotels/…`) and a
+    `Title > Section > Subsection` prefix.
+  - Long sections split as `-pN`, with about 50 tokens of overlap.
+  - Slug-style chunks under 25 tokens merge into the previous chunk of the same top-level section.
+    Merging is not applied to numbered documents, because many synthetic sections are under 25
+    tokens and merging them would change certified ids.
+- **Real corpus report:** 60 docs, 1,167 chunks; length median ≈139, p95 ≈360, max 423 (body ≤
+  350 + 50 overlap, plus the breadcrumb).
+- **Known risk:** slug ids can be long (up to about 170 characters). The model must copy them
+  exactly to cite, and a typo makes the citation ungrounded. Step 4 shows whether that happens.
+- **Why real data isn't the certification set:** it has no clean gold labels at scale. The
+  documents are conditional and overlapping, and GitLab's text can't be redistributed, so its
+  test set is reviewed separately.

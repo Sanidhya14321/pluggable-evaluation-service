@@ -38,6 +38,7 @@ class AskResponse(BaseModel):
     retrieved: list[Retrieved]
     model: str | None  # served model id; None when no LLM call was made
     config: dict
+    corpus: str  # which corpus answered (synthetic | real | …)
     corpus_hash: str
     redactions: int = 0
     timings_ms: dict[str, float]  # retrieve / generate / total

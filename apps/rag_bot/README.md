@@ -34,6 +34,35 @@ Environment: `RAG_LLM_MODEL` (a dated snapshot), `RAG_LLM_BASE_URL` (including `
 `RAG_LLM_API_KEY`, and optionally `RAG_LLM_SEED`. Without an LLM, input-rejected and gated
 questions still answer; anything that reaches generation returns 503.
 
+## Corpora
+One service serves several corpora (`config.yaml` → `corpora:`). Each has its own source dir,
+`chunks.jsonl`, index directory, corpus hash, organisation name and `min_relevance`.
+- `synthetic` is the certification corpus. Its `data/chunks.jsonl` is committed.
+- `real` is the GitLab handbook plus GitHub site-policy (Part 2b). Its chunks contain GitLab text,
+  so they are written to `.cache/real/` and not committed.
+
+Pick the corpus with env `CORPUS` (the default), `?corpus=` on any endpoint, or the path prefix
+`/c/<corpus>/ask`, `/c/<corpus>/corpus`, `/c/<corpus>/config` or `/c/<corpus>/health`.
+**Use the prefix with `plugins/rag`.** Its connector fetches `{base}/corpus` without query
+parameters, so `--target http://host/c/real?profile=baseline` makes both `/ask` and the gold-id
+check hit the real corpus. With `?corpus=real` instead, the gold ids would be checked against the
+default corpus, and every case would fail loudly with a connector error.
+
+```bash
+make fetch-real                      # GitLab pages are reproduced locally, never committed
+make rag-ingest rag-index CORPUS=real
+```
+
+### Chunk ids
+- **Fully numbered documents** (every heading `N. …`; the synthetic corpus) keep `<doc_id>#s<N>`.
+  Their text format (`Title — N. Heading`) is unchanged, so their chunks are byte-identical.
+- **Everything else** gets heading-path slugs: `GL-001#4-procedures/hotels/booking-accommodations-through-airbnb`,
+  with a `Title > Section > Subsection` prefix.
+- **Splitting:** sections over `split_tokens` (350) split on paragraph, then sentence, then word
+  boundaries into `-p1`, `-p2` …, with about 50 tokens of overlap carried into each next part.
+- **Merging:** slug-style chunks under `min_tokens` (25) merge into the previous chunk of the same
+  top-level section.
+
 ## Using your own policies
 The bot is not tied to the sample corpus. Point `RAG_CORPUS_DIR` (or `corpus_dir` in
 `config.yaml`) at any folder of policies and run `make rag-ingest rag-index`.

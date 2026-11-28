@@ -9,7 +9,7 @@ from rag_bot.prompt import REFUSAL
 
 MAX_QUERY_CHARS = 1000
 # Any doc id ("POL-002", "HR-LEAVE", "travel_v3") + "#s" + section ("3", "3a", "2.1b").
-_CHUNK_ID = r"[A-Za-z0-9][A-Za-z0-9_.\-]*#s\d[\d.]*[a-z]*"
+_CHUNK_ID = r"[A-Za-z0-9][A-Za-z0-9_.\-]*#[A-Za-z0-9][A-Za-z0-9_.\-/]*"
 # Models cite as [id], 【id】 (common for OpenAI-family models) or [id1, id2] / [id1; id2].
 _CITE_GROUP = re.compile(r"[\[【]\s*(" + _CHUNK_ID + r"(?:\s*[,;]\s*" + _CHUNK_ID + r")*)\s*[\]】]")
 CITATION = re.compile(_CHUNK_ID)

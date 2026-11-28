@@ -21,7 +21,7 @@ from pathlib import Path
 from rag_bot import config
 
 CHUNKS_PATH = config.APP_DIR / "data" / "chunks.jsonl"  # committed: gold labels point here
-INGEST_VERSION = 2  # bump when chunking logic changes (part of the corpus hash)
+INGEST_VERSION = 3  # bump when chunking logic changes (part of the corpus hash)
 SUPPORTED = (".md", ".markdown", ".txt", ".pdf", ".docx")
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$", re.M)
@@ -30,7 +30,7 @@ _META_BOLD = re.compile(r"^\*\*(.+?):\*\*\s*(.+?)\s*$")
 _META_PLAIN = re.compile(r"^([A-Za-z][A-Za-z /-]{1,30}):\s+(\S.*?)\s*$")
 _TOKEN = re.compile(r"\w+|[^\w\s]")
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
-_ID_KEYS = ("document id", "doc id", "policy id", "policy number", "id")
+_ID_KEYS = ("doc_id", "document id", "doc id", "policy id", "policy number", "id")
 
 
 @dataclass(frozen=True)
@@ -113,28 +113,54 @@ def _split_meta(preamble: str) -> tuple[dict[str, str], str]:
 
 
 # ------------------------------------------------------------------ splitting
-def _split(body: str, limit: int) -> list[str]:
-    """Split over-long text on paragraph, then sentence boundaries into parts <= ~limit."""
-    units = []
+def _units(body: str, limit: int) -> list[str]:
+    """Paragraphs; a paragraph over the limit becomes sentences; a sentence over the limit becomes
+    word windows — so no unit can exceed the limit."""
+    out = []
     for para in [p.strip() for p in re.split(r"\n\s*\n", body) if p.strip()]:
-        units += [para] if count_tokens(para) <= limit else _SENTENCE.split(para)
+        if count_tokens(para) <= limit:
+            out.append(para)
+            continue
+        for sent in _SENTENCE.split(para):
+            if count_tokens(sent) <= limit:
+                out.append(sent)
+                continue
+            words = sent.split()
+            step = max(1, int(limit * 0.7))  # words ≈ 1.0–1.4 tokens each
+            out += [" ".join(words[i : i + step]) for i in range(0, len(words), step)]
+    return out
+
+
+def _tail(text: str, overlap: int) -> str:
+    """The last sentences of `text` totalling <= overlap tokens (the overlap carried forward)."""
+    tail: list[str] = []
+    for sent in reversed(_SENTENCE.split(text.strip())):
+        if count_tokens(" ".join([sent, *tail])) > overlap:
+            break
+        tail.insert(0, sent)
+    return " ".join(tail)
+
+
+def _split(body: str, limit: int, overlap: int = 0) -> list[str]:
+    """Split on paragraph (then sentence, then word) boundaries into parts of <= limit tokens,
+    each later part starting with ~overlap tokens carried over from the previous part."""
     parts, cur = [], []
-    for u in units:
+    for u in _units(body, limit):
         if cur and count_tokens("\n\n".join([*cur, u])) > limit:
             parts.append("\n\n".join(cur))
             cur = []
         cur.append(u)
-    return parts + (["\n\n".join(cur)] if cur else [])
+    parts += ["\n\n".join(cur)] if cur else []
+    if overlap <= 0:
+        return parts
+    return [parts[0]] + [
+        (f"{t}\n\n{part}" if (t := _tail(parts[i - 1], overlap)) else part)
+        for i, part in enumerate(parts[1:], start=1)
+    ]
 
 
-def _suffix(j: int) -> str:
-    """0 → a … 25 → z, 26 → aa …"""
-    s = ""
-    j += 1
-    while j:
-        j, r = divmod(j - 1, 26)
-        s = chr(97 + r) + s
-    return s
+def heading_slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "section"
 
 
 # ------------------------------------------------------------------ parsing
@@ -155,7 +181,43 @@ def _sections(body: str) -> list[tuple[str | None, str, list[str], str]]:
     return out
 
 
-def parse_doc(path: Path, root: Path, split_tokens: int = 350) -> list[Chunk]:
+def _entries_numbered(sections, preamble, split_tokens) -> list[tuple[str, list[str], str]]:
+    """Fully numbered docs (e.g. the synthetic corpus): ids "#s<N>", unchanged from v1."""
+    entries = [("s0", ["Overview"], preamble)] if preamble and sections else []
+    entries += [(f"s{num}", [*parents, heading], text) for num, heading, parents, text in sections]
+    if not sections:  # no headings: paragraph windows
+        body = preamble
+        entries = [
+            (f"s{i}", [f"Part {i}"], part)
+            for i, part in enumerate(_split(body, split_tokens), start=1)
+        ]
+    return entries
+
+
+def _entries_slugged(sections, preamble, min_tokens) -> list[tuple[str, list[str], str]]:
+    """Unevenly structured docs: ids are heading-path slugs ("travel/booking-flights"); a chunk
+    under min_tokens is merged into the previous chunk of the same top-level section."""
+    entries: list[list] = [["overview", ["Overview"], preamble]] if preamble else []
+    seen: dict[str, int] = {"overview": 1} if preamble else {}  # a real "Overview" heading → -2
+    for _num, heading, parents, text in sections:
+        path = [*parents, heading]
+        if (
+            entries
+            and count_tokens(text) < min_tokens
+            and entries[-1][1][0] == path[0]
+            and entries[-1][0] != "overview"
+        ):
+            entries[-1][2] += f"\n\n{heading}\n\n{text}"  # keep the sub-heading as context
+            continue
+        sid = "/".join(heading_slug(h) for h in path)
+        seen[sid] = seen.get(sid, 0) + 1
+        entries.append([sid if seen[sid] == 1 else f"{sid}-{seen[sid]}", path, text])
+    return [tuple(e) for e in entries]
+
+
+def parse_doc(
+    path: Path, root: Path, split_tokens: int = 350, overlap_tokens: int = 50, min_tokens: int = 25
+) -> list[Chunk]:
     meta, raw = _front_matter(load_text(path).replace("\r\n", "\n"))
     heads = list(_HEADING.finditer(raw))
     title = meta.get("title")
@@ -171,34 +233,37 @@ def parse_doc(path: Path, root: Path, split_tokens: int = 350) -> list[Chunk]:
 
     sections = _sections(raw[first:])
     numbers = [n for n, *_ in sections]
-    use_numbers = all(numbers) and len(set(numbers)) == len(numbers)
-    entries = []  # (section_no, heading path, text)
-    if preamble and sections:
-        entries.append(("0", ["Overview"], preamble))
-    for i, (num, heading, parents, text) in enumerate(sections, start=1):
-        entries.append((num if use_numbers else str(i), [*parents, heading], text))
-    if not sections:  # no headings: paragraph windows
-        body = "\n\n".join(p for p in (preamble, raw[first:].strip()) if p)
-        entries = [
-            (str(i), [f"Part {i}"], part)
-            for i, part in enumerate(_split(body, split_tokens), start=1)
-        ]
+    numbered = not sections or (all(numbers) and len(set(numbers)) == len(numbers))
+    if numbered:
+        body_all = "\n\n".join(p for p in (preamble, raw[first:].strip()) if p)
+        entries = _entries_numbered(sections, preamble if sections else body_all, split_tokens)
+    else:
+        entries = _entries_slugged(sections, preamble, min_tokens)
 
     chunks = []
-    for no, path_titles, text in entries:
-        parts = [text] if count_tokens(text) <= split_tokens else _split(text, split_tokens)
-        for j, part in enumerate(parts):
-            sec = no + ("" if len(parts) == 1 else _suffix(j))
+    for sid, path_titles, text in entries:
+        parts = (
+            [text]
+            if count_tokens(text) <= split_tokens
+            else _split(text, split_tokens, overlap_tokens)
+        )
+        for j, part in enumerate(parts, start=1):
+            sec = sid + ("" if len(parts) == 1 else f"-p{j}")
             heading = path_titles[-1]
-            crumb = " › ".join(path_titles)  # heading shown as written, e.g. "1. Scope"
-            body_text = f"{title} — {crumb}\n\n{part}"
+            if numbered:  # v1 format, kept byte-identical for the synthetic corpus
+                body_text = f"{title} — {' › '.join(path_titles)}\n\n{part}"
+                section_title = _NUMBERED.sub(r"\2", heading) if sections else heading
+                section_no = sec.removeprefix("s")
+            else:
+                body_text = f"{title} > {' > '.join(path_titles)}\n\n{part}"
+                section_title, section_no = heading, sec
             chunks.append(
                 Chunk(
-                    chunk_id=f"{doc_id}#s{sec}",
+                    chunk_id=f"{doc_id}#{sec}",
                     doc_id=doc_id,
                     doc_title=title,
-                    section_no=sec,
-                    section_title=_NUMBERED.sub(r"\2", heading) if use_numbers else heading,
+                    section_no=section_no,
+                    section_title=section_title,
                     owner=meta.get("owner", ""),
                     effective_date=meta.get("effective date", meta.get("effective_date", "")),
                     source_path=str(path.relative_to(root.parent)),
@@ -209,7 +274,9 @@ def parse_doc(path: Path, root: Path, split_tokens: int = 350) -> list[Chunk]:
     return chunks
 
 
-def ingest(corpus_dir: Path, split_tokens: int = 350) -> list[Chunk]:
+def ingest(
+    corpus_dir: Path, split_tokens: int = 350, overlap_tokens: int = 50, min_tokens: int = 25
+) -> list[Chunk]:
     files = sorted(
         p
         for p in corpus_dir.rglob("*")
@@ -217,7 +284,9 @@ def ingest(corpus_dir: Path, split_tokens: int = 350) -> list[Chunk]:
     )
     if not files:
         raise FileNotFoundError(f"no policy documents ({', '.join(SUPPORTED)}) in {corpus_dir}")
-    chunks = [c for f in files for c in parse_doc(f, corpus_dir, split_tokens)]
+    chunks = [
+        c for f in files for c in parse_doc(f, corpus_dir, split_tokens, overlap_tokens, min_tokens)
+    ]
     ids = [c.chunk_id for c in chunks]
     if dups := sorted({i for i in ids if ids.count(i) > 1}):
         raise ValueError(f"duplicate chunk ids (two documents share a doc_id?): {dups[:5]}")
@@ -244,15 +313,40 @@ def read_jsonl(path: Path) -> list[Chunk]:
     return [Chunk(**json.loads(line)) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
+def ingest_corpus(cfg: dict) -> list[Chunk]:
+    r = cfg["retrieval"]
+    return ingest(
+        cfg["corpus_dir"], r["split_tokens"], r.get("overlap_tokens", 50), r.get("min_tokens", 25)
+    )
+
+
+def report(chunks: list[Chunk], top: int = 10) -> str:
+    """Corpus report: docs, chunks, median / p95 chunk length and the largest chunks."""
+    import numpy as np
+
+    sizes = np.array([count_tokens(c.text) for c in chunks])
+    lines = [
+        f"docs={len({c.doc_id for c in chunks})} chunks={len(chunks)} "
+        f"corpus_hash={corpus_hash(chunks)[:12]}",
+        f"chunk length (≈tokens): median={np.median(sizes):.0f} p95={np.percentile(sizes, 95):.0f} "
+        f"max={sizes.max()}",
+        f"{top} largest:",
+    ]
+    for c in sorted(chunks, key=lambda c: (-count_tokens(c.text), c.chunk_id))[:top]:
+        lines.append(f"  {count_tokens(c.text):>5}  {c.chunk_id}")
+    return "\n".join(lines)
+
+
 def main() -> None:
-    cfg = config.load()
-    chunks = ingest(cfg["corpus_dir"], cfg["retrieval"]["split_tokens"])
-    write_jsonl(chunks, CHUNKS_PATH)
-    longest = max(chunks, key=lambda c: count_tokens(c.text))
-    docs = len({c.doc_id for c in chunks})
-    print(f"docs={docs} chunks={len(chunks)} corpus_hash={corpus_hash(chunks)[:12]}")
-    print(f"longest chunk: {longest.chunk_id} ≈{count_tokens(longest.text)} tokens")
-    print(f"wrote {CHUNKS_PATH}")
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--corpus", choices=config.corpora(), default=config.default_corpus())
+    cfg = config.load(corpus=ap.parse_args().corpus)
+    chunks = ingest_corpus(cfg)
+    write_jsonl(chunks, cfg["chunks_file"])
+    print(f"[{cfg['corpus']}] {report(chunks)}")
+    print(f"wrote {cfg['chunks_file']}")
 
 
 if __name__ == "__main__":

@@ -169,7 +169,10 @@ def test_injection_rejected_in_pipeline_without_llm_call(tmp_cfg, fake_embedder)
         ("Due in 30 days [POL-002#s1)", []),  # wrong closer
         ("Due in 30 days (POL-002#s1)", []),
         ("Due in 30 days POL-002#s1", []),  # bare id
-        ("Due [POL-002#S1]", []),  # capital S is not the id format
+        # Part 2b: chunk ids are generic (heading-path slugs like GL-001#travel/airfare), so the
+        # parser accepts "#S1"; it is then refused as ungrounded because no retrieved chunk has
+        # that id (see test_uppercase_id_is_parsed_but_ungrounded).
+        ("Due [POL-002#S1]", ["POL-002#S1"]),
         ("Due [POL-002 #s1]", []),  # space inside the id
         ("Due [POL-002#s1, see HR]", []),  # junk in the group drops the whole group
         ("Due [POL-002#s1; ]", []),  # trailing separator
@@ -325,3 +328,8 @@ def test_cache_hit_is_identical_and_skips_network(tmp_path):
     calls.clear()
     third = a.complete([{"role": "user", "content": "q2"}])
     assert not third.cached and len(calls) == 1
+
+
+def test_uppercase_id_is_parsed_but_ungrounded():
+    ok, why = guardrails.check_citations("Due [POL-002#S1]", ["POL-002#s1"])
+    assert not ok and "POL-002#S1" in why

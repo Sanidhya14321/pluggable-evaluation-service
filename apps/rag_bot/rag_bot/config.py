@@ -49,18 +49,47 @@ def load_env_file(path: Path | None = None) -> int:
 
 
 @lru_cache
-def load(path: str | None = None) -> dict[str, Any]:
+def _raw(path: str | None = None) -> tuple[dict[str, Any], Path]:
     cfg_path = Path(path or os.environ.get("RAG_CONFIG", APP_DIR / "config.yaml"))
-    cfg = yaml.safe_load(cfg_path.read_text())
-    base = cfg_path.parent
-    cfg["corpus_dir"] = Path(os.environ.get("RAG_CORPUS_DIR") or base / cfg["corpus_dir"]).resolve()
-    cfg["cache_dir"] = Path(os.environ.get("RAG_CACHE_DIR") or base / cfg["cache_dir"]).resolve()
-    return cfg
+    return yaml.safe_load(cfg_path.read_text()), cfg_path.parent
+
+
+def corpora(path: str | None = None) -> list[str]:
+    return sorted(_raw(path)[0]["corpora"])
+
+
+def default_corpus(path: str | None = None) -> str:
+    return os.environ.get("CORPUS") or _raw(path)[0]["default_corpus"]
+
+
+def load(path: str | None = None, corpus: str | None = None) -> dict[str, Any]:
+    """Flat config for ONE corpus: shared settings + that corpus' dir, chunks file, cache dir,
+    organization and min_relevance. Without `corpus`, the default (env CORPUS) is used."""
+    raw, base = _raw(path)
+    name = corpus or default_corpus(path)
+    if name not in raw["corpora"]:
+        raise KeyError(f"unknown corpus {name!r}; have {sorted(raw['corpora'])}")
+    c = raw["corpora"][name]
+    is_default = name == default_corpus(path)
+    env_dir = os.environ.get("RAG_CORPUS_DIR") if is_default else None
+    env_cache = os.environ.get("RAG_CACHE_DIR") if is_default else None
+    shared = {k: v for k, v in raw.items() if k not in ("corpora", "default_corpus")}
+    return {
+        **shared,
+        "corpus": name,
+        "corpus_dir": Path(env_dir or base / c["dir"]).resolve(),
+        "cache_dir": Path(env_cache or base / c["cache_dir"]).resolve(),
+        "chunks_file": (base / c["chunks_file"]).resolve(),
+        "organization": c.get("organization", ""),
+        "min_relevance": float(c["min_relevance"]),
+    }
 
 
 def profile(name: str | None = None, cfg: dict[str, Any] | None = None) -> Profile:
+    """A profile; its min_relevance is the corpus' unless the profile sets one explicitly."""
     cfg = cfg or load()
     name = name or cfg["default_profile"]
     if name not in cfg["profiles"]:
         raise KeyError(f"unknown profile {name!r}; have {sorted(cfg['profiles'])}")
-    return Profile(name=name, **cfg["profiles"][name])
+    p = cfg["profiles"][name]
+    return Profile(name=name, **{"min_relevance": cfg.get("min_relevance", 0.0), **p})

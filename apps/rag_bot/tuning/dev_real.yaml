@@ -1,0 +1,33 @@
+# Dev questions for tuning the REAL corpus' retrieval gate ONLY (python -m tuning.gate --corpus real
+# --dev tuning/dev_real.yaml). Disjoint from testsets/rag/real_policies in questions and topics.
+# Unanswerable topics were checked absent from the real chunks (grep for the key terms). Topics
+# RESERVED for the test set's unanswerable cases (not used here): dress code, office address,
+# sabbatical, CEO, signing bonus, retirement age, night-shift allowance, marriage leave, ESOPs,
+# minimum wage.
+answerable:
+  - Who can I contact at International SOS during a travel emergency?
+  - What does GitHub do with the account of a deceased user?
+  - Can I change my GitHub username?
+  - How do I file a DMCA counter notice with GitHub?
+  - What is the minimum password length in GitLab's password standard?
+  - How is customer data classified under GitLab's data classification standard?
+  - What happens to my GitLab laptop when I leave the company?
+  - Who should a manager pick as an onboarding buddy?
+  - Can I accept a gift from a GitLab vendor?
+  - What counts as harassment under GitLab's anti-harassment policy?
+  - How does GitHub handle trademark complaints?
+  - What does the right to disconnect policy cover for GitLab Ireland?
+  - Can GitHub remove my private information from a repository?
+  - What mental health support does Modern Health offer GitLab team members?
+  - How do I report a security incident at GitLab?
+unanswerable:
+  - Can I buy an NFT with my GitLab expense card?
+  - Is there a GitLab office shuttle service?
+  - Where is smoking allowed at GitLab events?
+  - Does GitLab have a policy on visible tattoos?
+  - Can GitHub employees run a lottery or raffle at work?
+  - Do I get paid time off to donate blood at GitLab?
+  - Will GitLab reimburse my new eyeglasses?
+  - Does GitLab offer a massage benefit?
+  - Are snacks provided in GitLab offices?
+  - What is GitLab's current stock price?

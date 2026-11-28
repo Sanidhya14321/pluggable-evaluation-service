@@ -59,11 +59,16 @@ stack-down:
 	scripts/stack.sh down
 
 # ---- Option A: rag_bot ----
-rag-ingest:
-	cd apps/rag_bot && ../../$(PY) -m rag_bot.ingest
+CORPUS ?= synthetic
+
+rag-ingest:                       # make rag-ingest CORPUS=real  (prints the corpus report)
+	cd apps/rag_bot && ../../$(PY) -m rag_bot.ingest --corpus $(CORPUS)
 
 rag-index:
-	cd apps/rag_bot && ../../$(PY) -m rag_bot.index
+	cd apps/rag_bot && ../../$(PY) -m rag_bot.index --corpus $(CORPUS)
+
+fetch-real:                       # GitLab + GitHub policy pages at pinned commits (Part 2b)
+	$(PY) scripts/fetch_real_corpus.py
 
 serve-rag:
 	cd apps/rag_bot && ../../$(VENV)/bin/uvicorn rag_bot.app:app --port $(RAG_PORT)

@@ -68,10 +68,14 @@ def by_id(corpus):
 
 def test_markdown_front_matter_nested_unnumbered(corpus):
     c = by_id(corpus)
-    assert c["HR-LEAVE#s1"].text.startswith("Leave Handbook — Annual leave")
-    assert c["HR-LEAVE#s2"].text.startswith("Leave Handbook — Special leave › Bereavement")
-    assert c["HR-LEAVE#s2"].owner == "People Team" and "Five paid days" in c["HR-LEAVE#s2"].text
-    assert "HR-LEAVE#s3" in c  # Jury duty; the empty "Special leave" parent emits no chunk
+    # unnumbered headings → heading-path slug ids, "Title > Section > Subsection" prefix;
+    # tiny sections (< min_tokens) merge into the previous chunk of the same top-level section
+    a = c["HR-LEAVE#annual-leave"]
+    assert a.text.startswith("Leave Handbook > Annual leave") and a.owner == "People Team"
+    b = c["HR-LEAVE#special-leave/bereavement"]
+    assert b.text.startswith("Leave Handbook > Special leave > Bereavement")
+    assert "Five paid days" in b.text and "Jury duty" in b.text  # merged: same section, tiny
+    assert "HR-LEAVE#special-leave/jury-duty" not in c
 
 
 def test_filename_id_section_style_and_preamble(corpus):
@@ -80,23 +84,29 @@ def test_filename_id_section_style_and_preamble(corpus):
     assert c["CODE-OF-ETHICS#s0"].text.endswith("Applies to everyone.")  # preamble → Overview
 
 
-def test_long_section_is_split_with_letter_suffixes(corpus):
-    parts = sorted(k for k in by_id(corpus) if k.startswith("REMOTE#s1"))
-    assert len(parts) >= 3 and parts[:2] == ["REMOTE#s1a", "REMOTE#s1b"]
+def test_long_section_is_split_with_part_suffixes_and_overlap(corpus):
+    c = by_id(corpus)
+    parts = [k for k in c if k.startswith("REMOTE#s1-p")]
+    assert len(parts) >= 3 and parts[:2] == ["REMOTE#s1-p1", "REMOTE#s1-p2"]
+    # ~50-token overlap: part 2 starts with the end of part 1
+    last_unit = c["REMOTE#s1-p1"].text.split("\n\n")[-1]
+    p2_body = c["REMOTE#s1-p2"].text.split("\n\n", 1)[1]
+    assert p2_body.split("\n\n")[0].endswith(last_unit)  # overlap carried at the start of p2
 
 
-def test_mixed_numbering_falls_back_to_sequential(corpus):
-    assert {"IT#s1", "IT#s2"} <= set(by_id(corpus))
+def test_mixed_numbering_uses_heading_slugs(corpus):
+    # "1. Laptops" + "Phones": not fully numbered → slug ids. "Phones" is tiny but a different
+    # top-level section, so it is NOT merged into Laptops (merging stays within a section)
+    c = by_id(corpus)
+    assert {"IT#1-laptops", "IT#phones"} <= set(c) and "Android" not in c["IT#1-laptops"].text
 
 
 def test_txt_pdf_docx(corpus):
     c = by_id(corpus)
     assert "Badges are returned" in c["NOTES#s1"].text
     assert "Fire drills are held every quarter" in c["SAFETY#s1"].text
-    assert (
-        c["TRAVEL#s1"].text.startswith("Travel Rules — Per diem")
-        and "EUR 45" in c["TRAVEL#s1"].text
-    )
+    assert c["TRAVEL#per-diem"].text.startswith("Travel Rules > Per diem")
+    assert "EUR 45" in c["TRAVEL#per-diem"].text
     assert not any(k.startswith("README") for k in c)
 
 
@@ -109,3 +119,15 @@ def test_duplicate_doc_ids_are_refused(corpus):
     (corpus / "leave-copy.md").write_text("---\npolicy id: HR-LEAVE\n---\n## Annual leave\n\nX\n")
     with pytest.raises(ValueError, match="duplicate chunk ids"):
         ingest(corpus)
+
+
+def test_preamble_and_overview_heading_do_not_collide(tmp_path):
+    # seen in the GitLab handbook (GL-035): intro text before the first heading AND a section
+    # actually titled "Overview" both slugged to "#overview"
+    d = tmp_path / "p"
+    d.mkdir()
+    (d / "x.md").write_text(
+        "# X\n\nIntro text here.\n\n## Overview\n\nReal overview.\n\n## Other\n\nMore.\n"
+    )
+    ids = [c.chunk_id for c in ingest(d, split_tokens=120, min_tokens=1)]
+    assert ids == ["X#overview", "X#overview-2", "X#other"]

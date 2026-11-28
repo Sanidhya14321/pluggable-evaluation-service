@@ -14,7 +14,7 @@ import snowballstemmer
 from rank_bm25 import BM25Okapi
 
 from rag_bot import config
-from rag_bot.ingest import Chunk, corpus_hash, ingest
+from rag_bot.ingest import Chunk, corpus_hash, ingest_corpus
 
 _WORD = re.compile(r"[a-z0-9]+")
 _STEM = snowballstemmer.stemmer("english")
@@ -75,7 +75,7 @@ def build_or_load(
     cfg = cfg or config.load()
     e = cfg["embedding"]
     emb = embedder or Embedder(e["model"], e["revision"], e.get("query_instruction", ""))
-    chunks = ingest(cfg["corpus_dir"], cfg["retrieval"]["split_tokens"])
+    chunks = ingest_corpus(cfg)
     digest = corpus_hash(chunks)
     cache: Path = cfg["cache_dir"]
     meta_path, vec_path = cache / "meta.json", cache / "embeddings.npy"
@@ -98,7 +98,11 @@ def build_or_load(
 
 
 def main() -> None:
-    idx = build_or_load()
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--corpus", choices=config.corpora(), default=config.default_corpus())
+    idx = build_or_load(config.load(corpus=ap.parse_args().corpus))
     print(
         f"index ok: {len(idx.chunks)} chunks, dim={idx.embeddings.shape[1]}, "
         f"corpus_hash={idx.corpus_hash[:12]}"

@@ -1,11 +1,19 @@
-"""rag_bot HTTP service: POST /ask?profile=baseline|naive, GET /health, GET /config.
+"""rag_bot HTTP service, serving one or more corpora.
+
+    POST /ask?profile=baseline|naive&corpus=synthetic|real    {question, top_k?}
+    GET  /health   GET /config?profile=&corpus=   GET /corpus?corpus=
+
+The same routes exist under a path prefix, /c/<corpus>/ask, /c/<corpus>/corpus, …. Use the
+prefix with evaluators that call {base}/corpus without query parameters (plugins/rag does):
+with base = http://host/c/real both /ask and /corpus resolve to the real corpus.
+The default corpus is env CORPUS (else config.yaml's default_corpus).
 
 Run: uvicorn rag_bot.app:app (from apps/rag_bot). RAG_INDEX_STRICT=1 refuses to start with an
 index built from a different corpus; RAG_LLM_* configure the pinned model (see llm.py)."""
 
 import os
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import APIRouter, FastAPI, HTTPException, Query
 
 from rag_bot import config
 from rag_bot.index import Index, build_or_load
@@ -15,53 +23,120 @@ from rag_bot.schemas import AskRequest, AskResponse
 
 
 def create_app(cfg: dict | None = None, index: Index | None = None, llm=None) -> FastAPI:
+    """`cfg`/`index` (optional) are for the default corpus; other corpora load on first use."""
     if llm is None:
         config.load_env_file()  # local dev: repo .env; in containers the platform sets env vars
-    cfg = cfg or config.load()
+    default_cfg = cfg or config.load()
+    default = default_cfg.get("corpus") or config.default_corpus()
     strict = os.environ.get("RAG_INDEX_STRICT", "") not in ("", "0", "false")
-    idx = index or build_or_load(cfg, strict=strict)
-    app = FastAPI(title="rag-bot")
+    cfgs: dict[str, dict] = {default: default_cfg}
+    indexes: dict[str, Index] = {default: index or build_or_load(default_cfg, strict=strict)}
     state = {"llm": llm}
+    app = FastAPI(title="rag-bot")
+
+    def corpus_of(name: str | None) -> tuple[dict, Index]:
+        name = name or default
+        if name not in indexes:
+            try:
+                cfgs[name] = config.load(corpus=name)
+            except KeyError as exc:
+                raise HTTPException(400, str(exc)) from exc
+            indexes[name] = build_or_load(cfgs[name], strict=strict)
+        return cfgs[name], indexes[name]
 
     def get_llm():
         if state["llm"] is None:
-            state["llm"] = LLMClient.from_env(cfg.get("llm"))
+            state["llm"] = LLMClient.from_env(default_cfg.get("llm"))
         return state["llm"]
 
-    def get_profile(name: str | None) -> config.Profile:
+    def get_profile(name: str | None, c: dict) -> config.Profile:
         try:
-            return config.profile(name, cfg)
+            return config.profile(name, c)
         except KeyError as exc:
             raise HTTPException(400, str(exc)) from exc
 
-    @app.get("/health")
-    def health() -> dict:
-        return {"ok": True, "chunks": len(idx.chunks), "corpus_hash": idx.corpus_hash}
-
-    @app.get("/corpus")
-    def get_corpus() -> dict:
-        """chunk_id → doc_id and doc_id → title, so evaluators can name documents in reasons
-        and check that a test set's gold ids exist in THIS corpus."""
-        return {
-            "corpus_hash": idx.corpus_hash,
-            "chunks": {c.chunk_id: c.doc_id for c in idx.chunks},
-            "docs": {c.doc_id: c.doc_title for c in idx.chunks},
-        }
-
-    @app.get("/config")
-    def get_config(profile: str | None = None) -> dict:
-        return {**public_config(cfg, get_profile(profile)), "profiles": sorted(cfg["profiles"])}
-
-    @app.post("/ask", response_model=AskResponse)
-    def ask(req: AskRequest, profile: str | None = Query(default=None)) -> AskResponse:
-        prof = get_profile(profile)
+    def ask(req: AskRequest, profile: str | None, corpus: str | None) -> AskResponse:
+        c, idx = corpus_of(corpus)
+        prof = get_profile(profile, c)
         try:
-            return answer(req.question, prof, idx=idx, llm=_Lazy(get_llm), cfg=cfg, top_k=req.top_k)
+            return answer(req.question, prof, idx=idx, llm=_Lazy(get_llm), cfg=c, top_k=req.top_k)
         except LLMNotConfigured as exc:
             raise HTTPException(503, str(exc)) from exc
         except LLMError as exc:
             raise HTTPException(502, str(exc)) from exc
 
+    def corpus_payload(corpus: str | None) -> dict:
+        c, idx = corpus_of(corpus)
+        return {
+            "corpus": c["corpus"],
+            "corpus_hash": idx.corpus_hash,
+            "chunks": {ch.chunk_id: ch.doc_id for ch in idx.chunks},
+            "docs": {ch.doc_id: ch.doc_title for ch in idx.chunks},
+        }
+
+    def config_payload(profile: str | None, corpus: str | None) -> dict:
+        c, _ = corpus_of(corpus)
+        return {
+            **public_config(c, get_profile(profile, c)),
+            "profiles": sorted(c["profiles"]),
+            "corpora": config.corpora(),
+        }
+
+    def health_payload(corpus: str | None = None) -> dict:
+        if corpus:
+            _, idx = corpus_of(corpus)
+            return {
+                "ok": True,
+                "corpus": corpus,
+                "chunks": len(idx.chunks),
+                "corpus_hash": idx.corpus_hash,
+            }
+        idx = indexes[default]
+        return {
+            "ok": True,
+            "default_corpus": default,
+            "chunks": len(idx.chunks),
+            "corpus_hash": idx.corpus_hash,
+            "loaded": sorted(indexes),
+        }
+
+    # ---- query-parameter form
+    @app.post("/ask", response_model=AskResponse)
+    def ask_q(req: AskRequest, profile: str | None = None, corpus: str | None = None):
+        return ask(req, profile, corpus)
+
+    @app.get("/corpus")
+    def corpus_q(corpus: str | None = None) -> dict:
+        return corpus_payload(corpus)
+
+    @app.get("/config")
+    def config_q(profile: str | None = None, corpus: str | None = None) -> dict:
+        return config_payload(profile, corpus)
+
+    @app.get("/health")
+    def health() -> dict:
+        return health_payload()
+
+    # ---- path-prefix form: /c/<corpus>/...
+    router = APIRouter(prefix="/c/{corpus}")
+
+    @router.post("/ask", response_model=AskResponse)
+    def ask_p(corpus: str, req: AskRequest, profile: str | None = Query(default=None)):
+        return ask(req, profile, corpus)
+
+    @router.get("/corpus")
+    def corpus_p(corpus: str) -> dict:
+        return corpus_payload(corpus)
+
+    @router.get("/config")
+    def config_p(corpus: str, profile: str | None = None) -> dict:
+        return config_payload(profile, corpus)
+
+    @router.get("/health")
+    def health_p(corpus: str) -> dict:
+        return health_payload(corpus)
+
+    app.include_router(router)
     return app
 
 
