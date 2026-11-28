@@ -1,0 +1,195 @@
+"""Test set lifecycle: draft → human review → publish (frozen v<N>.json) → fork → v<N+1>.
+
+Layout: <root>/<name>/draft.json and <root>/<name>/v<N>.json (published, read-only).
+The checksum covers what is tested, not who reviewed it (REVIEW_FIELDS are excluded)."""
+
+import hashlib
+import json
+import os
+import re
+import stat
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from evalcore.models import REVIEW_FIELDS, Case, TestSet
+
+_VERSION_RE = re.compile(r"^v(\d+)\.json$")
+
+
+class TestSetError(Exception):
+    __test__ = False
+
+
+class UnreviewedCasesError(TestSetError):
+    pass
+
+
+class TamperedTestSetError(TestSetError):
+    pass
+
+
+def default_root() -> Path:
+    return Path(os.environ.get("EVAL_TESTSETS_DIR", "testsets"))
+
+
+# --------------------------------------------------------------------------- checksum
+def canonical_json(obj: Any) -> str:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def checksum(cases: list[Case]) -> str:
+    """sha256 of canonical JSON of the cases, reviewer metadata excluded. Case order counts."""
+    payload = [c.model_dump(mode="json", exclude=set(REVIEW_FIELDS)) for c in cases]
+    return hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+
+
+def verify(ts: TestSet) -> None:
+    """Raise unless `ts` is published and its cases still hash to the stored checksum."""
+    if ts.status != "published" or not ts.checksum:
+        raise TestSetError(f"test set {ts.name} is not published")
+    actual = checksum(ts.cases)
+    if actual != ts.checksum:
+        raise TamperedTestSetError(
+            f"{ts.name}@v{ts.version}: checksum mismatch (stored {ts.checksum[:12]}…, "
+            f"actual {actual[:12]}…) — published sets are immutable; fork instead"
+        )
+
+
+# --------------------------------------------------------------------------- io
+def _dir(name: str, root: Path | None) -> Path:
+    return (root or default_root()) / name
+
+
+def _write(path: Path, ts: TestSet) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(ts.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n")
+
+
+def names(root: Path | None = None) -> list[str]:
+    r = root or default_root()
+    return sorted(p.name for p in r.iterdir() if p.is_dir()) if r.exists() else []
+
+
+def published_versions(name: str, root: Path | None = None) -> list[int]:
+    d = _dir(name, root)
+    if not d.exists():
+        return []
+    return sorted(int(m.group(1)) for p in d.iterdir() if (m := _VERSION_RE.match(p.name)))
+
+
+def has_draft(name: str, root: Path | None = None) -> bool:
+    return (_dir(name, root) / "draft.json").exists()
+
+
+def load_draft(name: str, root: Path | None = None) -> TestSet:
+    path = _dir(name, root) / "draft.json"
+    if not path.exists():
+        raise TestSetError(f"no draft for {name} at {path}")
+    return TestSet.model_validate_json(path.read_text())
+
+
+def save_draft(ts: TestSet, root: Path | None = None) -> Path:
+    if ts.status != "draft":
+        raise TestSetError("only drafts can be saved; published sets are immutable")
+    path = _dir(ts.name, root) / "draft.json"
+    _write(path, ts)
+    return path
+
+
+def load_published(name: str, version: int | str = "latest", root: Path | None = None) -> TestSet:
+    """Load v<N> (or the latest) and verify its checksum."""
+    versions = published_versions(name, root)
+    if not versions:
+        raise TestSetError(f"{name} has no published versions")
+    if version == "latest":
+        v = versions[-1]
+    else:
+        try:
+            v = int(str(version).lstrip("v"))
+        except ValueError as exc:
+            raise TestSetError(f"bad version {version!r}; use N, vN or latest") from exc
+    path = _dir(name, root) / f"v{v}.json"
+    if not path.exists():
+        raise TestSetError(f"{name}@v{v} does not exist (have {versions})")
+    ts = TestSet.model_validate_json(path.read_text())
+    verify(ts)
+    return ts
+
+
+def parse_ref(ref: str) -> tuple[str, str]:
+    """'name@3' | 'name@v3' | 'name@latest' | 'name' → (name, version)."""
+    name, _, version = ref.partition("@")
+    return name, (version or "latest")
+
+
+# --------------------------------------------------------------------------- lifecycle
+def review(
+    name: str,
+    case_ids: list[str] | None = None,
+    *,
+    all_cases: bool = False,
+    by: str,
+    root: Path | None = None,
+) -> TestSet:
+    """Mark cases reviewed by `by`. Intended to be run by a human only."""
+    if not by:
+        raise TestSetError("a reviewer name is required")
+    ts = load_draft(name, root)
+    known = {c.id for c in ts.cases}
+    wanted = known if all_cases else set(case_ids or [])
+    if unknown := wanted - known:
+        raise TestSetError(f"unknown case ids: {sorted(unknown)}")
+    update = {"reviewed": True, "reviewed_by": by}
+    cases = [c.model_copy(update=update) if c.id in wanted else c for c in ts.cases]
+    ts = ts.model_copy(update={"cases": cases})
+    save_draft(ts, root)
+    return ts
+
+
+def publish(name: str, root: Path | None = None) -> TestSet:
+    """Freeze the draft as v<N+1>. Refuses empty sets, unreviewed cases and no-op versions."""
+    draft = load_draft(name, root)
+    if not draft.cases:
+        raise TestSetError(f"{name}: refusing to publish an empty test set")
+    ids = [c.id for c in draft.cases]
+    if len(ids) != len(set(ids)):
+        raise TestSetError(f"{name}: duplicate case ids")
+    if unreviewed := [c.id for c in draft.cases if not c.reviewed]:
+        raise UnreviewedCasesError(
+            f"{name}: refusing to publish, {len(unreviewed)} unreviewed case(s): {unreviewed}"
+        )
+    digest = checksum(draft.cases)
+    versions = published_versions(name, root)
+    if versions and load_published(name, versions[-1], root).checksum == digest:
+        raise TestSetError(f"{name}: identical to v{versions[-1]}; nothing to publish")
+    version = (versions[-1] if versions else 0) + 1
+    ts = draft.model_copy(
+        update={
+            "status": "published",
+            "version": version,
+            "checksum": digest,
+            "published_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        }
+    )
+    path = _dir(name, root) / f"v{version}.json"
+    _write(path, ts)
+    path.chmod(stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)  # read-only on disk
+    (_dir(name, root) / "draft.json").unlink()
+    return ts
+
+
+def fork(name: str, root: Path | None = None) -> TestSet:
+    """Start a new draft from the latest published version (the only way to 'edit' one)."""
+    if has_draft(name, root):
+        raise TestSetError(f"{name} already has a draft; publish or delete it first")
+    latest = load_published(name, "latest", root)
+    draft = TestSet(
+        name=latest.name,
+        plugin=latest.plugin,
+        description=latest.description,
+        parent_version=latest.version,
+        cases=[c.model_copy() for c in latest.cases],
+    )
+    save_draft(draft, root)
+    return draft

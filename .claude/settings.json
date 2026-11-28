@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(make:*)",
+      "Bash(pytest:*)",
+      "Bash(ruff:*)",
+      "Bash(python:*)",
+      "Bash(uv:*)",
+      "Bash(pip install:*)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(evalcore:*)"
+    ],
+    "deny": [
+      "Edit(testsets/**/v*.json)",
+      "Write(testsets/**/v*.json)",
+      "Read(.env)"
+    ]
+  }
+}

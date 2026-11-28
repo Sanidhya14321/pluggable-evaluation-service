@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evalcore"
+version = "0.1.0"
+description = "Pluggable evaluation service that certifies AI applications."
+requires-python = ">=3.11,<3.12"
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.29",
+  "sqlmodel>=0.0.16",
+  "pydantic>=2",
+  "numpy>=1.26",
+  "pyyaml>=6",
+  "httpx>=0.27",
+  "typer>=0.12",
+  "jinja2>=3.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+evalcore = "evalcore.cli:app"
+
+# Plugins register here. Adding a plugin = one line below, zero edits in evalcore/.
+[project.entry-points."evalcore.plugins"]
+
+[tool.setuptools.packages.find]
+include = ["evalcore*", "plugins*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["*.md", "**/*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

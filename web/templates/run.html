@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}run {{ r.run.id }}{% endblock %}
+{% block body %}
+<h1>Run {{ r.run.id }}
+  <span class="badge {{ 'yes' if r.certified else 'no' }}">{{ 'CERTIFIED' if r.certified else 'NOT CERTIFIED' }}</span>
+</h1>
+<p>{{ r.decision_reason }}</p>
+<p>{{ r.run.plugin }} v{{ r.run.plugin_version }} · {{ r.run.testset_name }}@v{{ r.run.testset_version }}
+  (sha256 {{ r.run.dataset_hash[:12] }}…) · target {{ r.run.target_url }} {{ r.run.target_version or '' }}
+  · seed {{ r.run.seed }} · config {{ r.run.config_hash[:12] }}…</p>
+<table>
+  <tr><th>Check</th><th>Status</th><th>Value</th><th>95% CI</th><th>n</th><th>Reason</th></tr>
+  {% for c in r.checks %}
+  <tr>
+    <td><a href="/runs/{{ r.run.id }}/checks/{{ c.name }}">{{ c.name }}</a>{% if not c.required %} <em>(info)</em>{% endif %}</td>
+    <td class="{{ c.status }}">{{ c.status }}{% if c.low_confidence %} ⚠ low confidence{% endif %}</td>
+    <td>{{ '%.4g'|format(c.value) if c.value is not none else '—' }}</td>
+    <td>{{ '[%.3g, %.3g]'|format(c.ci[0], c.ci[1]) if c.ci else '—' }}</td>
+    <td>{{ c.n }}</td>
+    <td>{{ c.reason }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

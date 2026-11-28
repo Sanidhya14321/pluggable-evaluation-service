@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ c.name }} · run {{ r.run.id }}{% endblock %}
+{% block body %}
+<p><a href="/runs/{{ r.run.id }}">← run {{ r.run.id }}</a></p>
+<h1>{{ c.name }} <span class="{{ c.status }}">{{ c.status }}</span></h1>
+<p>{{ c.reason }}</p>
+<h2>Failing / errored ({{ c.failing|length }})</h2>
+<table>
+  <tr><th>Case</th><th>Status</th><th>Reason</th><th>Evidence</th></tr>
+  {% for f in c.failing %}
+  <tr>
+    <td>{% if f.case_id %}<a href="/runs/{{ r.run.id }}/cases/{{ f.case_id }}">{{ f.case_id }}</a>{% else %}(run){% endif %}</td>
+    <td class="{{ f.status }}">{{ f.status }}</td><td>{{ f.reason }}</td><td><code>{{ f.evidence }}</code></td>
+  </tr>
+  {% endfor %}
+</table>
+<h2>Not applicable ({{ c.na|length }}) — excluded from aggregates</h2>
+<ul>{% for n in c.na %}<li>{{ n.case_id }}: {{ n.reason }}</li>{% endfor %}</ul>
+{% endblock %}
