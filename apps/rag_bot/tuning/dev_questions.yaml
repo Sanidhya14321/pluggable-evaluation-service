@@ -1,5 +1,6 @@
 # Dev questions used ONLY to tune the retrieval gate (min_relevance). Deliberately disjoint from
-# the evaluation test set (testsets/rag/...), so the gate is not tuned on the cases it is scored on.
+# the evaluation test set (testsets/rag/...) in questions AND in the facts/topics they target, so
+# the gate is not tuned on the cases it is scored on.
 answerable:
   - Do I need a director's approval if I book a flight five days before travel?
   - Who approves an expense claim of INR 40,000?
@@ -17,13 +18,16 @@ answerable:
   - What is the notice period when resigning?
   - Who is covered by the group health insurance?
 unanswerable:
-  - Is there a gym membership discount at the Bengaluru office?
-  - What is the company's policy on bringing pets to work?
-  - How many stock options do new joiners get?
-  - Is there a dress code on Fridays?
-  - How much is the gratuity payout after five years?
-  - Do we get meal coupons for the cafeteria?
-  - Can I take a six-month sabbatical?
-  - Does the company lease cars for senior managers?
-  - Who is the CEO of Northwind Analytics?
-  - What was the company's revenue last year?
+  # Absent from the corpus AND not among the README's "deliberately missing" topics, which are
+  # reserved for the test set's unanswerable cases (ESOPs, parking, pets, dress code, gratuity,
+  # meal coupons, sabbaticals, vehicle leases, shift allowance, revenue/CEO).
+  - Is there a creche or childcare facility at the office?
+  - Does the company top up the provident fund beyond the statutory amount?
+  - Is there a cab service for employees leaving late at night?
+  - What discount do employees get on Northwind products?
+  - Can I take my birthday off as an extra paid holiday?
+  - Is smoking allowed on the office balcony?
+  - How many days of bereavement leave are employees given?
+  - Is there a sign-on bonus for new hires?
+  - Does the company reimburse visa fees for client travel?
+  - Who is the head of HR?

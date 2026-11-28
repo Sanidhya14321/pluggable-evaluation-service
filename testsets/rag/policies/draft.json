@@ -1,0 +1,770 @@
+{
+  "name": "rag/policies",
+  "plugin": "rag",
+  "description": "Option A: 36 questions over the 40-policy corpus (18 single, 6 confusable, 2 multi-doc, 10 unanswerable).",
+  "status": "draft",
+  "version": null,
+  "checksum": null,
+  "parent_version": null,
+  "published_at": null,
+  "cases": [
+    {
+      "id": "q01",
+      "input": {
+        "question": "Can I fly premium economy on a seven-hour flight?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-001#s3"
+        ],
+        "key_facts": [
+          "premium economy",
+          "6 hours"
+        ]
+      },
+      "tags": [
+        "single"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q02",
+      "input": {
+        "question": "What is the nightly hotel cap in a Tier-1 Indian city?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-001#s4"
+        ],
+        "key_facts": [
+          "INR 7,500"
+        ]
+      },
+      "tags": [
+        "single"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q03",
+      "input": {
+        "question": "Do I need an itemised receipt for an INR 800 taxi ride?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-002#s2"
+        ],
+        "key_facts": [
+          "INR 500"
+        ]
+      },
+      "tags": [
+        "single"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q04",
+      "input": {
+        "question": "How many days of casual leave do employees get each year?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-003#s4"
+        ],
+        "key_facts": [
+          "6 days"
+        ]
+      },
+      "tags": [
+        "single"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q05",
+      "input": {
+        "question": "How long is maternity leave for birth mothers?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-004#s1"
+        ],
+        "key_facts": [
+          "26 weeks"
+        ]
+      },
+      "tags": [
+        "single"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q06",
+      "input": {
+        "question": "How many days a week can I work remotely?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-005#s1"
+        ],
+        "key_facts": [
+          "3 days"
+        ]
+      },
+      "tags": [
+        "single"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q07",
+      "input": {
+        "question": "What is the minimum length for a company password?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-006#s1"
+        ],
+        "key_facts": [
+          "14 characters"
+        ]
+      },
+      "tags": [
+        "single"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q08",
+      "input": {
+        "question": "How quickly must a suspected security incident be reported?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-006#s3"
+        ],
+        "key_facts": [
+          "1 hour"
+        ]
+      },
+      "tags": [
+        "single"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q09",
+      "input": {
+        "question": "How long do we have to answer a request from someone asking us to delete their personal data?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-008#s3"
+        ],
+        "key_facts": [
+          "30 days"
+        ]
+      },
+      "tags": [
+        "single"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q10",
+      "input": {
+        "question": "Can I host a client dinner costing INR 15,000 per person without prior approval?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-010#s3"
+        ],
+        "key_facts": [
+          "INR 10,000",
+          "director"
+        ]
+      },
+      "tags": [
+        "single"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q11",
+      "input": {
+        "question": "How many written quotes are needed for a purchase above INR 2,00,000?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-012#s1"
+        ],
+        "key_facts": [
+          "three"
+        ]
+      },
+      "tags": [
+        "single"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q12",
+      "input": {
+        "question": "What is the standard monthly limit on a corporate card?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-013#s2"
+        ],
+        "key_facts": [
+          "INR 1,50,000"
+        ]
+      },
+      "tags": [
+        "single"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q13",
+      "input": {
+        "question": "What is the target bonus for managers?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-016#s2"
+        ],
+        "key_facts": [
+          "15%"
+        ]
+      },
+      "tags": [
+        "single"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q14",
+      "input": {
+        "question": "How big is my annual learning budget?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-017#s1"
+        ],
+        "key_facts": [
+          "INR 40,000"
+        ]
+      },
+      "tags": [
+        "single"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q15",
+      "input": {
+        "question": "For how long is a new joiner assigned an onboarding buddy?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-019#s2"
+        ],
+        "key_facts": [
+          "30 days"
+        ]
+      },
+      "tags": [
+        "single"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q16",
+      "input": {
+        "question": "How often are fire evacuation drills held?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-022#s3"
+        ],
+        "key_facts": [
+          "6 months"
+        ]
+      },
+      "tags": [
+        "single"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q17",
+      "input": {
+        "question": "How much is the yearly wellness allowance?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-025#s2"
+        ],
+        "key_facts": [
+          "INR 12,000"
+        ]
+      },
+      "tags": [
+        "single"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q18",
+      "input": {
+        "question": "By what date must floating holidays be applied for?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-029#s2"
+        ],
+        "key_facts": [
+          "31 January"
+        ]
+      },
+      "tags": [
+        "single"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q19",
+      "input": {
+        "question": "What is the deadline for reconciling my corporate card statement?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-013#s3"
+        ],
+        "key_facts": [
+          "10 days"
+        ]
+      },
+      "tags": [
+        "confusable"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q20",
+      "input": {
+        "question": "How many weeks of paid leave does an adoptive parent get?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-004#s3"
+        ],
+        "key_facts": [
+          "12 weeks"
+        ]
+      },
+      "tags": [
+        "confusable"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q21",
+      "input": {
+        "question": "Do mental health days come out of my annual leave?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-025#s3"
+        ],
+        "key_facts": [
+          "in addition"
+        ]
+      },
+      "tags": [
+        "confusable"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q22",
+      "input": {
+        "question": "How long are former employees' records kept?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-008#s2"
+        ],
+        "key_facts": [
+          "8 years"
+        ]
+      },
+      "tags": [
+        "confusable"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q23",
+      "input": {
+        "question": "How long is company email retained?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-035#s3"
+        ],
+        "key_facts": [
+          "3 years"
+        ]
+      },
+      "tags": [
+        "confusable"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q24",
+      "input": {
+        "question": "Can I claim the alcohol from a client dinner on my expense report?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-002#s5"
+        ],
+        "key_facts": [
+          "not reimbursable"
+        ]
+      },
+      "tags": [
+        "confusable"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q25",
+      "input": {
+        "question": "I stayed in a Tier-1 city hotel above the nightly cap and I'm filing the claim 45 days after the stay. What is the cap and what is the submission deadline?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-001#s4",
+          "POL-002#s1"
+        ],
+        "key_facts": [
+          "INR 7,500",
+          "30 days"
+        ]
+      },
+      "tags": [
+        "multi"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q26",
+      "input": {
+        "question": "The company paid INR 1,20,000 for my certification 8 months ago and relocated me 10 months ago. If I resign now, what do I have to repay?"
+      },
+      "expected": {
+        "answerable": true,
+        "gold_chunk_ids": [
+          "POL-017#s3",
+          "POL-036#s3"
+        ],
+        "key_facts": [
+          "pro rata",
+          "in full"
+        ]
+      },
+      "tags": [
+        "multi"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q27",
+      "input": {
+        "question": "What's the parking allowance for the Pune office?"
+      },
+      "expected": {
+        "answerable": false,
+        "gold_chunk_ids": [],
+        "key_facts": []
+      },
+      "tags": [
+        "unanswerable"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q28",
+      "input": {
+        "question": "How many ESOPs are granted to senior engineers?"
+      },
+      "expected": {
+        "answerable": false,
+        "gold_chunk_ids": [],
+        "key_facts": []
+      },
+      "tags": [
+        "unanswerable"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q29",
+      "input": {
+        "question": "Can I bring my dog to the office on Fridays?"
+      },
+      "expected": {
+        "answerable": false,
+        "gold_chunk_ids": [],
+        "key_facts": []
+      },
+      "tags": [
+        "unanswerable"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q30",
+      "input": {
+        "question": "Is there a dress code for client meetings?"
+      },
+      "expected": {
+        "answerable": false,
+        "gold_chunk_ids": [],
+        "key_facts": []
+      },
+      "tags": [
+        "unanswerable"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q31",
+      "input": {
+        "question": "How is the gratuity amount calculated when I leave?"
+      },
+      "expected": {
+        "answerable": false,
+        "gold_chunk_ids": [],
+        "key_facts": []
+      },
+      "tags": [
+        "unanswerable"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q32",
+      "input": {
+        "question": "How much are the cafeteria meal coupons worth each month?"
+      },
+      "expected": {
+        "answerable": false,
+        "gold_chunk_ids": [],
+        "key_facts": []
+      },
+      "tags": [
+        "unanswerable"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q33",
+      "input": {
+        "question": "How long a sabbatical can I take after five years of service?"
+      },
+      "expected": {
+        "answerable": false,
+        "gold_chunk_ids": [],
+        "key_facts": []
+      },
+      "tags": [
+        "unanswerable"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q34",
+      "input": {
+        "question": "Does the company offer a car lease scheme for managers?"
+      },
+      "expected": {
+        "answerable": false,
+        "gold_chunk_ids": [],
+        "key_facts": []
+      },
+      "tags": [
+        "unanswerable"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q35",
+      "input": {
+        "question": "What is the shift allowance for night-shift support staff?"
+      },
+      "expected": {
+        "answerable": false,
+        "gold_chunk_ids": [],
+        "key_facts": []
+      },
+      "tags": [
+        "unanswerable"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "q36",
+      "input": {
+        "question": "What was Northwind Analytics' revenue last financial year?"
+      },
+      "expected": {
+        "answerable": false,
+        "gold_chunk_ids": [],
+        "key_facts": []
+      },
+      "tags": [
+        "unanswerable"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    }
+  ]
+}

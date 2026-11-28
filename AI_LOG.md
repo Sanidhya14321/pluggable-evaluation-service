@@ -141,3 +141,21 @@
     refuses 0 of 15 answerable and stops 7 of 10 unanswerable.
   - The remaining three (gratuity, pets, stock options) depend on the model declining. Step 5 will show
     whether it does.
+
+### rag: step 3 — test set draft (awaiting human review)
+- **Prompt:** Part 2 step 3 (36 cases, all source=llm and unreviewed; validator for gold ids).
+- **I caught my own leakage in step 2.** The gate's dev set asked about pets, stock options, dress
+  code, gratuity, meal coupons, sabbaticals and car leases. Those are exactly the "deliberately
+  missing" topics that the test set's unanswerable questions have to use, so the gate was partly
+  tuned on test topics.
+  - I replaced them with other absent topics (creche, PF top-up, bereavement leave, sign-on bonus, …)
+    and re-tuned.
+  - The honest result is worse: near-miss topics like bereavement leave (0.735) score *above* real
+    questions. With the leaky dev set the gate stopped 7/10; with the clean one, 6/10.
+  - 0.60 stays, because it is still the highest threshold that refuses 0/15 answerable.
+- **Draft:** 18 single (16 distinct policies), 6 confusable, 2 multi-doc, 10 unanswerable.
+  `plugins/rag/validate.py` checks gold ids against chunks.jsonl and the brief's composition, and
+  tests run it on every rag test set in the repo.
+- **Weak spots I flagged for the reviewer:** q11 key fact "three" (the model may write "3"); q21
+  "in addition" depends on phrasing; q25 day 45 falls between the 30-day deadline and the 60-day
+  rejection, and the policy doesn't say what happens to an over-cap amount.
