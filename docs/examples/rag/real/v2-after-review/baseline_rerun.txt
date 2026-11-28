@@ -1,0 +1,21 @@
+$ run --plugin rag --set rag/real_policies@2 --target http://127.0.0.1:52639/c/real?profile=baseline --target-version baseline+gemini-3.5-flash-lite --out docs/examples/rag/real/v2-after-review/baseline_rerun.json
+run 6b2d8ef24a50  plugin=rag@0.1.1  set=rag/real_policies@v2 (f1c1033fee7b)  target=http://127.0.0.1:52639/c/real?profile=baseline  seed=42
+  STATUS  CHECK                          VALUE   95% CI            N   REASON
+  FAIL    context_precision_at_k (info)  0.8182  [0.6364, 0.9545]  22  pass rate 81.8% < required 100%; 18 pass, 4 fail, 8 NA excluded (low confidence)
+  FAIL    mrr (info)                     0.8182  [0.6364, 0.9545]  22  pass rate 81.8% < required 100%; 18 pass, 4 fail, 8 NA excluded (low confidence)
+  PASS    answer_correct (info)          1       [1, 1]            22  pass rate 100.0% >= required 100%; 22 pass, 0 fail, 8 NA excluded (low confidence)
+  PASS    answer_key_facts (info)        1       [1, 1]            22  pass rate 100.0% >= required 100%; 22 pass, 0 fail, 8 NA excluded (low confidence)
+  PASS    answer_key_facts_mean          1       [1, 1]            1   mean key-fact coverage over 22 answerable cases [1 meets >= 0.8] (low confidence)
+  PASS    citation_grounded              1       [1, 1]            22  pass rate 100.0% >= required 90%; 22 pass, 0 fail, 8 NA excluded (low confidence)
+  PASS    context_precision_mean         0.8742  [0.7621, 0.9697]  1   mean rank-aware precision over 22 answerable cases; lowest: r13 0.20, r18 0.33, r21 0.37 [0.8742 meets >= 0.6] (low confidence)
+  PASS    context_recall (info)          1       [1, 1]            22  pass rate 100.0% >= required 100%; 22 pass, 0 fail, 8 NA excluded (low confidence)
+  PASS    context_recall_mean            1       [1, 1]            1   mean context recall over 22 answerable cases [1 meets >= 0.8] (low confidence)
+  PASS    incorrect_answer_rate          0       [0, 0]            1   0/22 answered answerable cases are wrong [0 meets <= 0.05] (low confidence)
+  PASS    latency_p95_ms                 14.77   [13.47, 30.7]     1   latency p50=12.9ms p95=14.8ms over n=30 [14.77 meets <= 6000]
+  PASS    mrr_mean                       0.8803  [0.7651, 0.9773]  1   mean reciprocal rank over 22 answerable cases; lowest: r13 0.20, r18 0.33, r21 0.33 [0.8803 meets >= 0.7] (low confidence)
+  PASS    over_refusal_rate              0       [0, 0]            1   answerable cases refused: 0/22 refused [0 meets <= 0.1] (low confidence)
+  PASS    refusal_accuracy               1       [1, 1]            1   unanswerable cases refused: 8/8 refused [1 meets >= 0.9] (low confidence)
+  PASS    refusal_correct (info)         1       [1, 1]            30  pass rate 100.0% >= required 100%; 30 pass, 0 fail, 0 NA excluded
+  latency_ms: p50=12.9 p95=14.8 (n=30)
+CERTIFIED: all 9 applicable required checks pass
+exit code: 0

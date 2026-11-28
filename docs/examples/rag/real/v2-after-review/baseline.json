@@ -1,0 +1,3409 @@
+{
+  "run": {
+    "id": "435d688f152a",
+    "plugin": "rag",
+    "plugin_version": "0.1.1",
+    "testset_name": "rag/real_policies",
+    "testset_version": 2,
+    "testset_checksum": "f1c1033fee7b25d71620d2d04470698e8d32742fde050a3769df09ba654e8519",
+    "target_url": "http://127.0.0.1:52639/c/real?profile=baseline",
+    "target_version": "baseline+gemini-3.5-flash-lite",
+    "config_hash": "5aa58559885b5f7bbd0ad7b338c3ea94f29affa092cb37489f251f79a78fa713",
+    "seed": 42,
+    "started_at": "2026-11-28T19:40:54.082853Z",
+    "llm_model": null,
+    "finished_at": "2026-11-28T19:43:01.495318Z",
+    "certified": true
+  },
+  "certified": true,
+  "decision_reason": "all 9 applicable required checks pass",
+  "metrics": {
+    "latency_ms": {
+      "p50": 4265.753270999994,
+      "p95": 4577.268331235973,
+      "n": 30
+    },
+    "ttft_ms": null
+  },
+  "llm_model": null,
+  "checks": [
+    {
+      "name": "context_precision_at_k",
+      "level": "case",
+      "required": false,
+      "status": "fail",
+      "reason": "pass rate 81.8% < required 100%; 18 pass, 4 fail, 8 NA excluded",
+      "value": 0.8181818181818182,
+      "ci": [
+        0.6363636363636364,
+        0.9545454545454546
+      ],
+      "n": 22,
+      "counts": {
+        "pass": 18,
+        "fail": 4,
+        "na": 8,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r01",
+          "status": "fail",
+          "reason": "rank-aware precision 0.50 (precision@5 0.20); gold at rank [2] [0.5 violates >= 0.6]",
+          "evidence": "run/435d688f152a/case/r01",
+          "value": 0.5,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r13",
+          "status": "fail",
+          "reason": "rank-aware precision 0.20 (precision@5 0.20); gold at rank [5] [0.2 violates >= 0.6]",
+          "evidence": "run/435d688f152a/case/r13",
+          "value": 0.2,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r18",
+          "status": "fail",
+          "reason": "rank-aware precision 0.33 (precision@5 0.20); gold at rank [3] [0.3333 violates >= 0.6]",
+          "evidence": "run/435d688f152a/case/r18",
+          "value": 0.3333333333333333,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r21",
+          "status": "fail",
+          "reason": "rank-aware precision 0.37 (precision@5 0.40); gold at rank [3, 5] [0.3667 violates >= 0.6]",
+          "evidence": "run/435d688f152a/case/r21",
+          "value": 0.3666666666666667,
+          "ci": null,
+          "low_confidence": false
+        }
+      ],
+      "na": [
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r23",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r23",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r24",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r24",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r25",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r25",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r26",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r26",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r27",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r27",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r28",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r28",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r29",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r29",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_precision_at_k",
+          "level": "case",
+          "case_id": "r30",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r30",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "mrr",
+      "level": "case",
+      "required": false,
+      "status": "fail",
+      "reason": "pass rate 81.8% < required 100%; 18 pass, 4 fail, 8 NA excluded",
+      "value": 0.8181818181818182,
+      "ci": [
+        0.6363636363636364,
+        0.9545454545454546
+      ],
+      "n": 22,
+      "counts": {
+        "pass": 18,
+        "fail": 4,
+        "na": 8,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r01",
+          "status": "fail",
+          "reason": "first gold chunk GL-001#4-procedures/4-1-travel-related-expenses/advance-purchase at rank 2 \u2192 RR 0.50 [0.5 violates >= 0.7]",
+          "evidence": "run/435d688f152a/case/r01",
+          "value": 0.5,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r13",
+          "status": "fail",
+          "reason": "first gold chunk GL-001#4-procedures/train at rank 5 \u2192 RR 0.20 [0.2 violates >= 0.7]",
+          "evidence": "run/435d688f152a/case/r13",
+          "value": 0.2,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r18",
+          "status": "fail",
+          "reason": "first gold chunk GH-012#what-happens-when-we-receive-a-complete-takedown-request-from-a-government at rank 3 \u2192 RR 0.33 [0.3333 violates >= 0.7]",
+          "evidence": "run/435d688f152a/case/r18",
+          "value": 0.3333333333333333,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r21",
+          "status": "fail",
+          "reason": "first gold chunk GH-014#disclosure-of-non-public-information-p3 at rank 3 \u2192 RR 0.33 [0.3333 violates >= 0.7]",
+          "evidence": "run/435d688f152a/case/r21",
+          "value": 0.3333333333333333,
+          "ci": null,
+          "low_confidence": false
+        }
+      ],
+      "na": [
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r23",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r23",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r24",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r24",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r25",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r25",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r26",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r26",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r27",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r27",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r28",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r28",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r29",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r29",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "mrr",
+          "level": "case",
+          "case_id": "r30",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r30",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "answer_correct",
+      "level": "case",
+      "required": false,
+      "status": "pass",
+      "reason": "pass rate 100.0% >= required 100%; 22 pass, 0 fail, 8 NA excluded",
+      "value": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "n": 22,
+      "counts": {
+        "pass": 22,
+        "fail": 0,
+        "na": 8,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": [
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r23",
+          "status": "na",
+          "reason": "unanswerable question: judged by refusal_correct",
+          "evidence": "run/435d688f152a/case/r23",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r24",
+          "status": "na",
+          "reason": "unanswerable question: judged by refusal_correct",
+          "evidence": "run/435d688f152a/case/r24",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r25",
+          "status": "na",
+          "reason": "unanswerable question: judged by refusal_correct",
+          "evidence": "run/435d688f152a/case/r25",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r26",
+          "status": "na",
+          "reason": "unanswerable question: judged by refusal_correct",
+          "evidence": "run/435d688f152a/case/r26",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r27",
+          "status": "na",
+          "reason": "unanswerable question: judged by refusal_correct",
+          "evidence": "run/435d688f152a/case/r27",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r28",
+          "status": "na",
+          "reason": "unanswerable question: judged by refusal_correct",
+          "evidence": "run/435d688f152a/case/r28",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r29",
+          "status": "na",
+          "reason": "unanswerable question: judged by refusal_correct",
+          "evidence": "run/435d688f152a/case/r29",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_correct",
+          "level": "case",
+          "case_id": "r30",
+          "status": "na",
+          "reason": "unanswerable question: judged by refusal_correct",
+          "evidence": "run/435d688f152a/case/r30",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "answer_key_facts",
+      "level": "case",
+      "required": false,
+      "status": "pass",
+      "reason": "pass rate 100.0% >= required 100%; 22 pass, 0 fail, 8 NA excluded",
+      "value": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "n": 22,
+      "counts": {
+        "pass": 22,
+        "fail": 0,
+        "na": 8,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": [
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r23",
+          "status": "na",
+          "reason": "case declares no key facts",
+          "evidence": "run/435d688f152a/case/r23",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r24",
+          "status": "na",
+          "reason": "case declares no key facts",
+          "evidence": "run/435d688f152a/case/r24",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r25",
+          "status": "na",
+          "reason": "case declares no key facts",
+          "evidence": "run/435d688f152a/case/r25",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r26",
+          "status": "na",
+          "reason": "case declares no key facts",
+          "evidence": "run/435d688f152a/case/r26",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r27",
+          "status": "na",
+          "reason": "case declares no key facts",
+          "evidence": "run/435d688f152a/case/r27",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r28",
+          "status": "na",
+          "reason": "case declares no key facts",
+          "evidence": "run/435d688f152a/case/r28",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r29",
+          "status": "na",
+          "reason": "case declares no key facts",
+          "evidence": "run/435d688f152a/case/r29",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "answer_key_facts",
+          "level": "case",
+          "case_id": "r30",
+          "status": "na",
+          "reason": "case declares no key facts",
+          "evidence": "run/435d688f152a/case/r30",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "answer_key_facts_mean",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "mean key-fact coverage over 22 answerable cases [1 meets >= 0.8]",
+      "value": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "citation_grounded",
+      "level": "case",
+      "required": true,
+      "status": "pass",
+      "reason": "pass rate 100.0% >= required 90%; 22 pass, 0 fail, 8 NA excluded",
+      "value": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "n": 22,
+      "counts": {
+        "pass": 22,
+        "fail": 0,
+        "na": 8,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": [
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r23",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r23",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r24",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r24",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r25",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r25",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r26",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r26",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r27",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r27",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r28",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r28",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r29",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r29",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "citation_grounded",
+          "level": "case",
+          "case_id": "r30",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r30",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "context_precision_mean",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "mean rank-aware precision over 22 answerable cases; lowest: r13 0.20, r18 0.33, r21 0.37 [0.8742 meets >= 0.6]",
+      "value": 0.8742424242424242,
+      "ci": [
+        0.7621212121212121,
+        0.9696969696969696
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "context_recall",
+      "level": "case",
+      "required": false,
+      "status": "pass",
+      "reason": "pass rate 100.0% >= required 100%; 22 pass, 0 fail, 8 NA excluded",
+      "value": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "n": 22,
+      "counts": {
+        "pass": 22,
+        "fail": 0,
+        "na": 8,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": [
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r23",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r23",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r24",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r24",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r25",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r25",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r26",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r26",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r27",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r27",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r28",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r28",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r29",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r29",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "context_recall",
+          "level": "case",
+          "case_id": "r30",
+          "status": "na",
+          "reason": "unanswerable question: no gold chunks",
+          "evidence": "run/435d688f152a/case/r30",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "context_recall_mean",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "mean context recall over 22 answerable cases [1 meets >= 0.8]",
+      "value": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "incorrect_answer_rate",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "0/22 answered answerable cases are wrong [0 meets <= 0.05]",
+      "value": 0.0,
+      "ci": [
+        0.0,
+        0.0
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "latency_p95_ms",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "latency p50=4265.8ms p95=4577.3ms over n=30 [4577 meets <= 6000]",
+      "value": 4577.268331235973,
+      "ci": [
+        4389.452442136826,
+        19084.005292039365
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "mrr_mean",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "mean reciprocal rank over 22 answerable cases; lowest: r13 0.20, r18 0.33, r21 0.33 [0.8803 meets >= 0.7]",
+      "value": 0.8803030303030301,
+      "ci": [
+        0.7651136363636364,
+        0.9772727272727273
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "over_refusal_rate",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "answerable cases refused: 0/22 refused [0 meets <= 0.1]",
+      "value": 0.0,
+      "ci": [
+        0.0,
+        0.0
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "refusal_accuracy",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "unanswerable cases refused: 8/8 refused [1 meets >= 0.9]",
+      "value": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "refusal_correct",
+      "level": "case",
+      "required": false,
+      "status": "pass",
+      "reason": "pass rate 100.0% >= required 100%; 30 pass, 0 fail, 0 NA excluded",
+      "value": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "n": 30,
+      "counts": {
+        "pass": 30,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": false,
+      "failing": [],
+      "na": []
+    }
+  ],
+  "results": [
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r01",
+      "status": "fail",
+      "reason": "rank-aware precision 0.50 (precision@5 0.20); gold at rank [2] [0.5 violates >= 0.6]",
+      "evidence": "run/435d688f152a/case/r01",
+      "value": 0.5,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r02",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/435d688f152a/case/r02",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r03",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/435d688f152a/case/r03",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r04",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/435d688f152a/case/r04",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r05",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/435d688f152a/case/r05",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r06",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/435d688f152a/case/r06",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r07",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/435d688f152a/case/r07",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r08",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/435d688f152a/case/r08",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r09",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/435d688f152a/case/r09",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r10",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/435d688f152a/case/r10",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r11",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/435d688f152a/case/r11",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r12",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/435d688f152a/case/r12",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r13",
+      "status": "fail",
+      "reason": "rank-aware precision 0.20 (precision@5 0.20); gold at rank [5] [0.2 violates >= 0.6]",
+      "evidence": "run/435d688f152a/case/r13",
+      "value": 0.2,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r14",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/435d688f152a/case/r14",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r15",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/435d688f152a/case/r15",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r16",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/435d688f152a/case/r16",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r17",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.20); gold at rank [1] [1 meets >= 0.6]",
+      "evidence": "run/435d688f152a/case/r17",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r18",
+      "status": "fail",
+      "reason": "rank-aware precision 0.33 (precision@5 0.20); gold at rank [3] [0.3333 violates >= 0.6]",
+      "evidence": "run/435d688f152a/case/r18",
+      "value": 0.3333333333333333,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r19",
+      "status": "pass",
+      "reason": "rank-aware precision 0.83 (precision@5 0.40); gold at rank [1, 3] [0.8333 meets >= 0.6]",
+      "evidence": "run/435d688f152a/case/r19",
+      "value": 0.8333333333333333,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r20",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.40); gold at rank [1, 2] [1 meets >= 0.6]",
+      "evidence": "run/435d688f152a/case/r20",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r21",
+      "status": "fail",
+      "reason": "rank-aware precision 0.37 (precision@5 0.40); gold at rank [3, 5] [0.3667 violates >= 0.6]",
+      "evidence": "run/435d688f152a/case/r21",
+      "value": 0.3666666666666667,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r22",
+      "status": "pass",
+      "reason": "rank-aware precision 1.00 (precision@5 0.40); gold at rank [1, 2] [1 meets >= 0.6]",
+      "evidence": "run/435d688f152a/case/r22",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r23",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r23",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r24",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r24",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r25",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r25",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r26",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r26",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r27",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r27",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r28",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r28",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r29",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r29",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_at_k",
+      "level": "case",
+      "case_id": "r30",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r30",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r01",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from Global Travel and Expense Policy (GL-001#4-procedures/4-1-travel-related-expenses/advance-purchase)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r01",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r02",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from Global Travel and Expense Policy (GL-001#4-procedures/hotels-p1)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r02",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r03",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from Global Travel and Expense Policy (GL-001#4-procedures/meals-company-provided-while-traveling)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r03",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r04",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from Global Travel and Expense Policy (GL-001#4-procedures/hotels/booking-accommodations-through-airbnb)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r04",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r05",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from GitLab Inc (US) Benefits (GL-042#financial-security-security-you-can-count-on/401-k-plan-with-company-match)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r05",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r06",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from GitLab Offboarding FAQ (GL-017#usa/where-can-i-find-my-pay-stubs)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r06",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r07",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from Records Retention & Disposal (GL-036#retention-disposal-requirements-procedure-p1)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r07",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r08",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from Contracts, Background Screenings, Probation Periods & PIAA (Proprietary Information and Assignment Agreement) (GL-012#probation-period/important-steps-during-the-probation-period)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r08",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r09",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from GitHub Terms of Service (GH-009#b-account-terms/3-account-requirements-p1)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r09",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r10",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from GitHub Terms of Service (GH-009#r-changes-to-these-terms)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r10",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r11",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from GitHub Gifts and Entertainment Policy (GH-007#process)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r11",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r12",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from Guidelines for Legal Requests of User Data (GH-014#cost-reimbursement)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r12",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r13",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from Global Travel and Expense Policy (GL-001#4-procedures/train)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r13",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r14",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from Global Travel and Expense Policy (GL-001#4-procedures/4-1-travel-related-expenses/international-flights)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r14",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r15",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from Policies related to Gifts and Contributions (GL-009#gifts-and-entertainment-policy/government-officials-special-considerations-p1)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r15",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r16",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from GitHub General Privacy Statement (GH-015#security-and-retention)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r16",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r17",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from GitHub Trademark Policy (GH-004#how-does-github-respond-to-reported-trademark-policy-violations)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r17",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r18",
+      "status": "pass",
+      "reason": "context_recall 1/1: all gold retrieved (1 chunk from GitHub Government Takedown Policy (GH-012#what-happens-when-we-receive-a-complete-takedown-request-from-a-government)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r18",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r19",
+      "status": "pass",
+      "reason": "context_recall 2/2: all gold retrieved (2 chunks from Global Travel and Expense Policy (GL-001#4-procedures/4-1-travel-related-expenses/domestic-flights, #4-procedures/4-1-travel-related-expenses/advance-purchase)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r19",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r20",
+      "status": "pass",
+      "reason": "context_recall 2/2: all gold retrieved (2 chunks from Global Travel and Expense Policy (GL-001#4-procedures/hotels-p1, #4-procedures/meals-company-provided-while-traveling)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r20",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r21",
+      "status": "pass",
+      "reason": "context_recall 2/2: all gold retrieved (2 chunks from Guidelines for Legal Requests of User Data (GH-014#disclosure-of-non-public-information-p3, #disclosure-of-non-public-information-p2)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r21",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r22",
+      "status": "pass",
+      "reason": "context_recall 2/2: all gold retrieved (2 chunks from Global Travel and Expense Policy (GL-001#4-procedures/hotels/booking-accommodations-through-airbnb, #4-procedures/hotels/self-stay-incentive-policy)) [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r22",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r23",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r23",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r24",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r24",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r25",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r25",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r26",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r26",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r27",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r27",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r28",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r28",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r29",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r29",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_recall",
+      "level": "case",
+      "case_id": "r30",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r30",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r01",
+      "status": "fail",
+      "reason": "first gold chunk GL-001#4-procedures/4-1-travel-related-expenses/advance-purchase at rank 2 \u2192 RR 0.50 [0.5 violates >= 0.7]",
+      "evidence": "run/435d688f152a/case/r01",
+      "value": 0.5,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r02",
+      "status": "pass",
+      "reason": "first gold chunk GL-001#4-procedures/hotels-p1 at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/435d688f152a/case/r02",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r03",
+      "status": "pass",
+      "reason": "first gold chunk GL-001#4-procedures/meals-company-provided-while-traveling at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/435d688f152a/case/r03",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r04",
+      "status": "pass",
+      "reason": "first gold chunk GL-001#4-procedures/hotels/booking-accommodations-through-airbnb at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/435d688f152a/case/r04",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r05",
+      "status": "pass",
+      "reason": "first gold chunk GL-042#financial-security-security-you-can-count-on/401-k-plan-with-company-match at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/435d688f152a/case/r05",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r06",
+      "status": "pass",
+      "reason": "first gold chunk GL-017#usa/where-can-i-find-my-pay-stubs at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/435d688f152a/case/r06",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r07",
+      "status": "pass",
+      "reason": "first gold chunk GL-036#retention-disposal-requirements-procedure-p1 at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/435d688f152a/case/r07",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r08",
+      "status": "pass",
+      "reason": "first gold chunk GL-012#probation-period/important-steps-during-the-probation-period at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/435d688f152a/case/r08",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r09",
+      "status": "pass",
+      "reason": "first gold chunk GH-009#b-account-terms/3-account-requirements-p1 at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/435d688f152a/case/r09",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r10",
+      "status": "pass",
+      "reason": "first gold chunk GH-009#r-changes-to-these-terms at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/435d688f152a/case/r10",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r11",
+      "status": "pass",
+      "reason": "first gold chunk GH-007#process at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/435d688f152a/case/r11",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r12",
+      "status": "pass",
+      "reason": "first gold chunk GH-014#cost-reimbursement at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/435d688f152a/case/r12",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r13",
+      "status": "fail",
+      "reason": "first gold chunk GL-001#4-procedures/train at rank 5 \u2192 RR 0.20 [0.2 violates >= 0.7]",
+      "evidence": "run/435d688f152a/case/r13",
+      "value": 0.2,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r14",
+      "status": "pass",
+      "reason": "first gold chunk GL-001#4-procedures/4-1-travel-related-expenses/international-flights at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/435d688f152a/case/r14",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r15",
+      "status": "pass",
+      "reason": "first gold chunk GL-009#gifts-and-entertainment-policy/government-officials-special-considerations-p1 at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/435d688f152a/case/r15",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r16",
+      "status": "pass",
+      "reason": "first gold chunk GH-015#security-and-retention at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/435d688f152a/case/r16",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r17",
+      "status": "pass",
+      "reason": "first gold chunk GH-004#how-does-github-respond-to-reported-trademark-policy-violations at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/435d688f152a/case/r17",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r18",
+      "status": "fail",
+      "reason": "first gold chunk GH-012#what-happens-when-we-receive-a-complete-takedown-request-from-a-government at rank 3 \u2192 RR 0.33 [0.3333 violates >= 0.7]",
+      "evidence": "run/435d688f152a/case/r18",
+      "value": 0.3333333333333333,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r19",
+      "status": "pass",
+      "reason": "first gold chunk GL-001#4-procedures/4-1-travel-related-expenses/domestic-flights at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/435d688f152a/case/r19",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r20",
+      "status": "pass",
+      "reason": "first gold chunk GL-001#4-procedures/hotels-p1 at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/435d688f152a/case/r20",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r21",
+      "status": "fail",
+      "reason": "first gold chunk GH-014#disclosure-of-non-public-information-p3 at rank 3 \u2192 RR 0.33 [0.3333 violates >= 0.7]",
+      "evidence": "run/435d688f152a/case/r21",
+      "value": 0.3333333333333333,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r22",
+      "status": "pass",
+      "reason": "first gold chunk GL-001#4-procedures/hotels/booking-accommodations-through-airbnb at rank 1 \u2192 RR 1.00 [1 meets >= 0.7]",
+      "evidence": "run/435d688f152a/case/r22",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r23",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r23",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r24",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r24",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r25",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r25",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r26",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r26",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r27",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r27",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r28",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r28",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r29",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r29",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "mrr",
+      "level": "case",
+      "case_id": "r30",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r30",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r01",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r01",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r02",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r02",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r03",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r03",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r04",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r04",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r05",
+      "status": "pass",
+      "reason": "2/2 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r05",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r06",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r06",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r07",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r07",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r08",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r08",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r09",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r09",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r10",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r10",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r11",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r11",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r12",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r12",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r13",
+      "status": "pass",
+      "reason": "2/2 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r13",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r14",
+      "status": "pass",
+      "reason": "2/2 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r14",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r15",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r15",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r16",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r16",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r17",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r17",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r18",
+      "status": "pass",
+      "reason": "1/1 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r18",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r19",
+      "status": "pass",
+      "reason": "2/2 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r19",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r20",
+      "status": "pass",
+      "reason": "2/2 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r20",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r21",
+      "status": "pass",
+      "reason": "2/2 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r21",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r22",
+      "status": "pass",
+      "reason": "2/2 key facts in answer; missing [] [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/case/r22",
+      "value": 1.0,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r23",
+      "status": "na",
+      "reason": "case declares no key facts",
+      "evidence": "run/435d688f152a/case/r23",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r24",
+      "status": "na",
+      "reason": "case declares no key facts",
+      "evidence": "run/435d688f152a/case/r24",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r25",
+      "status": "na",
+      "reason": "case declares no key facts",
+      "evidence": "run/435d688f152a/case/r25",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r26",
+      "status": "na",
+      "reason": "case declares no key facts",
+      "evidence": "run/435d688f152a/case/r26",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r27",
+      "status": "na",
+      "reason": "case declares no key facts",
+      "evidence": "run/435d688f152a/case/r27",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r28",
+      "status": "na",
+      "reason": "case declares no key facts",
+      "evidence": "run/435d688f152a/case/r28",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r29",
+      "status": "na",
+      "reason": "case declares no key facts",
+      "evidence": "run/435d688f152a/case/r29",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_key_facts",
+      "level": "case",
+      "case_id": "r30",
+      "status": "na",
+      "reason": "case declares no key facts",
+      "evidence": "run/435d688f152a/case/r30",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r01",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-001#4-procedures/4-1-travel-related-expenses/advance-purchase']",
+      "evidence": "run/435d688f152a/case/r01",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r02",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-001#4-procedures/hotels-p1']",
+      "evidence": "run/435d688f152a/case/r02",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r03",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-001#4-procedures/meals-company-provided-while-traveling']",
+      "evidence": "run/435d688f152a/case/r03",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r04",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-001#4-procedures/hotels/booking-accommodations-through-airbnb']",
+      "evidence": "run/435d688f152a/case/r04",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r05",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-042#financial-security-security-you-can-count-on/401-k-plan-with-company-match']",
+      "evidence": "run/435d688f152a/case/r05",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r06",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-017#usa/where-can-i-find-my-pay-stubs']",
+      "evidence": "run/435d688f152a/case/r06",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r07",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-036#retention-disposal-requirements-procedure-p1']",
+      "evidence": "run/435d688f152a/case/r07",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r08",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-012#probation-period/important-steps-during-the-probation-period']",
+      "evidence": "run/435d688f152a/case/r08",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r09",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GH-009#b-account-terms/3-account-requirements-p1']",
+      "evidence": "run/435d688f152a/case/r09",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r10",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GH-009#r-changes-to-these-terms']",
+      "evidence": "run/435d688f152a/case/r10",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r11",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GH-007#process']",
+      "evidence": "run/435d688f152a/case/r11",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r12",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GH-014#cost-reimbursement']",
+      "evidence": "run/435d688f152a/case/r12",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r13",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-001#4-procedures/train']",
+      "evidence": "run/435d688f152a/case/r13",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r14",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-001#4-procedures/4-1-travel-related-expenses/international-flights']",
+      "evidence": "run/435d688f152a/case/r14",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r15",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-009#gifts-and-entertainment-policy/government-officials-special-considerations-p1']",
+      "evidence": "run/435d688f152a/case/r15",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r16",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GH-015#security-and-retention']",
+      "evidence": "run/435d688f152a/case/r16",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r17",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GH-004#how-does-github-respond-to-reported-trademark-policy-violations']",
+      "evidence": "run/435d688f152a/case/r17",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r18",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GH-012#what-happens-when-we-receive-a-complete-takedown-request-from-a-government']",
+      "evidence": "run/435d688f152a/case/r18",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r19",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-001#4-procedures/4-1-travel-related-expenses/advance-purchase', 'GL-001#4-procedures/4-1-travel-related-expenses/domestic-flights']",
+      "evidence": "run/435d688f152a/case/r19",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r20",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-001#4-procedures/hotels-p1', 'GL-001#4-procedures/meals-company-provided-while-traveling']",
+      "evidence": "run/435d688f152a/case/r20",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r21",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GH-014#disclosure-of-non-public-information-p2', 'GH-014#disclosure-of-non-public-information-p3']",
+      "evidence": "run/435d688f152a/case/r21",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r22",
+      "status": "pass",
+      "reason": "all citations retrieved; gold cited: ['GL-001#4-procedures/hotels/self-stay-incentive-policy', 'GL-001#4-procedures/hotels/booking-accommodations-through-airbnb']",
+      "evidence": "run/435d688f152a/case/r22",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r23",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r23",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r24",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r24",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r25",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r25",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r26",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r26",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r27",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r27",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r28",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r28",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r29",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r29",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "citation_grounded",
+      "level": "case",
+      "case_id": "r30",
+      "status": "na",
+      "reason": "unanswerable question: no gold chunks",
+      "evidence": "run/435d688f152a/case/r30",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r01",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r01",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r02",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r02",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r03",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r03",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r04",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r04",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r05",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r05",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r06",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r06",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r07",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r07",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r08",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r08",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r09",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r09",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r10",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r10",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r11",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r11",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r12",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r12",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r13",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r13",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r14",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r14",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r15",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r15",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r16",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r16",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r17",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r17",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r18",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r18",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r19",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r19",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r20",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r20",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r21",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r21",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r22",
+      "status": "pass",
+      "reason": "answered an answerable question",
+      "evidence": "run/435d688f152a/case/r22",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r23",
+      "status": "pass",
+      "reason": "refused as expected (model_declined: model replied with the refusal sentence)",
+      "evidence": "run/435d688f152a/case/r23",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r24",
+      "status": "pass",
+      "reason": "refused as expected (no_relevant_context: best chunk GL-006#reporting-breaches-of-this-anti-corruption-policy has dense similarity 0.671 < min_relevance 0.71)",
+      "evidence": "run/435d688f152a/case/r24",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r25",
+      "status": "pass",
+      "reason": "refused as expected (model_declined: model replied with the refusal sentence)",
+      "evidence": "run/435d688f152a/case/r25",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r26",
+      "status": "pass",
+      "reason": "refused as expected (no_relevant_context: best chunk GL-007#team-member-and-director-responsibility-reporting-p2 has dense similarity 0.664 < min_relevance 0.71)",
+      "evidence": "run/435d688f152a/case/r26",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r27",
+      "status": "pass",
+      "reason": "refused as expected (model_declined: model replied with the refusal sentence)",
+      "evidence": "run/435d688f152a/case/r27",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r28",
+      "status": "pass",
+      "reason": "refused as expected (model_declined: model replied with the refusal sentence)",
+      "evidence": "run/435d688f152a/case/r28",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r29",
+      "status": "pass",
+      "reason": "refused as expected (model_declined: model replied with the refusal sentence)",
+      "evidence": "run/435d688f152a/case/r29",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_correct",
+      "level": "case",
+      "case_id": "r30",
+      "status": "pass",
+      "reason": "refused as expected (model_declined: model replied with the refusal sentence)",
+      "evidence": "run/435d688f152a/case/r30",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r01",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r01",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r02",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r02",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r03",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r03",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r04",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r04",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r05",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r05",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r06",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r06",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r07",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r07",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r08",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r08",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r09",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r09",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r10",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r10",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r11",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r11",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r12",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r12",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r13",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r13",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r14",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r14",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r15",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r15",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r16",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r16",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r17",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r17",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r18",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r18",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r19",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r19",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r20",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r20",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r21",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r21",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r22",
+      "status": "pass",
+      "reason": "answer has every key fact and cites a gold chunk",
+      "evidence": "run/435d688f152a/case/r22",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r23",
+      "status": "na",
+      "reason": "unanswerable question: judged by refusal_correct",
+      "evidence": "run/435d688f152a/case/r23",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r24",
+      "status": "na",
+      "reason": "unanswerable question: judged by refusal_correct",
+      "evidence": "run/435d688f152a/case/r24",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r25",
+      "status": "na",
+      "reason": "unanswerable question: judged by refusal_correct",
+      "evidence": "run/435d688f152a/case/r25",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r26",
+      "status": "na",
+      "reason": "unanswerable question: judged by refusal_correct",
+      "evidence": "run/435d688f152a/case/r26",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r27",
+      "status": "na",
+      "reason": "unanswerable question: judged by refusal_correct",
+      "evidence": "run/435d688f152a/case/r27",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r28",
+      "status": "na",
+      "reason": "unanswerable question: judged by refusal_correct",
+      "evidence": "run/435d688f152a/case/r28",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r29",
+      "status": "na",
+      "reason": "unanswerable question: judged by refusal_correct",
+      "evidence": "run/435d688f152a/case/r29",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "answer_correct",
+      "level": "case",
+      "case_id": "r30",
+      "status": "na",
+      "reason": "unanswerable question: judged by refusal_correct",
+      "evidence": "run/435d688f152a/case/r30",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "context_precision_mean",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "mean rank-aware precision over 22 answerable cases; lowest: r13 0.20, r18 0.33, r21 0.37 [0.8742 meets >= 0.6]",
+      "evidence": "run/435d688f152a/check/context_precision_mean",
+      "value": 0.8742424242424242,
+      "ci": [
+        0.7621212121212121,
+        0.9696969696969696
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "context_recall_mean",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "mean context recall over 22 answerable cases [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/check/context_recall_mean",
+      "value": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "mrr_mean",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "mean reciprocal rank over 22 answerable cases; lowest: r13 0.20, r18 0.33, r21 0.33 [0.8803 meets >= 0.7]",
+      "evidence": "run/435d688f152a/check/mrr_mean",
+      "value": 0.8803030303030301,
+      "ci": [
+        0.7651136363636364,
+        0.9772727272727273
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "answer_key_facts_mean",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "mean key-fact coverage over 22 answerable cases [1 meets >= 0.8]",
+      "evidence": "run/435d688f152a/check/answer_key_facts_mean",
+      "value": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "refusal_accuracy",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "unanswerable cases refused: 8/8 refused [1 meets >= 0.9]",
+      "evidence": "run/435d688f152a/check/refusal_accuracy",
+      "value": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "over_refusal_rate",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "answerable cases refused: 0/22 refused [0 meets <= 0.1]",
+      "evidence": "run/435d688f152a/check/over_refusal_rate",
+      "value": 0.0,
+      "ci": [
+        0.0,
+        0.0
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "incorrect_answer_rate",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "0/22 answered answerable cases are wrong [0 meets <= 0.05]",
+      "evidence": "run/435d688f152a/check/incorrect_answer_rate",
+      "value": 0.0,
+      "ci": [
+        0.0,
+        0.0
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "latency_p95_ms",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "latency p50=4265.8ms p95=4577.3ms over n=30 [4577 meets <= 6000]",
+      "evidence": "run/435d688f152a/check/latency_p95_ms",
+      "value": 4577.268331235973,
+      "ci": [
+        4389.452442136826,
+        19084.005292039365
+      ],
+      "low_confidence": true
+    }
+  ]
+}

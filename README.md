@@ -138,6 +138,15 @@ $ echo $?
   and the second run was served from the LLM cache.
 - **Real-world data:** see [`docs/REAL_WORLD_RESULTS.md`](docs/REAL_WORLD_RESULTS.md) for the same
   bot and plugin on GitLab and GitHub policies.
+  - Not certified in v1 and v2.
+  - **Certified after the review fix** (`docs/examples/rag/real/v2-after-review/`; the fix was
+    diagnosed on the test set, so read the caveats).
+  - The production-RAG audit is in [`docs/RAG_AUDIT.md`](docs/RAG_AUDIT.md).
+- **Saving API calls:**
+  - `cd apps/rag_bot && python -m tuning.retrieval_eval --corpus real` measures retrieval
+    offline, with no LLM.
+  - `scripts/rag_eval.py --resume` re-runs only incomplete runs.
+  - The bot's circuit breaker stops calling a provider that keeps failing.
 
 ## Data
 | dataset | where | licence | committed? | rebuild |

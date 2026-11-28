@@ -466,3 +466,26 @@
   ordinary no-break space) into "50%", so real v1 r05 would have passed. A parametrised test also
   checks that "150 %" does not match "50%". The plugin version was bumped so reports from before
   and after the fix can be told apart. No committed report was rescored.
+- **Fresh-context review (subagent, read-only, no LLM calls) found my diagnosis was wrong.** I had
+  blamed multi-part questions and proposed query decomposition. The real cause was dense
+  retrieval favouring chunks that repeat "GitLab"/"GitHub", which questions name and most gold
+  chunks don't (gold at dense rank 36–241, BM25 rank 1–5). I re-checked it myself before acting.
+  - **Fix:** source labels on chunks, chosen on the dev set; test-set results were used for
+    diagnosis only.
+  - **Prompt:** partial answers are allowed and claimed absence is forbidden. The citation
+    example is now a real retrieved id: Gemini had copied the fixed `POL-002#s1` example as a
+    non-existent `POL-001#s3` on real r08.
+  - **Quota protection:**
+    - circuit breaker, no 4xx retries, malformed body → 502;
+    - `rag_eval --resume`, so completed runs are never paid for again;
+    - an offline `tuning/retrieval_eval.py`, so retrieval changes cost 0 API calls.
+  - **Result:** real baseline CERTIFIED and naive not (`docs/examples/rag/real/v2-after-review/`).
+    Synthetic baseline still CERTIFIED. Synthetic naive is pending: the Gemini free-tier quota ran
+    out, and the breaker held the cost to 4 real calls instead of 33.
+  - **What I got wrong this round:**
+    1. The wrong root cause in two published docs, now corrected and marked as corrected.
+    2. Tokens: I expected a bigger per-call saving. The duplicate header removal (about −60
+       tokens) was mostly offset by the new rule (about +40), so prompts are only about 1.5 %
+       smaller. The real savings are in calls, not tokens per call.
+  - **Open question for the user:** synthetic naive is marginal on Gemini. It certified once at
+    1/25 wrong answers.

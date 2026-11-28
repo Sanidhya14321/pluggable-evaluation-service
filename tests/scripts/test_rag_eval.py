@@ -87,3 +87,20 @@ def test_one_extra_row_is_one_difference_not_a_cascade():
     )
     ka, kb = re_.verdict_key(a), re_.verdict_key(b)
     assert [k for k in ka.keys() | kb.keys() if ka.get(k) != kb.get(k)] == [("__connector__", "q0")]
+
+
+def test_resume_keeps_only_complete_runs(tmp_path):
+    import json
+
+    def write(name, conn, code=1):
+        rows = [{"check": "__connector__" if conn else "x", "case_id": "q1", "status": "error"}]
+        (tmp_path / f"{name}.json").write_text(json.dumps({"run": {"id": name}, "results": rows}))
+        (tmp_path / f"{name}.txt").write_text(f"$ run {name}\nexit code: {code}\n")
+
+    write("baseline", conn=False, code=0)
+    write("naive", conn=True)
+    write("baseline_rerun", conn=False, code=2)
+    assert re_._complete(tmp_path, "baseline")["exit"] == 0
+    assert re_._complete(tmp_path, "naive") is None  # connector errors: run it again
+    assert re_._complete(tmp_path, "baseline_rerun") is None  # exit 2 is not a result
+    assert re_._complete(tmp_path, "missing") is None

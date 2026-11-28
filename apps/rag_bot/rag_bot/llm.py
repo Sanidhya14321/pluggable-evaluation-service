@@ -181,7 +181,8 @@ class LLMClient:
                         wait = _retry_after(r)
                         if wait > budget:  # e.g. a daily quota: fail now, with the reason
                             raise LLMError(
-                                f"LLM rate limited (Retry-After {wait:.0f}s); not waiting"
+                                f"LLM rate limited (Retry-After {wait:.0f}s{_quota(r)}); "
+                                "not waiting"
                             )
                         waits, budget = waits - 1, budget - wait
                         self.sleep(wait)
@@ -200,6 +201,12 @@ class LLMClient:
                 if retries == 0:
                     raise LLMError(f"LLM call failed after retry: {last}")
                 retries -= 1
+
+
+def _quota(r: httpx.Response) -> str:
+    """Which provider quota was hit, if the body says (Google: "quotaId": "…PerDay…")."""
+    ids = sorted(set(re.findall(r'"quotaId":\s*"([^"]+)"', r.text)))
+    return f", quota {', '.join(ids)}" if ids else ""
 
 
 def _seed(raw: str) -> int | None:

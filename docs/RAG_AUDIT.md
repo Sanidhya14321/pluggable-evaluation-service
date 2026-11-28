@@ -1,5 +1,11 @@
 # rag_bot audit against the Production RAG specification (rev. 2026-11-29)
 
+> **Updated after a fresh-context review (same day).** Findings 2, 3, 5 and 8 and items QRY-05/06,
+> CHK-01, CTX-09 and OPS-05 are revised below. **My first diagnosis of the real-corpus misses
+> was wrong.** I blamed multi-part questions and recommended decomposition. The cause was a
+> dense-retrieval bias toward the company name, fixed by labelling chunks with their source
+> (`REAL_WORLD_RESULTS.md`, "After the review").
+
 Audited 2026-11-29 at commit `80e391f` by reading the execution path that is actually run:
 `app.py` → `pipeline.answer` → `retrieve.search` → `prompt.build_messages` → `llm.complete` →
 `guardrails`. No code was changed for the audit. Measurements were run on the committed synthetic
@@ -40,13 +46,13 @@ deployment; see "Before deployment" below.
 | # | priority | finding | evidence |
 |---|---|---|---|
 | 1 | P2 | **The public `/ask` has no rate limit or authentication. A public deployment lets anyone spend the LLM key's quota (SEC-11, ARC-08).** | `app.py:119`; there is no middleware |
-| 2 | P1 | **2 real chunks exceed the embedder's 512 wordpieces and are silently truncated (CHK-01).** The chunker counts regex tokens (`ingest.count_tokens`), not wordpieces. French text uses ~1.6 wordpieces per regex token. Both chunks are `GL-026` French text and neither is a gold chunk, so the reported results are not affected. | measured: real max 579 wordpieces, 2 > 512; synthetic max 49 |
-| 3 | P1 | **The evidence-sufficiency gate is a raw cosine threshold (CTX-09).** It is tuned on a dev set, but on real data it stops 0/10 dev unanswerables. Refusal then rests on the model's instruction. | `guardrails.py:61`, `config.yaml` (`real.min_relevance` comment) |
+| 2 | P1 | **2 real chunks exceed the embedder's 512 wordpieces (CHK-01).** *Now detected:* the index lists them, logs a warning and shows them in `/health` (`chunks_over_embedder_limit`). They are not split, because that would change chunk ids. The chunker counts regex tokens (`ingest.count_tokens`), not wordpieces. French text uses ~1.6 wordpieces per regex token. Both chunks are `GL-026` French text and neither is a gold chunk, so the reported results are not affected. | measured: real max 579 wordpieces, 2 > 512; synthetic max 49 |
+| 3 | P1 | **The evidence-sufficiency gate is a raw cosine threshold (CTX-09).** After the re-embed it was re-tuned on the dev set to 0.71. It now stops 4/10 dev unanswerables before any LLM call, up from 1/10, and refuses 0/15 answerables. The model still handles most refusals. | `guardrails.py:61`, `config.yaml` (`real.min_relevance` comment) |
 | 4 | P1 | **Indirect prompt injection is only defended by the prompt and is untested (SEC-03).** The input regex checks only the user's question. Retrieved text is delimited and labelled as data, and the citation check limits damage. No test puts an injection inside a document. | `prompt.py:15`; tests cover question-side injection only |
-| 5 | P2 | **Retries have no jitter, and there is no circuit breaker (OPS-05).** There is one retry, 429 waits capped at 15 s, and a 30 s timeout. Pacing is process-wide. | `llm.py:134-161` |
+| 5 | P2 | **Retries have no jitter (OPS-05).** *Fixed:* a circuit breaker fails fast for 60 s after 3 consecutive failures, so a dead key costs 3 calls, not 30. A 4xx response other than 429 is no longer retried. A malformed body becomes a 502. Remaining: one retry, 429 waits capped at 15 s, a 30 s timeout and process-wide pacing. | `llm.py:134-161` |
 | 6 | P2 | **Traces are partial (OPS-10).** Each response carries the chunk ids with ranks and scores, the guardrail states, per-stage timings, the model, the corpus hash and the config. It does not carry a request id or token use. | `schemas.py:31`, `pipeline.py:35` |
 | 7 | P3 | **Slug ids drop accented letters** (`fran-ais`, `pr-ambule`). The ids are stable and unique, so this is cosmetic. | `GL-026#fran-ais-…` |
-| 8 | P1 | **Gemini without a seed is not deterministic.** In an earlier run, two identical baseline runs gave 12 different verdicts. The brief's "two runs give identical verdicts" holds only through the response cache, not at the model. | the earlier invalid run; `rag_eval.py` now reports the diff by check and case |
+| 8 | P1 | **Gemini without a seed is not deterministic.** The model id and its settings are now recorded in every run's target version (`baseline+gemini-3.5-flash-lite`), and `/config` reports them. In an earlier run, two identical baseline runs gave 12 different verdicts. The brief's "two runs give identical verdicts" holds only through the response cache, not at the model. | the earlier invalid run; `rag_eval.py` now reports the diff by check and case |
 
 There are **no P0 findings** for the current single-tenant, public-data scope.
 
@@ -72,7 +78,7 @@ There are **no P0 findings** for the current single-tenant, public-data scope.
 | ING-10 | M | N/A | static snapshot; rebuilt in full on change (the cache is keyed by hash). No incremental updates are needed |
 | ING-11 | M | N/A | no permissions |
 | ING-13 | C | PARTIAL | `effective_date` is stored but never used in retrieval |
-| CHK-01 | M | **FAIL** (minor) | finding 2 |
+| CHK-01 | M | PARTIAL | finding 2: detected and reported, not split |
 | CHK-02 | R | PASS | split by headings, then token windows |
 | CHK-03 | R | PARTIAL | 350/50 was chosen on the dev set (`tuning/`). No sweep with no overlap was recorded |
 | CHK-04 | M | PASS | every chunk has `doc_id`, `source_path` and content hash. Chunks never cross documents. Small sections merge only within their top-level section |
@@ -85,7 +91,7 @@ There are **no P0 findings** for the current single-tenant, public-data scope.
 | EMB-09 | M | PASS | the originals are the source of truth and the index can be rebuilt from them |
 | QRY-01 | M | PARTIAL | length, control characters and the injection regex are checked. There is no rate limit (finding 1) |
 | QRY-02 | R | PASS | the question is passed unchanged. Only control characters are stripped, and folding is used only for detection |
-| QRY-05/06 | C | FAIL (triggered) | r03/r13/r20 are single- and multi-part retrieval misses (`REAL_WORLD_RESULTS.md`). Query rewriting or decomposition is the indicated next experiment |
+| QRY-05/06 | C | N/A (not triggered) | *Revised:* the misses were caused by a dense bias toward the company name, not by query structure. The source-label fix brings test recall@5 to 1.0 offline |
 | QRY-09 | M | PARTIAL | the bot refuses rather than asks for clarification |
 | RET-01 | M | PASS | corpus selected per request. Returned ids come from the index, and the citation check validates them |
 | RET-02/03/04 | R | PASS | BM25, dense and hybrid modes; RRF on ranks, never on raw scores. A chunk with BM25 score 0 gets no BM25 rank (`retrieve.py:42-59`); hand-computed test |
@@ -136,8 +142,8 @@ There are **no P0 findings** for the current single-tenant, public-data scope.
 **Coverage of the mandatory rows above** (some rows group several IDs; N/A is not counted as a
 pass, and PARTIAL is not a pass):
 - PASS 22
-- PARTIAL 16
-- FAIL 1 (CHK-01)
+- PARTIAL 17 (CHK-01 moved here from FAIL: truncation is now detected)
+- FAIL 0
 - FAIL before a public deployment 1 (SEC-11; ARC-08 is counted under N/A but has the same gap)
 - UNVERIFIED 1 (SEC-10)
 - N/A 8
@@ -156,7 +162,7 @@ Recommended items are listed only where they apply. They are not counted.
    - When: after the v2 run, so v2 is still measured on the same chunks.
 2. **SEC-03.** Add a test with an injected instruction inside a retrieved chunk.
    - Expected result: either a refusal or a grounded answer that does not obey the injection.
-3. **QRY-05/06 and RET-05.** These are the measured misses (r03, r07, r13, r20). Two options:
+3. **~~QRY-05/06 and RET-05.~~ Superseded:** the misses were the company-name bias, fixed by source labels in `ingest.py`. The original text is kept: These are the measured misses (r03, r07, r13, r20). Two options:
    - Option A: a wider candidate pool (20 per branch) plus a cross-encoder reranker. It needs a
      dev-set A/B test. Expected cost: about 100–300 ms on CPU.
    - Option B: split two-part questions into two queries.

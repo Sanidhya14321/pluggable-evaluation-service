@@ -241,3 +241,12 @@ def test_citation_example_is_a_real_id_from_the_context(real_index):
     sys_msg = build_messages("hotel limit", hits)[0]["content"]
     assert f"e.g. [{hits[0].chunk_id}]" in sys_msg
     assert "POL-002#s1" not in system_prompt()  # no corpus-specific id baked into the prompt
+
+
+def test_rate_limit_error_names_the_quota(tmp_path):
+    body = '{"error": {"details": [{"violations": [{"quotaId": "GenerateRequestsPerDayPerModel"}]},'
+    body += ' {"retryDelay": "3600s"}]}}'
+    c, calls = _client(tmp_path, lambda r: httpx.Response(429, text=body))
+    with pytest.raises(LLMError, match="quota GenerateRequestsPerDayPerModel"):
+        c.complete(MSG)
+    assert len(calls) == 1

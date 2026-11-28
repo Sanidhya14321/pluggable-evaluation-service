@@ -1,0 +1,21 @@
+$ run --plugin rag --set rag/real_policies@2 --target http://127.0.0.1:52639/c/real?profile=naive --target-version naive+gemini-3.5-flash-lite --out docs/examples/rag/real/v2-after-review/naive.json
+run 04deec6d7f47  plugin=rag@0.1.1  set=rag/real_policies@v2 (f1c1033fee7b)  target=http://127.0.0.1:52639/c/real?profile=naive  seed=42
+  STATUS  CHECK                          VALUE    95% CI            N   REASON
+  FAIL    answer_correct (info)          0.8      [0.6, 0.95]       20  pass rate 80.0% < required 100%; 16 pass, 4 fail, 10 NA excluded (low confidence)
+  FAIL    answer_key_facts (info)        0.85     [0.7, 1]          20  pass rate 85.0% < required 100%; 17 pass, 3 fail, 10 NA excluded (low confidence)
+  FAIL    context_precision_at_k (info)  0.6364   [0.4545, 0.8182]  22  pass rate 63.6% < required 100%; 14 pass, 8 fail, 8 NA excluded (low confidence)
+  FAIL    context_recall (info)          0.7273   [0.5455, 0.9091]  22  pass rate 72.7% < required 100%; 16 pass, 6 fail, 8 NA excluded (low confidence)
+  FAIL    context_recall_mean            0.7727   [0.6131, 0.9097]  1   mean context recall over 22 answerable cases; lowest: r07 0.00, r13 0.00, r18 0.00 [0.7727 violates >= 0.8] (low confidence)
+  FAIL    incorrect_answer_rate          0.2      [0.05, 0.4]       1   4/20 answered answerable cases are wrong: ['r18', 'r19', 'r20', 'r21'] [0.2 violates <= 0.05] (low confidence)
+  FAIL    mrr (info)                     0.6364   [0.4545, 0.8182]  22  pass rate 63.6% < required 100%; 14 pass, 8 fail, 8 NA excluded (low confidence)
+  FAIL    refusal_correct (info)         0.9333   [0.8333, 1]       30  pass rate 93.3% < required 100%; 28 pass, 2 fail, 0 NA excluded
+  PASS    answer_key_facts_mean          0.925    [0.85, 1]         1   mean key-fact coverage over 20 answerable cases; lowest: r19 0.50, r20 0.50, r21 0.50 [0.925 meets >= 0.8] (low confidence)
+  PASS    citation_grounded              0.9      [0.75, 1]         20  pass rate 90.0% >= required 90%; 18 pass, 2 fail, 10 NA excluded (low confidence)
+  PASS    context_precision_mean         0.7273   [0.5682, 0.8864]  1   mean rank-aware precision over 22 answerable cases; lowest: r07 0.00, r13 0.00, r18 0.00 [0.7273 meets >= 0.6] (low confidence)
+  PASS    latency_p95_ms                 4750     [4543, 4884]      1   latency p50=4186.1ms p95=4750.5ms over n=30 [4750 meets <= 6000]
+  PASS    mrr_mean                       0.7273   [0.5682, 0.8864]  1   mean reciprocal rank over 22 answerable cases; lowest: r07 0.00, r13 0.00, r18 0.00 [0.7273 meets >= 0.7] (low confidence)
+  PASS    over_refusal_rate              0.09091  [0, 0.2273]       1   answerable cases refused: 2/22 refused; over-refused: ['r07', 'r13'] [0.09091 meets <= 0.1] (low confidence)
+  PASS    refusal_accuracy               1        [1, 1]            1   unanswerable cases refused: 8/8 refused [1 meets >= 0.9] (low confidence)
+  latency_ms: p50=4186.1 p95=4750.5 (n=30)
+NOT CERTIFIED: blocked by: context_recall_mean (fail), incorrect_answer_rate (fail)
+exit code: 1

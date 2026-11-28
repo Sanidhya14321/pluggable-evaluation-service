@@ -104,6 +104,21 @@ def run(name: str, target: str, set_ref: str, out: Path, version: str) -> dict:
     return {"name": name, "cmd": " ".join(cmd[1:]), "exit": p.returncode, "report": rep}
 
 
+def _complete(out: Path, name: str) -> dict | None:
+    """A finished run in `out` with a report and no connector errors, else None."""
+    js, txt = out / f"{name}.json", out / f"{name}.txt"
+    if not (js.exists() and txt.exists()):
+        return None
+    t = txt.read_text()
+    r = {
+        "name": name,
+        "report": json.loads(js.read_text()),
+        "exit": int(t.rsplit("exit code:", 1)[1]),
+        "cmd": t.splitlines()[0].removeprefix("$ "),
+    }
+    return None if _connector_errors(r) or r["exit"] not in (0, 1) else r
+
+
 def _connector_errors(r: dict) -> int:
     return sum(x["check"] == "__connector__" for x in (r["report"] or {}).get("results", []))
 
@@ -205,6 +220,12 @@ def main() -> None:
     ap.add_argument(
         "--keep-cache", action="store_true", help="reuse the LLM cache (latency not real)"
     )
+    ap.add_argument(
+        "--resume",
+        action="store_true",
+        help="keep complete runs already in --out; re-run only missing/incomplete ones "
+        "(implies --keep-cache: no LLM call is repeated)",
+    )
     ap.add_argument("--expect", help="expected exit codes, e.g. baseline=0,naive=1")
     ap.add_argument("--summarize-only", action="store_true", help="rebuild summary.md only")
     args = ap.parse_args()
@@ -229,12 +250,12 @@ def main() -> None:
 
 def run_all(args, d: dict, set_ref: str, out: Path) -> None:
     cache = ROOT / ".cache" / "llm-eval" / args.corpus
-    if cache.exists() and not args.keep_cache:
+    if cache.exists() and not (args.keep_cache or args.resume):
         shutil.rmtree(cache)
     port = free_port()
     print(
         f"[{args.corpus}] starting rag_bot on :{port} "
-        f"(LLM cache {'kept' if args.keep_cache else 'fresh'})"
+        f"(LLM cache {'kept' if args.keep_cache or args.resume else 'fresh'})"
     )
     bot = start_bot(port, cache, ROOT / ".cache" / f"rag_bot_{args.corpus}.log", d["prefix"])
     try:
@@ -246,6 +267,10 @@ def run_all(args, d: dict, set_ref: str, out: Path) -> None:
         runs = []
         for p in ("baseline", "naive", "baseline_rerun"):
             prof = p.split("_")[0]
+            if args.resume and (done := _complete(out, p)):
+                print(f"  {p:<15} kept (complete run {done['report']['run']['id']})")
+                runs.append(done)
+                continue
             # the served model is part of the target version: provenance in every stored run
             runs.append(run(p, f"{base}?profile={prof}", set_ref, out, f"{prof}+{llm['model']}"))
             if p == "baseline" and _connector_errors(runs[0]):  # don't spend 60 more LLM calls

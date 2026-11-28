@@ -1,8 +1,15 @@
 # Real-world results: the RAG bot on real policy documents
 
-**In short:** the same bot, plugin and thresholds that certify on the synthetic corpus **do not
-certify on real policies**. Some of that gap is the bot. Some is my test-set labels, and one
-case is an evaluator bug. This page separates the three.
+**In short:**
+- **v1:** the bot that certifies on the synthetic corpus **did not certify on real policies**.
+  Part of the gap was the bot, part was my test-set labels, and one case was an evaluator bug.
+  This page separates the three.
+- **v2:** fixed the labels; still not certified.
+- **After a fresh-context review:** one root cause was found, a dense-retrieval bias toward the
+  company name. With that fixed, the real baseline **certifies** (exit 0), and the naive profile
+  still does not.
+- **Caveats:** the bias was diagnosed on the test set, and the sample is small and
+  low-confidence. See "After the review".
 
 ## Setup
 | | synthetic | real |
@@ -146,16 +153,94 @@ two runs with a fresh cache in an earlier, invalid attempt.
 - **New, r19:** a two-part question. The bot retrieved one of its two gold chunks and the model
   refused. In v1 it was answered.
 
-**What's left is one bot weakness seen two ways: multi-part questions.**
-- When only part of the evidence is retrieved, the model refuses (r19, r21) or answers partially
-  (r20, the 1 wrong answer).
-- Single-part retrieval misses also remain (r03, r07, r13).
-- The next bot change is query decomposition, or a wider candidate pool with a reranker
-  (`docs/RAG_AUDIT.md`, remediation item 3). It should be measured on the dev set, not on this
-  test set.
+**My first reading of these failures was wrong.** I wrote here that the remaining failures were
+"one bot weakness seen two ways: multi-part questions", and I recommended query decomposition or
+a reranker. A review from a fresh context, then my own check, showed one retrieval bias behind
+all six recall misses, single-part and multi-part alike:
+- Questions say "GitLab" or "GitHub". Many gold chunks never contain that word.
+- Dense search therefore ranked the gold chunk very low: r13 at 241, r20 at 120, r07 at 92,
+  r19 at 89, r03 at 47, r21 at 38, r01 at 36.
+- BM25 ranked the same chunks 1st to 5th, but RRF fusion still pushed them out of the top 5.
+- With the company name removed from the query, r13's gold chunk rises from dense rank 241 to 9,
+  r07's from 92 to 3 and r03's from 47 to 1.
+
+The multi-part refusals (r19, r21) came from that bias plus the prompt's all-or-nothing refusal
+rule. See "After the review" below.
 
 Latency now passes, and the measured time is mostly the 4.2 s pacing wait, not generation.
 Retrieval takes about 9 ms and a cached rerun about 13 ms. The report doesn't store per-stage
 generation time, so generation isn't measured separately here. Without pacing, the free tier's
 15 requests per minute limit would turn into 429 waits instead. A paid tier or no pacing would
 change this latency figure.
+
+## After the review: bot fixes and re-run (`docs/examples/rag/real/v2-after-review/`)
+The same test set (`rag/real_policies@2`), the same evaluator and thresholds, and the same LLM as v2
+(Gemini `gemini-3.5-flash-lite`, minimal reasoning, no seed, paced at 4.2 s). Only the bot changed
+(commits `3d2ccd3`, `0abcffd`):
+1. **Source labels on chunks.** Each real chunk's title line now starts with its source
+   ("GitLab: Global Travel and Expense Policy > …"). Chunk ids are unchanged, and all 30 gold
+   labels still validate (`scripts/auto_review.py`). Synthetic chunks are byte-identical.
+2. **Real gate re-tuned on the dev set:** 0.68 → 0.71.
+3. **Prompt:**
+   - partial answers are allowed, and saying a policy "does not specify" something is
+     forbidden;
+   - the context header no longer repeats the title line;
+   - the citation example is the first retrieved id instead of a fixed `POL-002#s1`. In an
+     earlier run, the model copied that fixed id on r08 and was refused as ungrounded.
+4. **Quota protection in the LLM client:** a circuit breaker, no retries on 4xx, and 502s for
+   malformed responses.
+
+**Offline retrieval (no LLM, `python -m tuning.retrieval_eval`, top_k 5):**
+
+| | dev, 15 answerable (AI-labelled) | test v2, 22 answerable |
+|---|---|---|
+| before: hit@5 / recall / MRR | 0.80 / 0.80 / 0.66 | 0.86 / 0.795 / 0.74 |
+| after | 0.93 / 0.93 / 0.82 | 1.00 / 1.00 / 0.88 |
+
+**End to end, baseline:**
+
+| check (threshold) | v2 | after the fixes |
+|---|---|---|
+| context_precision_mean (≥ 0.6) | pass 0.748 | pass 0.874 [0.762, 0.97] ⚠ |
+| context_recall_mean (≥ 0.8) | fail 0.795 | pass 1 [1, 1] ⚠ |
+| mrr_mean (≥ 0.7) | pass 0.744 | pass 0.88 [0.765, 0.977] ⚠ |
+| answer_key_facts_mean (≥ 0.8) | pass 0.971 | pass 1 ⚠ |
+| refusal_accuracy (≥ 0.9) | pass 1 (8/8) | pass 1 (8/8) ⚠ |
+| over_refusal_rate (≤ 0.1) | fail 0.227 (5/22) | pass 0 (0/22) ⚠ |
+| incorrect_answer_rate (≤ 0.05) | fail 0.059 (1/17) | pass 0 (0/22) ⚠ |
+| citation_grounded (≥ 90 %) | pass 100 % | pass 100 % |
+| latency_p95_ms (≤ 6000) | pass p95 4,626 | pass p50 4,266 / p95 4,577 |
+| **verdict** | NOT CERTIFIED | **CERTIFIED** (exit 0) |
+
+- The naive profile is still **not certified** (exit 1): recall 0.773 and 20 % wrong answers.
+- There were 0 connector errors in all three runs.
+- 2 of the 8 unanswerables were stopped by the gate before any LLM call.
+
+**How far to trust this result:**
+- **It is diagnosed on the test set.** The bias was found by looking at test-set failures. The
+  fix itself (label every chunk with its source) is generic and doesn't depend on any question,
+  and it was checked on the dev set. But the dev labels were written by the AI and not reviewed
+  by a human, and the dev set has only 15 answerable questions. A fresh, human-labelled set
+  (`rag/real_policies@3` with new questions) is the honest confirmation and hasn't been done.
+- **The sample is small.** Every check is low-confidence (22 answerable, 8 unanswerable). The
+  CIs are wide, and 0/22 wrong answers does not mean the error rate is below 5 %.
+- **It is one model.** The rerun matched exactly, but it was served from the cache. Gemini runs
+  without a seed, and two fresh runs have differed before. The run records the model in its
+  target version (`baseline+gemini-3.5-flash-lite`); "flash-lite" is an alias, not a dated
+  snapshot.
+- **Latency passes mostly because of pacing.** p50 is about 4.2 s, which is the 4.2 s pacing
+  wait for the free tier's 15 requests per minute.
+
+**Synthetic corpus on the fixed bot** (`docs/examples/rag/after-review/`, same model):
+- **Baseline: CERTIFIED** (exit 0). Every check passes: precision 0.981, recall 1, MRR 0.981,
+  0 wrong answers, 0 over-refusals, p95 4,678 ms.
+- **The naive run is pending.** It hit the Gemini free tier's rate limit (probably the daily
+  limit) after about 330 calls today. The circuit breaker stopped it after 4 real calls instead
+  of 33. Resume it with:
+  `python scripts/rag_eval.py --corpus synthetic --out docs/examples/rag/after-review --resume`
+  This re-runs only naive and keeps the baseline (no calls repeated).
+- **⚠ Naive is marginal on this model.** In the first post-fix run, which used the earlier
+  prompt, synthetic naive *certified*: 1/25 wrong answers = 0.04, under the 0.05 gate. On Groq's
+  gpt-oss it had failed with 2/26. So naive's "should not certify" role on the synthetic corpus
+  depends on the model. Whether to make naive deliberately weaker is a design decision and is
+  left open.
