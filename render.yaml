@@ -1,0 +1,45 @@
+# Render Blueprint: evalcore API + echo target (+ a faulty echo target for the live
+# not-certified demo) + Postgres. Deploy: Render dashboard → New → Blueprint → this repo.
+services:
+  - type: web
+    name: evalcore-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: evalcore-db
+          property: connectionString
+      - key: EVAL_SEED
+        value: "42"
+
+  - type: web
+    name: echo-target
+    runtime: docker
+    dockerfilePath: ./apps/echo_target/Dockerfile
+    dockerContext: ./apps/echo_target
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ECHO_VERSION
+        value: "1.0.0"
+
+  - type: web
+    name: echo-target-faulty
+    runtime: docker
+    dockerfilePath: ./apps/echo_target/Dockerfile
+    dockerContext: ./apps/echo_target
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ECHO_FAULT
+        value: "1"
+      - key: ECHO_VERSION
+        value: "1.0.0-faulty"
+
+databases:
+  - name: evalcore-db
+    plan: free
