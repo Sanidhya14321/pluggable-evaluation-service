@@ -349,3 +349,27 @@
     spending-company-money.
 - **Corpus report:** real = 60 docs, 1,167 chunks, median ≈139 / p95 ≈360 / max 423 tokens. Two
   ingests give an identical file.
+
+### realdata: step 3, real-world test set draft (awaiting human review)
+- **Prompt:** Part 2b step 3 (30 cases: 12 single, 6 confusable, 4 multi, 8 unanswerable; each
+  with a verbatim `source_quote`; validator; stop for review).
+- **How the gold labels were picked:** by grepping the chunk text for the fact, *not* by running
+  retrieval. Labels chosen from what the retriever finds would bias the set toward the bot's
+  strengths. Every quote is checked as a verbatim substring of its gold chunk when the draft is built.
+- **Real-data problem found while labelling: duplicated facts.**
+  - The 90-day expense rule appears word for word in two documents (the expenses policy and
+    Spending Company Money).
+  - GH-014's overview repeats its detailed "notify users" and "search warrant" sections.
+  - Under the frozen plugin, recall = |gold ∩ retrieved| / |gold|, so either labelling choice
+    penalises a correct retrieval. I avoided single-answer questions whose fact is duplicated and
+    logged it as a real-data limitation for REAL_WORLD_RESULTS.md.
+- **Unanswerables:** each lists `verified_absent_terms`, and the validator re-proves they appear
+  in no real chunk. Topics come from the reserved list, disjoint from the gate dev set.
+  - "marriage" and "retire" appear only in benefits and life-event contexts, which makes them
+    near-misses, not answers.
+  - "dress" appears 115 times, all as "address"; "dress code" appears 0 times.
+- **Validator scope:** the plugin's validator requires multi cases to span ≥2 *documents*, but the
+  brief allows "two sections or two docs", and `plugins/rag` is frozen. So the real set has its
+  own validator (`scripts/validate_real_testset.py`), and the old test is scoped to the synthetic set.
+- **Informational retrieval preview (nothing changed because of it):** 5 full misses (r03, r07,
+  r09, r13, r21), 2 half-misses (r19, r20), and the gate stops 1/8 unanswerables.

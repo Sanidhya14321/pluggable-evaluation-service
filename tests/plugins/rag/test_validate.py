@@ -39,7 +39,9 @@ def test_multi_doc_needs_two_documents():
     assert any(">= 2 documents" in e for e in validate({"cases": [c]}, KNOWN))
 
 
-@pytest.mark.parametrize("path", sorted((ROOT / "testsets" / "rag").rglob("*.json")))
+# the synthetic certification set only; the real-world set (Part 2b) has its own validator,
+# scripts/validate_real_testset.py, because its gold ids live in the locally built real corpus
+@pytest.mark.parametrize("path", sorted((ROOT / "testsets" / "rag" / "policies").glob("*.json")))
 def test_repo_rag_testsets_are_valid_and_composed_as_briefed(path):
     ts = json.loads(path.read_text())
     assert validate(ts, KNOWN) == []
