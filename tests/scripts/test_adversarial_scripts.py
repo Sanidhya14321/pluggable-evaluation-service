@@ -189,11 +189,11 @@ def _finish(tmp_path, monkeypatch, a, b, expect=None, exits=(0, 1, 0)):
 
 def test_verdict_key_excludes_latency_and_keeps_na_value_none():
     key = re_.verdict_key(_rep(BASE))
-    assert key == [
-        ("mrr", "q01", "pass", 1.0, "gold at rank 1"),
-        ("context_recall", "q27", "na", None, "unanswerable question: no gold chunks"),
-    ]
-    assert key[1][3] is None  # NA stays None, never 0
+    assert key == {  # keyed by (check, case) since the positional-diff fix
+        ("mrr", "q01"): ("pass", 1.0, "gold at rank 1"),
+        ("context_recall", "q27"): ("na", None, "unanswerable question: no gold chunks"),
+    }
+    assert key[("context_recall", "q27")][1] is None  # NA stays None, never 0
     assert re_.verdict_key(_rep(BASE)) == re_.verdict_key(copy.deepcopy(_rep(BASE)))
 
 

@@ -71,3 +71,19 @@ def test_connector_errors_make_the_run_incomplete_even_if_identical(tmp_path):
             }
         )
     assert _finish(tmp_path, runs) == 1
+
+
+def test_one_extra_row_is_one_difference_not_a_cascade():
+    a, b = _rep("a"), _rep("b")
+    a["results"].insert(
+        0,
+        {
+            "check": "__connector__",
+            "case_id": "q0",
+            "status": "error",
+            "value": None,
+            "reason": "502",
+        },
+    )
+    ka, kb = re_.verdict_key(a), re_.verdict_key(b)
+    assert [k for k in ka.keys() | kb.keys() if ka.get(k) != kb.get(k)] == [("__connector__", "q0")]

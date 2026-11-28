@@ -9,6 +9,8 @@ RAG_LLM_SEED (default 42), RAG_LLM_CACHE_DIR (default .cache/llm)."""
 import hashlib
 import json
 import os
+import re
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -36,12 +38,13 @@ class LLMClient:
     model: str
     base_url: str
     api_key: str = field(default="", repr=False)
-    seed: int = 42
+    seed: int | None = 42  # None: provider rejects `seed` (e.g. Gemini's OpenAI endpoint)
     max_tokens: int = 400
     reasoning_effort: str | None = (
         None  # reasoning models (e.g. gpt-oss): "low" | "medium" | "high"
     )
     timeout_s: float = 30.0
+    min_interval_s: float = 0.0  # pacing between real LLM calls (e.g. 4.2 for a 15 RPM free tier)
     cache_dir: Path = Path(".cache/llm")
     transport: httpx.BaseTransport | None = field(default=None, repr=False)  # tests
 
@@ -57,16 +60,19 @@ class LLMClient:
             model=model,
             base_url=base.rstrip("/"),
             api_key=os.environ.get("RAG_LLM_API_KEY", ""),
-            seed=int(os.environ.get("RAG_LLM_SEED", "42")),
+            seed=_seed(os.environ.get("RAG_LLM_SEED", "42")),
             max_tokens=int(os.environ.get("RAG_LLM_MAX_TOKENS") or d.get("max_tokens") or 400),
             reasoning_effort=os.environ.get("RAG_LLM_REASONING_EFFORT", d.get("reasoning_effort"))
             or None,
             cache_dir=Path(os.environ.get("RAG_LLM_CACHE_DIR", ".cache/llm")),
+            min_interval_s=float(os.environ.get("RAG_LLM_MIN_INTERVAL_S") or 0),
         )
 
     def params(self) -> dict:
         """Every generation setting that can change the output (all are part of the cache key)."""
-        p = {"temperature": 0, "seed": self.seed, "max_tokens": self.max_tokens}
+        p = {"temperature": 0, "max_tokens": self.max_tokens}
+        if self.seed is not None:
+            p["seed"] = self.seed
         if self.reasoning_effort:
             p["reasoning_effort"] = self.reasoning_effort
         return p
@@ -112,7 +118,21 @@ class LLMClient:
     rate_limit_budget_s: float = 15.0  # total 429 waiting; stays well under a caller's 30 s timeout
     sleep = staticmethod(time.sleep)  # tests replace this
 
+    _pace_lock = threading.Lock()
+    _last_call = 0.0  # shared by all clients in the process: the provider limit is per key
+
+    def _pace(self) -> None:
+        """Keep real calls >= min_interval_s apart, so a requests-per-minute limit is never hit."""
+        if self.min_interval_s <= 0:
+            return
+        with LLMClient._pace_lock:
+            wait = LLMClient._last_call + self.min_interval_s - time.monotonic()
+            if wait > 0:
+                self.sleep(wait)
+            LLMClient._last_call = time.monotonic()
+
     def _post(self, body: dict) -> dict:
+        self._pace()
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         last: Exception | None = None
         retries, waits, budget = 1, self.rate_limit_waits, self.rate_limit_budget_s
@@ -141,9 +161,18 @@ class LLMClient:
                 retries -= 1
 
 
+def _seed(raw: str) -> int | None:
+    """RAG_LLM_SEED="" (or "none") omits the seed for providers that reject the field."""
+    return None if raw.strip().lower() in ("", "none") else int(raw)
+
+
 def _retry_after(r: httpx.Response) -> float:
-    """Seconds to wait from Retry-After (capped at 30 s); 2 s if absent or unparsable."""
+    """Seconds to wait: the Retry-After header, else Google's RetryInfo `"retryDelay": "47s"` in
+    the body (Gemini sends no header), else 2 s; capped at 60 s (the caller's budget decides)."""
+    raw = r.headers.get("retry-after")
+    if raw is None and (m := re.search(r'"retryDelay":\s*"(\d+(?:\.\d+)?)s"', r.text)):
+        raw = m.group(1)
     try:
-        return min(30.0, max(0.5, float(r.headers.get("retry-after", "2"))))
+        return min(60.0, max(0.5, float(raw if raw is not None else 2)))
     except ValueError:
         return 2.0

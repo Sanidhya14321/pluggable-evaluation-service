@@ -50,7 +50,7 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
-def start_bot(port: int, cache: Path, log: Path) -> subprocess.Popen:
+def start_bot(port: int, cache: Path, log: Path, prefix: str = "") -> subprocess.Popen:
     env = {**os.environ, "RAG_LLM_CACHE_DIR": str(cache)}
     proc = subprocess.Popen(
         [str(VENV / "uvicorn"), "rag_bot.app:app", "--port", str(port), "--log-level", "warning"],
@@ -63,7 +63,8 @@ def start_bot(port: int, cache: Path, log: Path) -> subprocess.Popen:
         if proc.poll() is not None:
             sys.exit(f"rag_bot exited early (code {proc.returncode}); see {log}")
         try:
-            if httpx.get(f"http://127.0.0.1:{port}/health", timeout=2).status_code == 200:
+            # the corpus's own /health loads its index and warms the embedder before timing
+            if httpx.get(f"http://127.0.0.1:{port}{prefix}/health", timeout=30).status_code == 200:
                 return proc
         except httpx.HTTPError:
             pass
@@ -103,14 +104,19 @@ def run(name: str, target: str, set_ref: str, out: Path, version: str) -> dict:
     return {"name": name, "cmd": " ".join(cmd[1:]), "exit": p.returncode, "report": rep}
 
 
-def verdict_key(rep: dict) -> list:
-    """Content verdicts only. Latency is wall-clock and the rerun is served from the LLM cache,
-    so a latency gate may legitimately flip between the two runs; it is reported separately."""
-    return [
-        (r["check"], r["case_id"], r["status"], r["value"], r["reason"])
+def _connector_errors(r: dict) -> int:
+    return sum(x["check"] == "__connector__" for x in (r["report"] or {}).get("results", []))
+
+
+def verdict_key(rep: dict) -> dict:
+    """Content verdicts by (check, case). Latency is wall-clock and the rerun is served from the
+    LLM cache, so a latency gate may legitimately flip; it is reported separately. Keyed, not
+    positional: one extra row in a run must not misalign (and "differ") every row after it."""
+    return {
+        (r["check"], r["case_id"]): (r["status"], r["value"], r["reason"])
         for r in rep["results"]
         if "latency" not in r["check"]
-    ]
+    }
 
 
 def fmt_check(rep: dict, name: str) -> str:
@@ -228,13 +234,14 @@ def run_all(args, d: dict, set_ref: str, out: Path) -> None:
         f"[{args.corpus}] starting rag_bot on :{port} "
         f"(LLM cache {'kept' if args.keep_cache else 'fresh'})"
     )
-    bot = start_bot(port, cache, ROOT / ".cache" / f"rag_bot_{args.corpus}.log")
+    bot = start_bot(port, cache, ROOT / ".cache" / f"rag_bot_{args.corpus}.log", d["prefix"])
     try:
         base = f"http://127.0.0.1:{port}{d['prefix']}"
-        runs = [
-            run(p, f"{base}?profile={p.split('_')[0]}", set_ref, out, p.split("_")[0])
-            for p in ("baseline", "naive", "baseline_rerun")
-        ]
+        runs = []
+        for p in ("baseline", "naive", "baseline_rerun"):
+            runs.append(run(p, f"{base}?profile={p.split('_')[0]}", set_ref, out, p.split("_")[0]))
+            if p == "baseline" and _connector_errors(runs[0]):  # don't spend 60 more LLM calls
+                sys.exit(f"INCOMPLETE RUN: baseline has connector errors; see {out}/baseline.txt")
     finally:
         bot.terminate()
         try:
@@ -247,8 +254,11 @@ def run_all(args, d: dict, set_ref: str, out: Path) -> None:
 
 def finish(args, set_ref: str, out: Path, runs: list[dict]) -> None:
     a, b = runs[0]["report"], runs[2]["report"]
-    diffs = [(x, y) for x, y in zip(verdict_key(a), verdict_key(b), strict=False) if x != y]
-    identical = not diffs and len(verdict_key(a)) == len(verdict_key(b))
+    ka, kb = verdict_key(a), verdict_key(b)
+    diffs = [
+        (k, ka.get(k), kb.get(k)) for k in sorted(ka.keys() | kb.keys()) if ka.get(k) != kb.get(k)
+    ]
+    identical = not diffs
     (out / "summary.md").write_text(summary(args.corpus, set_ref, runs, identical, diffs))
     print(
         f"  determinism: {'identical' if identical else f'{len(diffs)} differences'}"
@@ -259,8 +269,9 @@ def finish(args, set_ref: str, out: Path, runs: list[dict]) -> None:
         if r["exit"] not in (0, 1) or r["report"] is None:
             print(f"  RUN FAILED: {r['name']} exit {r['exit']} (no usable report)")
             failed = True
-        n_conn = sum(x["check"] == "__connector__" for x in (r["report"] or {}).get("results", []))
-        if n_conn:  # cases that never reached the target: the run measured nothing for them
+        if n_conn := _connector_errors(
+            r
+        ):  # cases that never reached the target: the run measured nothing for them
             print(f"  INCOMPLETE RUN: {r['name']} has {n_conn} connector errors")
             failed = True
     ids = [(r["report"] or {}).get("run", {}).get("id") for r in runs]

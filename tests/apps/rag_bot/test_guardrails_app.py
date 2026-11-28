@@ -377,3 +377,45 @@ def test_rate_limit_longer_than_budget_fails_fast_with_reason():
     with pytest.raises(LLMError, match="rate limited"):
         c._post({"messages": []})
     assert waits == []  # 30 s > 15 s budget: no waiting at all
+
+
+def test_empty_seed_env_omits_seed_from_request(monkeypatch):
+    from rag_bot.llm import LLMClient
+
+    monkeypatch.setenv("RAG_LLM_MODEL", "m")
+    monkeypatch.setenv("RAG_LLM_BASE_URL", "http://llm/v1")
+    monkeypatch.setenv("RAG_LLM_SEED", "")
+    assert "seed" not in LLMClient.from_env().params()
+    monkeypatch.setenv("RAG_LLM_SEED", "7")
+    assert LLMClient.from_env().params()["seed"] == 7
+
+
+def test_google_retry_delay_in_body_is_honoured():
+    import httpx
+
+    from rag_bot.llm import _retry_after
+
+    body = '[{"error": {"details": [{"@type": "x.RetryInfo", "retryDelay": "47s"}]}}]'
+    assert _retry_after(httpx.Response(429, text=body)) == 47.0
+    assert _retry_after(httpx.Response(429, headers={"retry-after": "3"}, text=body)) == 3.0
+    assert _retry_after(httpx.Response(429, text="{}")) == 2.0
+
+
+def test_min_interval_paces_real_calls():
+    import httpx
+
+    from rag_bot.llm import LLMClient
+
+    ok = {"choices": [{"message": {"content": "x"}, "finish_reason": "stop"}], "model": "m"}
+    c = LLMClient(
+        "m",
+        "http://llm/v1",
+        min_interval_s=4.0,
+        transport=httpx.MockTransport(lambda req: httpx.Response(200, json=ok)),
+    )
+    waits = []
+    c.sleep = waits.append
+    LLMClient._last_call = 0.0
+    c._post({"messages": []})
+    c._post({"messages": []})  # immediately after: must wait ~4 s
+    assert len(waits) == 1 and 3.5 < waits[0] <= 4.0

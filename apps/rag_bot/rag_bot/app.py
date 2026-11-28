@@ -11,6 +11,7 @@ The default corpus is env CORPUS (else config.yaml's default_corpus).
 Run: uvicorn rag_bot.app:app (from apps/rag_bot). RAG_INDEX_STRICT=1 refuses to start with an
 index built from a different corpus; RAG_LLM_* configure the pinned model (see llm.py)."""
 
+import logging
 import os
 import threading
 
@@ -21,6 +22,8 @@ from rag_bot.index import CorpusMismatch, Index, build_or_load
 from rag_bot.llm import LLMClient, LLMError, LLMNotConfigured
 from rag_bot.pipeline import answer, public_config
 from rag_bot.schemas import AskRequest, AskResponse
+
+log = logging.getLogger("rag_bot")
 
 
 def create_app(cfg: dict | None = None, index: Index | None = None, llm=None) -> FastAPI:
@@ -47,7 +50,9 @@ def create_app(cfg: dict | None = None, index: Index | None = None, llm=None) ->
                 except KeyError as exc:
                     raise HTTPException(400, str(exc)) from exc
                 try:
-                    indexes[name] = build_or_load(c, strict=strict)
+                    idx = build_or_load(c, strict=strict)
+                    idx.embedder.encode(["warm-up"], query=True)  # load the model now, not on
+                    indexes[name] = idx  # the first question (~4 s cold start on CPU)
                 except (CorpusMismatch, FileNotFoundError) as exc:
                     raise HTTPException(503, f"corpus {name!r} unavailable: {exc}") from exc
                 cfgs[name] = c
@@ -72,6 +77,7 @@ def create_app(cfg: dict | None = None, index: Index | None = None, llm=None) ->
         except LLMNotConfigured as exc:
             raise HTTPException(503, str(exc)) from exc
         except LLMError as exc:
+            log.warning("502 from LLM: %s", exc)  # the reason survives in the server log
             raise HTTPException(502, str(exc)) from exc
 
     def corpus_payload(corpus: str | None) -> dict:
