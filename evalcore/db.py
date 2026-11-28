@@ -93,6 +93,11 @@ def _existing(s: Session, ts: TestSet) -> TestSetRecord | None:
         TestSetRecord.name == ts.name, TestSetRecord.version == ts.version
     )
     existing = s.exec(stmt).first()
+    if existing and existing.plugin != ts.plugin:
+        raise ChecksumConflict(
+            f"{ts.name}@v{ts.version} is recorded for plugin {existing.plugin!r}, "
+            f"but the file now says {ts.plugin!r} — published sets are immutable"
+        )
     if existing and existing.checksum != ts.checksum:
         raise ChecksumConflict(
             f"{ts.name}@v{ts.version} is recorded with checksum {existing.checksum[:12]}…, "

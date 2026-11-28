@@ -69,3 +69,21 @@
   the guardian fixes changed on purpose: an error summary carrying a value, publishing an edited fork
   without review, and the cut body. I rewrote them to assert the new intended behaviour and kept
   each test's intent. None was deleted or loosened.
+
+### 2026-11-28 — `/milestone core`
+- **Prompt:** `/milestone core`, with both agents scoped to what changed since their first pass so
+  they wouldn't redo it.
+- **core-guardian (second pass):** confirmed all 6 earlier fixes, then found 3 new defects:
+  1. A malformed thresholds YAML (top-level list, syntax error) raised AttributeError and exited
+     **1**, which looks like "not certified". It is now a ThresholdError (exit 2, HTTP 400).
+  2. A connector `raw` that won't serialise crashed the run, because serialisation happened
+     outside the try block. It is now checked inside `_invoke`, so it becomes a connector error.
+  3. **A regression I introduced:** after adding `reviewed_hash`, `testset list` and `show` still
+     read the plain `reviewed` flag. The review screen said "0 unreviewed" while `publish` refused.
+     Now both show "EDITED AFTER REVIEW (needs re-review)".
+  - Also found: the published `v1.json` was untracked, so a deploy would have had nothing to run.
+    The database copy now cross-checks `plugin` too. The LLM run seed is cleared after each run.
+- **test-author (second pass):** 25 tests for the echo connector's full-body and size limit, URL
+  joining, review-hash behaviour through the CLI, and the repo's published set. No new bugs.
+- **Lesson:** each fix needed its own review. The review-hash fix closed one gap and opened a
+  display bug next to it. A second guardian pass caught it; my own tests only covered `publish`.

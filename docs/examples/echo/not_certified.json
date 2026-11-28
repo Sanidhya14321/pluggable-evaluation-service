@@ -1,0 +1,293 @@
+{
+  "run": {
+    "id": "5e04924b0689",
+    "plugin": "echo",
+    "plugin_version": "0.1.0",
+    "testset_name": "echo",
+    "testset_version": 1,
+    "testset_checksum": "50851b9cbe29da7201c7a7cb2995855d507e46f1db043f39c2e23e03c08836ed",
+    "target_url": "http://127.0.0.1:8766",
+    "target_version": "faulty",
+    "config_hash": "c9e8bf7607b5f396d9ba45b217d7b3192a070b8c6d1fb1d4e6ab12cc961a4ebe",
+    "seed": 42,
+    "started_at": "2026-11-28T09:55:00.455553Z",
+    "llm_model": null,
+    "finished_at": "2026-11-28T09:55:00.815695Z",
+    "certified": false
+  },
+  "certified": false,
+  "decision_reason": "blocked by: body_contains (fail), status_ok (fail)",
+  "metrics": {
+    "latency_ms": {
+      "p50": 8.883458969648927,
+      "p95": 246.95884197717527,
+      "n": 5
+    },
+    "ttft_ms": null
+  },
+  "llm_model": null,
+  "checks": [
+    {
+      "name": "body_contains",
+      "level": "case",
+      "required": true,
+      "status": "fail",
+      "reason": "pass rate 50.0% < required 100%; 2 pass, 2 fail, 1 NA excluded",
+      "value": 0.5,
+      "ci": [
+        0.0,
+        1.0
+      ],
+      "n": 4,
+      "counts": {
+        "pass": 2,
+        "fail": 2,
+        "na": 1,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "body_contains",
+          "level": "case",
+          "case_id": "ok-body",
+          "status": "fail",
+          "reason": "GET /ok body 'degraded' lacks 'ok'",
+          "evidence": "run/5e04924b0689/case/ok-body",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "body_contains",
+          "level": "case",
+          "case_id": "ok-body-only",
+          "status": "fail",
+          "reason": "GET /ok body 'degraded' lacks 'ok'",
+          "evidence": "run/5e04924b0689/case/ok-body-only",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ],
+      "na": [
+        {
+          "check": "body_contains",
+          "level": "case",
+          "case_id": "ok-status",
+          "status": "na",
+          "reason": "case has no \"contains\" expectation",
+          "evidence": "run/5e04924b0689/case/ok-status",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "status_ok",
+      "level": "case",
+      "required": true,
+      "status": "fail",
+      "reason": "pass rate 50.0% < required 100%; 2 pass, 2 fail, 1 NA excluded",
+      "value": 0.5,
+      "ci": [
+        0.0,
+        1.0
+      ],
+      "n": 4,
+      "counts": {
+        "pass": 2,
+        "fail": 2,
+        "na": 1,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "status_ok",
+          "level": "case",
+          "case_id": "ok-status",
+          "status": "fail",
+          "reason": "GET /ok returned 503, expected 200",
+          "evidence": "run/5e04924b0689/case/ok-status",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "status_ok",
+          "level": "case",
+          "case_id": "ok-body",
+          "status": "fail",
+          "reason": "GET /ok returned 503, expected 200",
+          "evidence": "run/5e04924b0689/case/ok-body",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ],
+      "na": [
+        {
+          "check": "status_ok",
+          "level": "case",
+          "case_id": "ok-body-only",
+          "status": "na",
+          "reason": "case declares no expected status",
+          "evidence": "run/5e04924b0689/case/ok-body-only",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "latency_p95_ms",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "latency p50=8.9ms p95=247.0ms over n=5 [247 meets <= 1000]",
+      "value": 246.95884197717527,
+      "ci": [
+        8.23006717255339,
+        305.44091697083786
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": []
+    }
+  ],
+  "results": [
+    {
+      "check": "status_ok",
+      "level": "case",
+      "case_id": "ok-status",
+      "status": "fail",
+      "reason": "GET /ok returned 503, expected 200",
+      "evidence": "run/5e04924b0689/case/ok-status",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "status_ok",
+      "level": "case",
+      "case_id": "ok-body",
+      "status": "fail",
+      "reason": "GET /ok returned 503, expected 200",
+      "evidence": "run/5e04924b0689/case/ok-body",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "status_ok",
+      "level": "case",
+      "case_id": "slow",
+      "status": "pass",
+      "reason": "GET /slow returned 200 as expected",
+      "evidence": "run/5e04924b0689/case/slow",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "status_ok",
+      "level": "case",
+      "case_id": "fail-is-500",
+      "status": "pass",
+      "reason": "GET /fail returned 500 as expected",
+      "evidence": "run/5e04924b0689/case/fail-is-500",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "status_ok",
+      "level": "case",
+      "case_id": "ok-body-only",
+      "status": "na",
+      "reason": "case declares no expected status",
+      "evidence": "run/5e04924b0689/case/ok-body-only",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "body_contains",
+      "level": "case",
+      "case_id": "ok-status",
+      "status": "na",
+      "reason": "case has no \"contains\" expectation",
+      "evidence": "run/5e04924b0689/case/ok-status",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "body_contains",
+      "level": "case",
+      "case_id": "ok-body",
+      "status": "fail",
+      "reason": "GET /ok body 'degraded' lacks 'ok'",
+      "evidence": "run/5e04924b0689/case/ok-body",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "body_contains",
+      "level": "case",
+      "case_id": "slow",
+      "status": "pass",
+      "reason": "GET /slow body contains 'slow'",
+      "evidence": "run/5e04924b0689/case/slow",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "body_contains",
+      "level": "case",
+      "case_id": "fail-is-500",
+      "status": "pass",
+      "reason": "GET /fail body contains 'fail'",
+      "evidence": "run/5e04924b0689/case/fail-is-500",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "body_contains",
+      "level": "case",
+      "case_id": "ok-body-only",
+      "status": "fail",
+      "reason": "GET /ok body 'degraded' lacks 'ok'",
+      "evidence": "run/5e04924b0689/case/ok-body-only",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "latency_p95_ms",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "latency p50=8.9ms p95=247.0ms over n=5 [247 meets <= 1000]",
+      "evidence": "run/5e04924b0689/check/latency_p95_ms",
+      "value": 246.95884197717527,
+      "ci": [
+        8.23006717255339,
+        305.44091697083786
+      ],
+      "low_confidence": true
+    }
+  ]
+}

@@ -71,6 +71,7 @@ def _invoke(plugin: Plugin, case: Case, target: TargetConfig) -> Observation:
                 raise ValueError(f"connector reported invalid {field}={x!r}")
         if obs.error:
             raise RuntimeError(f"connector set error: {obs.error}")
+        obs.model_dump_json()  # the observation is stored as evidence: it must serialise
         return obs
     except Exception as exc:  # crash → recorded, never swallowed
         return Observation(error=f"{type(exc).__name__}: {exc}")
@@ -122,7 +123,10 @@ _RUN_LOCK = threading.Lock()
 def run(*args: Any, **kwargs: Any) -> "RunOutcome":
     """See _run. Holds the process-wide run lock."""
     with _RUN_LOCK:
-        return _run(*args, **kwargs)
+        try:
+            return _run(*args, **kwargs)
+        finally:
+            llm.end_run()
 
 
 def _run(

@@ -106,7 +106,7 @@ def ts_list() -> None:
         draft = ""
         if testsets.has_draft(name):
             d = testsets.load_draft(name)
-            left = sum(not c.reviewed for c in d.cases)
+            left = sum(not testsets.is_reviewed(c) for c in d.cases)
             draft = f"  draft: {len(d.cases)} cases, {left} unreviewed"
         typer.echo(f"{name}  published: {[f'v{v}' for v in versions] or '-'}{draft}")
 
@@ -129,7 +129,12 @@ def ts_show(
         head += f" v{ts.version} sha256={ts.checksum} (verified)"
     typer.echo(head)
     for c in ts.cases:
-        mark = f"reviewed by {c.reviewed_by}" if c.reviewed else "UNREVIEWED"
+        if testsets.is_reviewed(c):
+            mark = f"reviewed by {c.reviewed_by}"
+        elif c.reviewed:
+            mark = f"EDITED AFTER REVIEW by {c.reviewed_by} (needs re-review)"
+        else:
+            mark = "UNREVIEWED"
         typer.echo(f"  {c.id:<20} source={c.source:<5} {mark}")
         typer.echo(f"      input={c.input}  expected={c.expected}")
 
@@ -148,7 +153,7 @@ def ts_review(
         ts = testsets.review(name, case, all_cases=all_after_reading, by=by or getpass.getuser())
     except testsets.TestSetError as exc:
         _fail(str(exc))
-    left = sum(not c.reviewed for c in ts.cases)
+    left = sum(not testsets.is_reviewed(c) for c in ts.cases)
     typer.echo(f"{name}: {len(ts.cases) - left}/{len(ts.cases)} reviewed")
 
 

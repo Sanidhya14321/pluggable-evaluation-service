@@ -193,3 +193,31 @@ def test_execute_refuses_set_that_disagrees_with_db(stub_plugin_env, publish_set
         runner.execute(engine, plugin="fake", set_ref="s@1", target=TARGET)
     with Session(engine) as s:
         assert s.exec(select(db.Run)).all() == []  # refused before running
+
+
+class _UnserialisableConnector(fakes.FakeConnector):
+    def invoke(self, case, target):
+        obs = super().invoke(case, target)
+        return obs.model_copy(update={"raw": {"handle": object()}})
+
+
+def test_unserialisable_raw_is_connector_error_not_crash(publish_set):
+    plug = fakes.Plugin("fake", "0", _UnserialisableConnector(), (fakes.x_positive,))
+    out = runner.run(_set(publish_set, [1]), plug, TARGET, TH)
+    (conn,) = [r for r in out.results if r.check_name == decide.CONNECTOR_CHECK]
+    assert conn.status == "error" and not out.decision.certified
+
+
+def test_db_copy_with_different_plugin_is_refused(stub_plugin_env, publish_set, tmp_path):
+    engine = db.get_engine(f"sqlite:///{tmp_path / 'p.db'}")
+    ts = publish_set("s", "fake", [Case(id="a", input={"x": 1})])
+    db.save_testset(engine, ts.model_copy(update={"plugin": "other"}))
+    with pytest.raises(db.ChecksumConflict, match="plugin"):
+        db.check_testset(engine, ts)
+
+
+def test_llm_run_seed_is_cleared_after_a_run(publish_set):
+    from evalcore import llm
+
+    runner.run(_set(publish_set, [1]), fakes.make(), TARGET, TH, seed=7)
+    assert llm._RUN_SEED is None

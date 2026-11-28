@@ -1,0 +1,247 @@
+{
+  "run": {
+    "id": "6e960298caae",
+    "plugin": "echo",
+    "plugin_version": "0.1.0",
+    "testset_name": "echo",
+    "testset_version": 1,
+    "testset_checksum": "50851b9cbe29da7201c7a7cb2995855d507e46f1db043f39c2e23e03c08836ed",
+    "target_url": "http://127.0.0.1:8765",
+    "target_version": "healthy",
+    "config_hash": "c9e8bf7607b5f396d9ba45b217d7b3192a070b8c6d1fb1d4e6ab12cc961a4ebe",
+    "seed": 42,
+    "started_at": "2026-11-28T09:54:59.297739Z",
+    "llm_model": null,
+    "finished_at": "2026-11-28T09:54:59.667304Z",
+    "certified": true
+  },
+  "certified": true,
+  "decision_reason": "all 3 applicable required checks pass",
+  "metrics": {
+    "latency_ms": {
+      "p50": 8.593207981903106,
+      "p95": 246.84255796018982,
+      "n": 5
+    },
+    "ttft_ms": null
+  },
+  "llm_model": null,
+  "checks": [
+    {
+      "name": "body_contains",
+      "level": "case",
+      "required": true,
+      "status": "pass",
+      "reason": "pass rate 100.0% >= required 100%; 4 pass, 0 fail, 1 NA excluded",
+      "value": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "n": 4,
+      "counts": {
+        "pass": 4,
+        "fail": 0,
+        "na": 1,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": [
+        {
+          "check": "body_contains",
+          "level": "case",
+          "case_id": "ok-status",
+          "status": "na",
+          "reason": "case has no \"contains\" expectation",
+          "evidence": "run/6e960298caae/case/ok-status",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "latency_p95_ms",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "latency p50=8.6ms p95=246.8ms over n=5 [246.8 meets <= 1000]",
+      "value": 246.84255796018982,
+      "ci": [
+        8.055799582507461,
+        303.71395795373246
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "status_ok",
+      "level": "case",
+      "required": true,
+      "status": "pass",
+      "reason": "pass rate 100.0% >= required 100%; 4 pass, 0 fail, 1 NA excluded",
+      "value": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "n": 4,
+      "counts": {
+        "pass": 4,
+        "fail": 0,
+        "na": 1,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": [
+        {
+          "check": "status_ok",
+          "level": "case",
+          "case_id": "ok-body-only",
+          "status": "na",
+          "reason": "case declares no expected status",
+          "evidence": "run/6e960298caae/case/ok-body-only",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "check": "status_ok",
+      "level": "case",
+      "case_id": "ok-status",
+      "status": "pass",
+      "reason": "GET /ok returned 200 as expected",
+      "evidence": "run/6e960298caae/case/ok-status",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "status_ok",
+      "level": "case",
+      "case_id": "ok-body",
+      "status": "pass",
+      "reason": "GET /ok returned 200 as expected",
+      "evidence": "run/6e960298caae/case/ok-body",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "status_ok",
+      "level": "case",
+      "case_id": "slow",
+      "status": "pass",
+      "reason": "GET /slow returned 200 as expected",
+      "evidence": "run/6e960298caae/case/slow",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "status_ok",
+      "level": "case",
+      "case_id": "fail-is-500",
+      "status": "pass",
+      "reason": "GET /fail returned 500 as expected",
+      "evidence": "run/6e960298caae/case/fail-is-500",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "status_ok",
+      "level": "case",
+      "case_id": "ok-body-only",
+      "status": "na",
+      "reason": "case declares no expected status",
+      "evidence": "run/6e960298caae/case/ok-body-only",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "body_contains",
+      "level": "case",
+      "case_id": "ok-status",
+      "status": "na",
+      "reason": "case has no \"contains\" expectation",
+      "evidence": "run/6e960298caae/case/ok-status",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "body_contains",
+      "level": "case",
+      "case_id": "ok-body",
+      "status": "pass",
+      "reason": "GET /ok body contains 'ok'",
+      "evidence": "run/6e960298caae/case/ok-body",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "body_contains",
+      "level": "case",
+      "case_id": "slow",
+      "status": "pass",
+      "reason": "GET /slow body contains 'slow'",
+      "evidence": "run/6e960298caae/case/slow",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "body_contains",
+      "level": "case",
+      "case_id": "fail-is-500",
+      "status": "pass",
+      "reason": "GET /fail body contains 'fail'",
+      "evidence": "run/6e960298caae/case/fail-is-500",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "body_contains",
+      "level": "case",
+      "case_id": "ok-body-only",
+      "status": "pass",
+      "reason": "GET /ok body contains 'ok'",
+      "evidence": "run/6e960298caae/case/ok-body-only",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "latency_p95_ms",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "latency p50=8.6ms p95=246.8ms over n=5 [246.8 meets <= 1000]",
+      "evidence": "run/6e960298caae/check/latency_p95_ms",
+      "value": 246.84255796018982,
+      "ci": [
+        8.055799582507461,
+        303.71395795373246
+      ],
+      "low_confidence": true
+    }
+  ]
+}

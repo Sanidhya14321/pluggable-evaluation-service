@@ -1,0 +1,93 @@
+{
+  "name": "echo",
+  "plugin": "echo",
+  "description": "Reference set for the echo target: status codes, body content, and NA handling.",
+  "status": "published",
+  "version": 1,
+  "checksum": "50851b9cbe29da7201c7a7cb2995855d507e46f1db043f39c2e23e03c08836ed",
+  "parent_version": null,
+  "published_at": "2026-11-28T09:54:25+00:00",
+  "cases": [
+    {
+      "id": "ok-status",
+      "input": {
+        "path": "/ok"
+      },
+      "expected": {
+        "status": 200
+      },
+      "tags": [
+        "status-only"
+      ],
+      "source": "llm",
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "14565abdffcd13ca04df05efc21e277d361778b31ba1fa91f4dcc76f9d0db732"
+    },
+    {
+      "id": "ok-body",
+      "input": {
+        "path": "/ok"
+      },
+      "expected": {
+        "status": 200,
+        "contains": "ok"
+      },
+      "tags": [],
+      "source": "llm",
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "c27594636a801cbe3a6ccb91f107cc9d01a1024ebc5d726cab49c4306d873342"
+    },
+    {
+      "id": "slow",
+      "input": {
+        "path": "/slow"
+      },
+      "expected": {
+        "status": 200,
+        "contains": "slow"
+      },
+      "tags": [
+        "latency"
+      ],
+      "source": "llm",
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "4217c35386a6337ab1881ca6efc4d5ae47a605ef529844aba8dc6c24984d11e3"
+    },
+    {
+      "id": "fail-is-500",
+      "input": {
+        "path": "/fail"
+      },
+      "expected": {
+        "status": 500,
+        "contains": "fail"
+      },
+      "tags": [
+        "error-path"
+      ],
+      "source": "llm",
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "167546946db125ae67c01a7af19368400234fa07875a5d0528026cd9e289aa1f"
+    },
+    {
+      "id": "ok-body-only",
+      "input": {
+        "path": "/ok"
+      },
+      "expected": {
+        "contains": "ok"
+      },
+      "tags": [
+        "body-only"
+      ],
+      "source": "llm",
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "cc2357dadc3b607695a411366ee5a95a24abbc9e110a6f39adf8bc4927ad421f"
+    }
+  ]
+}

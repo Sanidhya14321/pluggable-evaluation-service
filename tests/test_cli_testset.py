@@ -35,3 +35,14 @@ def test_review_publish_show_fork_list(ts_root):
 
 def test_show_unknown_set_exit_2(ts_root):
     assert cli.invoke(app, ["testset", "show", "nope@1"]).exit_code == 2
+
+
+def test_list_and_show_flag_cases_edited_after_review(ts_root):
+    _draft(ts_root)
+    cli.invoke(app, ["testset", "review", "d", "--all-after-reading", "--by", "alice"])
+    d = testsets.load_draft("d", ts_root)
+    edited = d.cases[0].model_copy(update={"expected": {"status": 500}})  # still reviewed=True
+    testsets.save_draft(d.model_copy(update={"cases": [edited, d.cases[1]]}), ts_root)
+    assert "1 unreviewed" in cli.invoke(app, ["testset", "list"]).output
+    shown = cli.invoke(app, ["testset", "show", "d@draft"]).output
+    assert "EDITED AFTER REVIEW by alice" in shown and "reviewed by alice" in shown

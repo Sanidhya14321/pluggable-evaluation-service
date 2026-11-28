@@ -96,3 +96,11 @@ def test_error_summary_carries_no_value():
     rows = [_row("c", "pass"), _row("c", "error")]
     s = decide.decide(rows, {}, {"c": "case"}, seed=1).checks[0]
     assert s.status == "error" and s.value is None and s.ci is None
+
+
+@pytest.mark.parametrize("body", ["- a\n- b\n", "checks: [unclosed\n", "just a string\n"])
+def test_malformed_yaml_is_a_threshold_error(tmp_path, body):
+    p = tmp_path / "t.yaml"
+    p.write_text(body)
+    with pytest.raises(decide.ThresholdError):
+        decide.load_thresholds(p)

@@ -26,6 +26,12 @@ def start_run(seed: int) -> None:
     _RUN_SEED = seed
 
 
+def end_run() -> None:
+    """Called by the runner when a run finishes: clients outside a run use EVAL_SEED again."""
+    global _RUN_SEED
+    _RUN_SEED = None
+
+
 def used_models() -> list[str]:
     return sorted(_USED)
 

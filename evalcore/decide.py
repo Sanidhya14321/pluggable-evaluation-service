@@ -44,8 +44,11 @@ def load_thresholds(path: Path) -> dict[str, dict[str, Any]]:
     path = Path(path)
     if not path.exists():
         raise ThresholdError(f"thresholds file not found: {path}")
-    data = yaml.safe_load(path.read_text()) or {}
-    checks = data.get("checks")
+    try:
+        data = yaml.safe_load(path.read_text()) or {}
+    except yaml.YAMLError as exc:
+        raise ThresholdError(f"{path}: invalid YAML: {exc}") from exc
+    checks = data.get("checks") if isinstance(data, dict) else None
     if not isinstance(checks, dict):
         raise ThresholdError(f"{path}: expected a top-level 'checks:' mapping")
     return {name: _validate(path, name, cfg) for name, cfg in checks.items()}

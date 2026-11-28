@@ -40,6 +40,11 @@
 - **Checksum scope:** canonical JSON of the cases, with reviewer metadata (`reviewed`,
   `reviewed_by`, `reviewed_hash`) excluded, as the brief specifies. Case order counts.
   Reviewing never changes the checksum.
+  Set metadata is outside the checksum, because the brief defines it over cases. It is
+  protected in other ways:
+  - `name` and `version` must match the file path.
+  - `plugin` is checked against the database copy and against the requested plugin.
+  - `description` and `published_at` are informational only.
 - **Case-level aggregation:** pass rate = `pass / (pass + fail + error)`, with NA left out of
   both numerator and denominator. Any `error` makes the check `error`, whatever
   `min_pass_rate` is. An error summary carries no value; the counts explain it.
@@ -53,6 +58,8 @@
 - **Unconfigured checks are required.** A check that has no `min` or `max` configured and calls
   `ctx.threshold()` raises, so the result is `error`. A configured check that produced no
   results fails, which catches a renamed or removed check.
+- **Config errors are exit 2 / HTTP 400:** unknown plugin, unpublished or tampered set,
+  database copy disagreeing with the file, and missing, malformed or dishonest thresholds YAML.
 - **Exit codes:** 2 means the run could not start. It is distinct from 1, "not certified".
 - **Concurrency:** runs are serialised with a process-wide lock, because seeding and LLM-usage
   tracking are global. This is acceptable for synchronous `POST /runs`.

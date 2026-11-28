@@ -68,8 +68,38 @@ UI: `/ui/runs` → run page → **click 1** failing check → **click 2** failin
 raw evidence, every verdict).
 
 ## Example runs
-<!-- filled from docs/examples/echo/ once the echo test set is human-reviewed and published -->
-_Pending: the echo test set is drafted (5 cases, `source: llm`) and awaiting human review._
+Both runs use the same frozen set, `echo@v1` (sha256 `50851b9c…`, 5 cases, human-reviewed), and
+seed 42. Only the target changes. Full reports are in `docs/examples/echo/`.
+
+### Certified (exit 0): `make run-echo`
+```
+$ evalcore run --plugin echo --set echo@latest --target http://127.0.0.1:8765 --target-version healthy
+  STATUS  CHECK           VALUE  95% CI          N  REASON
+  PASS    body_contains   1      [1, 1]          4  pass rate 100.0% >= required 100%; 4 pass, 0 fail, 1 NA excluded (low confidence)
+  PASS    latency_p95_ms  246.8  [8.056, 303.7]  1  latency p50=8.6ms p95=246.8ms over n=5 [246.8 meets <= 1000] (low confidence)
+  PASS    status_ok       1      [1, 1]          4  pass rate 100.0% >= required 100%; 4 pass, 0 fail, 1 NA excluded (low confidence)
+  latency_ms: p50=8.6 p95=246.8 (n=5)
+CERTIFIED: all 3 applicable required checks pass
+$ echo $?
+0
+```
+
+### Not certified (exit 1): `make run-echo-broken` (target started with `ECHO_FAULT=1`, so `/ok` returns 503)
+```
+$ evalcore run --plugin echo --set echo@latest --target http://127.0.0.1:8766 --target-version faulty
+  STATUS  CHECK           VALUE  95% CI         N  REASON
+  FAIL    body_contains   0.5    [0, 1]         4  pass rate 50.0% < required 100%; 2 pass, 2 fail, 1 NA excluded (low confidence)
+  FAIL    status_ok       0.5    [0, 1]         4  pass rate 50.0% < required 100%; 2 pass, 2 fail, 1 NA excluded (low confidence)
+  PASS    latency_p95_ms  247    [8.23, 305.4]  1  latency p50=8.9ms p95=247.0ms over n=5 [247 meets <= 1000] (low confidence)
+NOT CERTIFIED: blocked by: body_contains (fail), status_ok (fail)
+$ echo $?
+1
+```
+Failing reasons name the cause, for example `GET /ok returned 503, expected 200` and
+`GET /ok body 'degraded' lacks 'ok'`. In the UI: run page → **click 1** `status_ok` → **click 2**
+`ok-body`, which shows that reason and the raw 503 response. Each case that declares nothing to
+compare is NA (one per check), and NA cases are excluded from the rate rather than scored 0.
+`low confidence` is flagged because n = 4 < 30.
 
 ## Deploy (Render)
 1. Push this repo to GitHub.
