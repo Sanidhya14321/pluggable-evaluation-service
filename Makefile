@@ -67,6 +67,12 @@ rag-ingest:                       # make rag-ingest CORPUS=real  (prints the cor
 rag-index:
 	cd apps/rag_bot && ../../$(PY) -m rag_bot.index --corpus $(CORPUS)
 
+rag-eval:                         # Part 2 step 5: baseline (exit 0) / naive (exit 1) / rerun
+	$(PY) scripts/rag_eval.py --corpus synthetic --expect baseline=0,naive=1
+
+rag-eval-real:                    # Part 2b step 4: same bot, same plugin, real corpus
+	$(PY) scripts/rag_eval.py --corpus real
+
 fetch-real:                       # GitLab + GitHub policy pages at pinned commits (Part 2b)
 	$(PY) scripts/fetch_real_corpus.py
 
