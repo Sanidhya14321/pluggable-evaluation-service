@@ -359,3 +359,21 @@ def test_dates_and_amounts_are_not_redacted(text):
         guardrails.redact(f"Effective {text} [POL-001#s1].", [])[0]
         == f"Effective {text} [POL-001#s1]."
     )
+
+
+def test_rate_limit_longer_than_budget_fails_fast_with_reason():
+    """A daily-quota 429 (Retry-After 30 s) must not stall past the evaluator's 30 s timeout."""
+    import httpx
+    import pytest
+
+    from rag_bot.llm import LLMClient, LLMError
+
+    def handler(req):
+        return httpx.Response(429, headers={"retry-after": "30"}, json={"error": "quota"})
+
+    c = LLMClient("m", "http://llm/v1", api_key="k", transport=httpx.MockTransport(handler))
+    waits = []
+    c.sleep = waits.append
+    with pytest.raises(LLMError, match="rate limited"):
+        c._post({"messages": []})
+    assert waits == []  # 30 s > 15 s budget: no waiting at all

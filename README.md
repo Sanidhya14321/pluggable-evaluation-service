@@ -102,6 +102,43 @@ Failing reasons name the cause, for example `GET /ok returned 503, expected 200`
 compare is NA (one per check), and NA cases are excluded from the rate rather than scored 0.
 `low confidence` is flagged because n = 4 < 30.
 
+### Option A: RAG bot (`make rag-eval`)
+The same frozen human-reviewed set is used for every run: `rag/policies@v1` (sha256
+`2af6e587…`, 36 cases, 10 unanswerable). The model is gpt-oss-120b on Groq, at temperature 0
+with seed 42. Only the bot's *profile* changes. Full reports and `summary.md` are in
+`docs/examples/rag/`.
+
+**Certified (exit 0), `baseline`** (hybrid top-5, retrieval gate, citation check):
+```
+$ evalcore run --plugin rag --set rag/policies --target "http://127.0.0.1:<port>?profile=baseline"
+  PASS    context_recall_mean      1       [1, 1]        mean context recall over 26 answerable cases
+  PASS    mrr_mean                 0.9808  [0.9423, 1]   lowest: q24 0.50
+  PASS    refusal_accuracy         1       [1, 1]        unanswerable cases refused: 10/10
+  PASS    over_refusal_rate        0       [0, 0]        answerable cases refused: 0/26
+  PASS    incorrect_answer_rate    0       [0, 0]        0/26 answered answerable cases are wrong
+  PASS    latency_p95_ms           5012    [4680, 5824]  latency p50=718.6ms p95=5012.3ms over n=36
+CERTIFIED: all 9 applicable required checks pass
+$ echo $?
+0
+```
+**Not certified (exit 1), `naive`** (dense top-2, no gate, no citation check):
+```
+  FAIL    incorrect_answer_rate    0.07692 [0, 0.1923]   2/26 answered answerable cases are wrong: ['q24', 'q26']
+NOT CERTIFIED: blocked by: incorrect_answer_rate (fail)
+$ echo $?
+1
+```
+- **q24:** naive retrieved the company-events alcohol rule and said alcohol is claimable with
+  director approval. The expense policy says it never is.
+- **q26:** naive never retrieved the relocation clawback and said there is no repayment. In fact
+  the allowance is recovered in full.
+- **Uncertainty:** every check is flagged *low confidence* (n = 26 or 10 < 30); the report shows
+  the CIs.
+- **Determinism:** a second baseline run gave identical content verdicts. Latency is wall-clock,
+  and the second run was served from the LLM cache.
+- **Real-world data:** see [`docs/REAL_WORLD_RESULTS.md`](docs/REAL_WORLD_RESULTS.md) for the same
+  bot and plugin on GitLab and GitHub policies.
+
 ## Data
 | dataset | where | licence | committed? | rebuild |
 |---|---|---|---|---|

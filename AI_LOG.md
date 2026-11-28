@@ -397,3 +397,46 @@
 - **Reproducibility:** `--check` gave identical outputs, including after deleting the cache and
   re-downloading. All 9 input files are pinned by sha256, and the LICENSE files stop the run if
   they change.
+
+### Part 2 close-out: automated evaluation, official runs, second review round
+- **Prompt:** "automate this process and complete part 2 completely".
+- **The review step:** I was about to run a delegated automated review, and found the human had
+  *already* reviewed and published both sets themselves, unchanged from my drafts. So nothing was
+  approved on their behalf. `scripts/auto_review.py` became a read-only label audit, and 66/66 cases
+  pass. Its `--apply` (delegated) mode was later used only for the 4 cases I rewrote in
+  real_policies v2. I fixed it first so it would not overwrite the human's review on the 26
+  unchanged cases.
+- **Automation:** `scripts/rag_eval.py` / `make rag-eval` starts the bot on a free port with a
+  fresh LLM cache, runs baseline → naive → baseline, diffs content verdicts and writes `summary.md`.
+  - **Synthetic, official:** baseline exit 0, naive exit 1 (2/26 wrong answers), identical rerun.
+- **Mistakes of mine caught in this stretch:**
+  1. The first `summary.md` recorded absolute paths (`/Users/<name>/…`), which would have published
+     the local username. Paths are now repo-relative.
+  2. My first determinism diff counted the latency *gate* flipping between a real run and a cached
+     rerun as nondeterminism. Content verdicts are now compared; latency is reported separately.
+  3. `make lint` failed but I piped it through `tail`, which hid the exit code, and committed anyway.
+     I fixed it in a follow-up commit and now check exit codes directly.
+  4. My lint fix introduced `out.relative_to(ROOT)`, which raised for out dirs outside the repo. The
+     test-author's tests caught it.
+  5. An intermediate Liquid-stripping regex also ate Hugo `{{% %}}` shortcodes, leaving `{}`.
+     Existing shortcode tests caught it.
+- **Real data v1, the honest picture:** baseline not certified, and some failures were *not* the
+  bot's fault. The core-guardian confirmed this independently.
+  - **Evaluator:** r05 "50 %" (narrow no-break space) vs key fact "50%". The bug is in the frozen
+    `plugins/rag` normaliser and will be fixed after Part 2b closes.
+  - **My labels:** r16 key fact too literal. r09 and r21 had facts duplicated in other chunks (my
+    duplicate check grepped "13 years" and missed "age 13 or older"). r23 "dress code" was covered by
+    GL-025 "Personal appearance": my absence check matched the *term*, not the *topic*. **The human
+    review didn't catch these either.**
+- **v2:** r09 and r21 were rewritten to single-location facts (under the frozen all-of recall, adding
+  a duplicate chunk as gold would just make recall 0.5), r16 got an alternative, and r23 was replaced
+  by a verified-absent topic. v1 results are kept as they ran.
+- **Second review round:** 2 guardian defects (scoring, stale reports) and 15 kept-failing
+  test-author findings (chunker, normaliser, app, scripts). All fixed. The real corpus was rebuilt
+  (only GL-038 changed by one word) and v2 still validates, so no v3 was needed.
+- **Real v2 run blocked by the LLM quota, not published.** The first attempt timed out on 15/30
+  cases: the bot waited up to 3 × 30 s on 429s, past the connector's fixed 30 s. The bot now caps
+  rate-limit waiting at 15 s and fails with a named "rate limited" error. The second attempt failed
+  fast (502 on 28/30). Groq's body confirmed the cause: the daily quota (200k tokens/day) was
+  exhausted, largely by the runs I stopped earlier. Both invalid outputs were deleted. Lesson: check
+  the provider's remaining daily budget before starting a ~100k-token evaluation.

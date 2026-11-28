@@ -1,5 +1,6 @@
 """Thin OpenAI-compatible chat client: pinned model id from env, temperature 0, seed,
-max_tokens 400, timeout + one retry (429s back off per Retry-After, up to 3 waits), disk cache
+max_tokens 400, timeout + one retry (429s back off per Retry-After, up to 3 waits / 15 s),
+disk cache
 keyed on sha256(model + messages).
 
 Env: RAG_LLM_MODEL (required; use a dated snapshot), RAG_LLM_BASE_URL, RAG_LLM_API_KEY,
@@ -108,19 +109,25 @@ class LLMClient:
         return Completion(content, served, cached=False)
 
     rate_limit_waits: int = 3
+    rate_limit_budget_s: float = 15.0  # total 429 waiting; stays well under a caller's 30 s timeout
     sleep = staticmethod(time.sleep)  # tests replace this
 
     def _post(self, body: dict) -> dict:
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         last: Exception | None = None
-        retries, waits = 1, self.rate_limit_waits
+        retries, waits, budget = 1, self.rate_limit_waits, self.rate_limit_budget_s
         with httpx.Client(timeout=self.timeout_s, transport=self.transport) as client:
             while True:
                 try:
                     r = client.post(f"{self.base_url}/chat/completions", json=body, headers=headers)
                     if r.status_code == 429 and waits > 0:  # rate limited: wait, don't burn a retry
-                        waits -= 1
-                        self.sleep(_retry_after(r))
+                        wait = _retry_after(r)
+                        if wait > budget:  # e.g. a daily quota: fail now, with the reason
+                            raise LLMError(
+                                f"LLM rate limited (Retry-After {wait:.0f}s); not waiting"
+                            )
+                        waits, budget = waits - 1, budget - wait
+                        self.sleep(wait)
                         continue
                     if r.status_code == 429 or r.status_code >= 500:
                         last = LLMError(f"LLM HTTP {r.status_code}: {r.text[:200]}")
