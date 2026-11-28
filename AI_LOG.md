@@ -512,3 +512,24 @@
   - no OpenML fallback, because it merges train and test;
   - a provenance `row_id`, because Adult has identical rows across files;
   - race is also kept out of the features (`protected`).
+
+### ml: step 2 — train gbm and logreg
+- **Prompt:** the Part 3 brief, step 2.
+- **Validation results (diagnostics only, optimistic):**
+
+  | model | threshold | AUC | F1 | accuracy | Brier |
+  |---|---|---|---|---|---|
+  | gbm | 0.4375 | 0.9325 | 0.7463 | 0.8787 | 0.0849 |
+  | logreg | 0.3216 | 0.9087 | 0.6976 | 0.8371 | 0.1003 |
+
+  gbm used lr 0.1, 15 leaves, l2 1.0 and 238 rounds. logreg used C 0.1. The test set was not
+  looked at.
+- **What the AI got wrong:** the first version defined the model wrapper classes in `train.py`.
+  Under `python -m ml_target.train` they pickle as `__main__.GBMPipeline`, which nothing else
+  can load. My determinism check caught it (AttributeError on load). The classes moved to
+  `ml_target/models.py`.
+- **Checked:**
+  - two trainings give byte-identical artefacts;
+  - training works with `test.parquet` deleted;
+  - the F1 threshold is tested on a hand-computed fixture.
+- **Not done:** `gbm_fair` (optional; Fairlearn is not installed).

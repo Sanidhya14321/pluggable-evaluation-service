@@ -86,3 +86,6 @@ ml-fetch:                         # UCI Adult → .cache/raw (sha256-pinned)
 
 ml-data: ml-fetch                 # clean + split → .cache/ml/*.parquet + manifest.json
 	cd apps/ml_target && ../../$(PY) -m ml_target.data
+
+ml-train:                         # gbm + logreg → apps/ml_target/models/ (train/valid only)
+	cd apps/ml_target && ../../$(PY) -m ml_target.train

@@ -185,3 +185,19 @@
   feature even though it is a proxy for sex: fairness is measured, not assumed.
 - **Hashes.** The manifest stores `file_sha256` (the parquet bytes, which depend on the pinned
   pandas/pyarrow versions) and `content_sha256` (the data as CSV, which doesn't).
+- **One validation split, four uses (as the brief specifies).** The 6,513 validation rows choose
+  gbm's hyperparameters, its boosting rounds (early stopping on validation log loss), its
+  isotonic calibration and both models' F1 thresholds. Reusing one split this way makes the
+  validation metrics optimistic. They are reported only as training diagnostics; certification
+  uses the held-out `adult.test`.
+- **Early stopping on validation.** HGB's own `early_stopping` holds out part of the *training*
+  data. Instead, gbm is fitted for up to 500 rounds, `staged_predict_proba` scores each round's
+  validation log loss (patience 20), and the model is refitted with the best round count.
+- **Calibration** uses `CalibratedClassifierCV(FrozenEstimator(model), method="isotonic")`
+  fitted on validation. `cv="prefit"` is deprecated in scikit-learn 1.9.
+- **`gbm_fair` (optional) is not built.** Fairlearn is not installed and the brief marks it
+  optional. Fairness is measured on gbm and logreg as they are.
+- **Artefacts are reproducible byte for byte.** Two trainings gave identical `model.joblib`
+  sha256s, probabilities and thresholds, with pinned library versions. The model classes live in
+  `ml_target/models.py`, so pickles from `python -m ml_target.train` can be loaded by the
+  service.
