@@ -373,3 +373,27 @@
   own validator (`scripts/validate_real_testset.py`), and the old test is scoped to the synthetic set.
 - **Informational retrieval preview (nothing changed because of it):** 5 full misses (r03, r07,
   r09, r13, r21), 2 half-misses (r19, r20), and the gate stops 1/8 unanswerables.
+
+### realdata: step 5, banking data staged for Part 4 (no chatbot code)
+- **Prompt:** Part 2b step 5 (BANKING77 from Hugging Face + BANKING77-OOS / CLINC150 from
+  jianguoz/Few-Shot-Intent-Detection; intents.json, scope_draft.md, seed_utterances.jsonl;
+  byte-identical reruns).
+- **Licence findings, each verified from the LICENSE file:**
+  - BANKING77: CC-BY-4.0 (Hugging Face card and PolyAI's original repo).
+  - CLINC150 (`clinc/oos-eval`): CC BY 3.0 Unported. GitHub shows "NOASSERTION" only because it
+    doesn't auto-detect the file.
+  - **jianguoz/Few-Shot-Intent-Detection states no licence at all.**
+- **Response, without stopping the step:** nothing from the unlicensed repo is redistributed. It is
+  read only to learn *which* 27 BANKING77 intents BANKING77-OOS holds out (a fact, cited). The
+  id_oos utterances come from BANKING77 itself (CC BY 4.0), and the ood queries come from CLINC150's
+  original repo.
+- **Small deviation from the brief:** BANKING77 is fetched as CSV from PolyAI's original repo, which
+  has the same data and licence as the Hugging Face mirror, whose revision is recorded. The mirror
+  only ships parquet, and reading it would have meant adding `pyarrow` (about 40 MB) for 2 files.
+- **Flagged for Part 4:** the dataset's held-out "out-of-scope" intents include
+  `lost_or_stolen_card`, `compromised_card` and `pin_blocked`, which a real bank-FAQ bot would
+  normally have to handle. These are the dataset's labels, not a product decision; scope_draft.md
+  says so.
+- **Reproducibility:** `--check` gave identical outputs, including after deleting the cache and
+  re-downloading. All 9 input files are pinned by sha256, and the LICENSE files stop the run if
+  they change.

@@ -1,0 +1,446 @@
+{
+  "seed": 42,
+  "scope_areas": [
+    {
+      "area": "Card delivery and activation",
+      "intents": [
+        {
+          "intent": "activate_my_card",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "card_arrival",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "card_delivery_estimate",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "get_physical_card",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "order_physical_card",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "getting_spare_card",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "card_about_to_expire",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "card_linking",
+          "in_scope": true,
+          "test_utterances": 40
+        }
+      ]
+    },
+    {
+      "area": "Card problems, PIN and security",
+      "intents": [
+        {
+          "intent": "card_not_working",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "card_swallowed",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "compromised_card",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "lost_or_stolen_card",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "lost_or_stolen_phone",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "contactless_not_working",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "pin_blocked",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "change_pin",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "passcode_forgotten",
+          "in_scope": false,
+          "test_utterances": 40
+        }
+      ]
+    },
+    {
+      "area": "Virtual and disposable cards",
+      "intents": [
+        {
+          "intent": "getting_virtual_card",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "get_disposable_virtual_card",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "virtual_card_not_working",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "disposable_card_limits",
+          "in_scope": true,
+          "test_utterances": 40
+        }
+      ]
+    },
+    {
+      "area": "Card payments, charges and refunds",
+      "intents": [
+        {
+          "intent": "card_payment_fee_charged",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "card_payment_not_recognised",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "card_payment_wrong_exchange_rate",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "declined_card_payment",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "pending_card_payment",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "reverted_card_payment?",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "card_acceptance",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "apple_pay_or_google_pay",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "visa_or_mastercard",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "supported_cards_and_currencies",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "transaction_charged_twice",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "extra_charge_on_statement",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "direct_debit_payment_not_recognised",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "request_refund",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "Refund_not_showing_up",
+          "in_scope": true,
+          "test_utterances": 40
+        }
+      ]
+    },
+    {
+      "area": "Cash and ATMs",
+      "intents": [
+        {
+          "intent": "atm_support",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "cash_withdrawal_charge",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "cash_withdrawal_not_recognised",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "declined_cash_withdrawal",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "pending_cash_withdrawal",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "wrong_amount_of_cash_received",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "wrong_exchange_rate_for_cash_withdrawal",
+          "in_scope": true,
+          "test_utterances": 40
+        }
+      ]
+    },
+    {
+      "area": "Top-ups",
+      "intents": [
+        {
+          "intent": "automatic_top_up",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "pending_top_up",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "top_up_by_bank_transfer_charge",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "top_up_by_card_charge",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "top_up_by_cash_or_cheque",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "top_up_failed",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "top_up_limits",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "top_up_reverted",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "topping_up_by_card",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "verify_top_up",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "balance_not_updated_after_cheque_or_cash_deposit",
+          "in_scope": true,
+          "test_utterances": 40
+        }
+      ]
+    },
+    {
+      "area": "Transfers and receiving money",
+      "intents": [
+        {
+          "intent": "beneficiary_not_allowed",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "cancel_transfer",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "declined_transfer",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "failed_transfer",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "pending_transfer",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "transfer_fee_charged",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "transfer_into_account",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "transfer_not_received_by_recipient",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "transfer_timing",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "receiving_money",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "balance_not_updated_after_bank_transfer",
+          "in_scope": true,
+          "test_utterances": 40
+        }
+      ]
+    },
+    {
+      "area": "Exchange rates and currencies",
+      "intents": [
+        {
+          "intent": "exchange_charge",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "exchange_rate",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "exchange_via_app",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "fiat_currency_support",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "country_support",
+          "in_scope": true,
+          "test_utterances": 40
+        }
+      ]
+    },
+    {
+      "area": "Identity verification",
+      "intents": [
+        {
+          "intent": "verify_my_identity",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "unable_to_verify_identity",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "why_verify_identity",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "verify_source_of_funds",
+          "in_scope": false,
+          "test_utterances": 40
+        },
+        {
+          "intent": "age_limit",
+          "in_scope": false,
+          "test_utterances": 40
+        }
+      ]
+    },
+    {
+      "area": "Account management",
+      "intents": [
+        {
+          "intent": "edit_personal_details",
+          "in_scope": true,
+          "test_utterances": 40
+        },
+        {
+          "intent": "terminate_account",
+          "in_scope": false,
+          "test_utterances": 40
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "intents": 77,
+    "in_scope": 50,
+    "id_oos_held_out": 27
+  },
+  "id_oos_note": "in_scope=false marks the 27 intents BANKING77-OOS holds out as in-domain-but-out-of-scope. These are the DATASET's labels, not a product decision: review them in Part 4 (e.g. lost_or_stolen_card is held out but a bank FAQ bot would normally handle it)."
+}

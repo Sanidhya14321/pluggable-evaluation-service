@@ -1,0 +1,45 @@
+{
+  "seed": 42,
+  "sources": {
+    "banking77": {
+      "repo": "https://github.com/PolyAI-LDN/task-specific-datasets",
+      "commit": "57ec275d8078af65b7731c2a98be812d844a6d6b",
+      "licence": "CC-BY-4.0",
+      "mirror": "https://huggingface.co/datasets/PolyAI/banking77 @ 1846984189f2bc0ac51c6fc3a600fa9e1714e0c6",
+      "cite": "Casanueva, Tem\u010dinas, Gerz, Henderson, Vuli\u0107. Efficient Intent Detection with Dual Sentence Encoders. NLP4ConvAI Workshop, ACL 2020. arXiv:2003.04807"
+    },
+    "clinc150": {
+      "repo": "https://github.com/clinc/oos-eval",
+      "commit": "828f8093932c8fe6ca7936c3d2e52903b1c523de",
+      "licence": "CC-BY-3.0",
+      "cite": "Larson et al. An Evaluation Dataset for Intent Classification and Out-of-Scope Prediction. EMNLP-IJCNLP 2019."
+    },
+    "banking77_oos": {
+      "repo": "https://github.com/jianguoz/Few-Shot-Intent-Detection",
+      "commit": "fa9553312b1dba54b1be0aae2d30b13171f898e5",
+      "licence": "none stated (repository has no LICENSE) - read for held-out intent names only, nothing redistributed",
+      "cite": "Zhang, Hashimoto, Wan, Liu, Xiong, Yu. Are Pretrained Transformers Robust in Intent Classification? A Missing Ingredient in Evaluation of Out-of-Scope Intent Detection. NLP4ConvAI Workshop, ACL 2022. arXiv:2106.04564"
+    }
+  },
+  "inputs_sha256": {
+    "banking77/LICENSE": "7e7170e3cebf88a9f60c7b8421418323c09304da1af4d5e90f4da1dc1c8a2661",
+    "banking77/banking_data/train.csv": "b06e26ac675513959a63135f11b94ea7786ed02da65db93a5650d8838cbc664b",
+    "banking77/banking_data/test.csv": "d12d6e3bc4c3103966ae786dc435913c0c563dfa328f5a3646d0e62cfeeb474d",
+    "banking77/banking_data/categories.json": "53261da888122daf2d120d925458631d9619e15d82e56052e7a42e535ce32b63",
+    "clinc150/LICENSE": "e6bc9e9c474700b708f568bac9e5a8a9bcb2b1dad53442f5ba449fcb848b8e76",
+    "clinc150/data/data_full.json": "36923c3705a59e08fe9c3883d8bc2dd966ef93e22cb78ac41171782a698d56e0",
+    "banking77_oos/Datasets/BANKING77-OOS/id-oos/train/label_original": "5dedc36dec9c4603856311b0c73c53f04ed97f44a2962d91c660515d63d771d9",
+    "banking77_oos/Datasets/BANKING77-OOS/id-oos/valid/label_original": "67358e791938acbd6683d5f3fe9485e86a63d0f782dbca005664a055ddbf35d5",
+    "banking77_oos/Datasets/BANKING77-OOS/id-oos/test/label_original": "168afb80c2361305d716face0bb9df49d04b107afa15ac3834714fce5fb52f64"
+  },
+  "outputs_sha256": {
+    "intents.json": "cb5d23a92301e4007c37a73c1b75c82c9096297f79079d1a42f6308c51ad77c1",
+    "seed_utterances.jsonl": "6467cc27bc559d986a9d9daf10ba9d85476c169ce010a11e11221c26378e1d5d",
+    "scope_draft.md": "dc8c0af69db858adefd904872e5ec4b65e66e728c05aaae99b329c8ddc86aea6"
+  },
+  "counts": {
+    "in_scope": 30,
+    "id_oos": 15,
+    "ood": 10
+  }
+}
