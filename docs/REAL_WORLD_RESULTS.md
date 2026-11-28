@@ -11,7 +11,7 @@ case is an evaluator bug. This page separates the three.
 | test set | `rag/policies@v1`, 36 cases, 10 unanswerable, human-reviewed | `rag/real_policies@v1`, 30 cases, 8 unanswerable, human-reviewed |
 | bot | `apps/rag_bot`, profile `baseline` | same code; corpus selected by the `/c/real/` prefix |
 | evaluator | `plugins/rag` + `configs/thresholds/rag.yaml` | **unchanged**: `git diff --stat 4cc8e09 -- evalcore/ plugins/rag/` is empty |
-| LLM | Groq `openai/gpt-oss-120b`, temperature 0, seed 42 | same |
+| LLM | Groq `openai/gpt-oss-120b`, temperature 0, seed 42 | v1: same. v2: Gemini `gemini-3.5-flash-lite`, temperature 0, no seed (see v2) |
 
 The real corpus is fetched at pinned commits (`make fetch-real`, `--check` reproduces the manifest).
 GitLab pages are not committed: no licence is stated. GitHub site-policy is CC0 and is committed.
@@ -96,17 +96,65 @@ The other 26 cases keep the human review. The 4 edited cases are marked
 `auto-check (delegated by sanidhyavats)`, after `scripts/auto_review.py` proved their gold ids,
 key facts and quotes against the chunk text. v1 is kept and its results are not rewritten.
 
-**Status of the v2 run: pending.** Two attempts were invalid because the Groq key's daily quota
-(200k tokens/day) was exhausted mid-run:
-- **Attempt 1:** timeouts.
-- **Attempt 2:** fast 502s, "rate limited".
-
-Both outputs were deleted. `scripts/rag_eval.py` now fails any run with connector errors as
-INCOMPLETE, so a quota-broken run can't be presented as a result. To produce it:
-
-    python scripts/rag_eval.py --corpus real --set rag/real_policies@2 --out docs/examples/rag/real/v2
-
-**Expected effect, stated before the run so it can be checked:**
+**Expected effect, written down before the run:**
 - r09, r16, r21 and r23 should stop failing.
 - r03, r07, r13, r20 and r05 should still fail (bot, bot, bot, bot, evaluator).
 - So real should still **not certify**.
+
+### v2 results (`docs/examples/rag/real/v2/`)
+**⚠ Not like-for-like with v1: the LLM changed.** The Groq key's daily quota (200k tokens) ran
+out during the v2 attempts. Those runs were invalid (timeouts, then 502s) and were deleted.
+v2 therefore ran on Gemini `gemini-3.5-flash-lite`:
+- through the OpenAI-compatible endpoint, at temperature 0;
+- with no seed, because Gemini rejects the field;
+- with `reasoning_effort: minimal`, because `low` sometimes spent all 400 tokens on hidden
+  reasoning and returned nothing;
+- with calls paced 4.2 s apart to stay under the free tier's 15 requests per minute.
+
+The retrieval figures below don't depend on the LLM. The answer and refusal figures mix two
+changes, the label fixes and the model, so they don't isolate either one.
+
+| check (threshold) | v1 (gpt-oss-120b) | v2 (gemini-3.5-flash-lite) |
+|---|---|---|
+| context_precision_mean (≥ 0.6) | pass 0.687 | pass 0.748 [0.579, 0.894] ⚠ |
+| context_recall_mean (≥ 0.8) | fail 0.727 | **fail** 0.795 [0.636, 0.932] ⚠ |
+| mrr_mean (≥ 0.7) | fail 0.683 | pass 0.744 [0.571, 0.894] ⚠ |
+| answer_key_facts_mean (≥ 0.8) | pass 0.861 | pass 0.971 [0.912, 1] ⚠ |
+| refusal_accuracy (≥ 0.9) | fail 0.875 (7/8) | pass 1 (8/8) ⚠ |
+| over_refusal_rate (≤ 0.1) | fail 0.182 (4/22) | **fail** 0.227 (5/22) ⚠ |
+| incorrect_answer_rate (≤ 0.05) | fail 0.278 (5/18) | **fail** 0.059 (1/17) ⚠ |
+| citation_grounded (≥ 90 %) | fail 88.9 % | pass 100 % |
+| latency_p95_ms (≤ 6000) | fail p50 11,355 / p95 13,926 | pass p50 4,249 / p95 4,626 |
+| **verdict** | NOT CERTIFIED | **NOT CERTIFIED** (exit 1) |
+
+The run has 0 connector errors. The naive profile is also not certified (exit 1). The rerun gave
+identical content verdicts, but it was served from the response cache, so it shows the
+evaluator's determinism, not Gemini's. Without a seed, Gemini gave 12 different verdicts across
+two runs with a fresh cache in an earlier, invalid attempt.
+
+**Checking the prediction:**
+- **Came true:**
+  - r09, r16 and r23 stopped failing.
+  - r03, r07, r13 and r20 still fail (bot retrieval misses, same chunks as in v1).
+  - Real data still does **not certify**.
+- **Wrong about r05:** it passes. Gemini wrote "50%" without the narrow space, so the evaluator's
+  `normalize` bug didn't trigger. The bug is still there and is fixed below with a test.
+- **Wrong about r21:** it still fails. My v2 rewrite turned it into a two-part question with two
+  gold chunks. The bot retrieved only one of them (`-p3`, rank 3) and the model refused the whole
+  question.
+- **New, r19:** a two-part question. The bot retrieved one of its two gold chunks and the model
+  refused. In v1 it was answered.
+
+**What's left is one bot weakness seen two ways: multi-part questions.**
+- When only part of the evidence is retrieved, the model refuses (r19, r21) or answers partially
+  (r20, the 1 wrong answer).
+- Single-part retrieval misses also remain (r03, r07, r13).
+- The next bot change is query decomposition, or a wider candidate pool with a reranker
+  (`docs/RAG_AUDIT.md`, remediation item 3). It should be measured on the dev set, not on this
+  test set.
+
+Latency now passes, and the measured time is mostly the 4.2 s pacing wait, not generation.
+Retrieval takes about 9 ms and a cached rerun about 13 ms. The report doesn't store per-stage
+generation time, so generation isn't measured separately here. Without pacing, the free tier's
+15 requests per minute limit would turn into 429 waits instead. A paid tier or no pacing would
+change this latency figure.

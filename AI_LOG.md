@@ -440,3 +440,25 @@
   fast (502 on 28/30). Groq's body confirmed the cause: the daily quota (200k tokens/day) was
   exhausted, largely by the runs I stopped earlier. Both invalid outputs were deleted. Lesson: check
   the provider's remaining daily budget before starting a ~100k-token evaluation.
+- **Switch to Gemini, and what "too many requests / too slow" really was:**
+  - **Requests:** 1 LLM call per question, so a full evaluation is at most 60 real calls. The
+    totals were high because I repeated fresh-cache runs about 8 times while quota and key
+    problems were being fixed.
+  - **Tokens:** about 1k prompt tokens and about 40 answer tokens per call.
+  - **Latency:** retrieval 9 ms. The rest was the provider: Groq 429 backoff, then Gemini pacing.
+  - **Fixes:** the embedder is warmed at index load (4 s cold start removed), and the evaluation
+    stops after an incomplete baseline. Gemini support: optional seed, `retryDelay` read from the
+    response body, a pacing setting. The rerun diff is keyed by (check, case): a positional diff
+    had reported one extra row as "217 differences".
+  - **What went wrong:** `reasoning_effort: low` on Gemini sometimes returned an empty, truncated
+    answer, so the baseline was INCOMPLETE; `minimal` fixed it.
+- **Real v2 published** (`docs/examples/rag/real/v2/`, Gemini, not like-for-like with v1): still
+  NOT CERTIFIED, as predicted. Two of my predictions were wrong:
+  - r05 passed, because Gemini wrote "50%" and so didn't trigger the normaliser bug.
+  - r21 still fails: my rewrite made it a two-part question, and the bot retrieved only one of the
+    two parts.
+  The remaining failures are all retrieval misses, mostly on multi-part questions.
+- **Audit:** `docs/RAG_AUDIT.md` maps the bot to the Production RAG spec. Measuring with the real
+  bge tokenizer found 2 real French chunks over 512 wordpieces. They are silently truncated, which
+  the chunker's regex token count hid; neither is a gold chunk. A public `/ask` has no auth and no
+  rate limit, which must be fixed before deployment.
