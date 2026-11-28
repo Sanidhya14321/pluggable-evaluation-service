@@ -1,23 +1,49 @@
 {% extends "base.html" %}
-{% block title %}run {{ r.run.id }}{% endblock %}
+{% block title %}run {{ r.run.id }} · evalcore{% endblock %}
 {% block body %}
-<h1>Run {{ r.run.id }}
-  <span class="badge {{ 'yes' if r.certified else 'no' }}">{{ 'CERTIFIED' if r.certified else 'NOT CERTIFIED' }}</span>
-</h1>
-<p>{{ r.decision_reason }}</p>
-<p>{{ r.run.plugin }} v{{ r.run.plugin_version }} · {{ r.run.testset_name }}@v{{ r.run.testset_version }}
-  (sha256 {{ r.run.dataset_hash[:12] }}…) · target {{ r.run.target_url }} {{ r.run.target_version or '' }}
-  · seed {{ r.run.seed }} · config {{ r.run.config_hash[:12] }}…</p>
+<p class="meta"><a href="/ui/runs">← all runs</a></p>
+<h1>Run {{ r.run.id }}</h1>
+<div class="banner {{ 'yes' if r.certified else 'no' }}">
+  <strong>{{ 'CERTIFIED' if r.certified else 'NOT CERTIFIED' }}</strong>{{ r.decision_reason }}
+</div>
+<p class="meta">
+  plugin <b>{{ r.run.plugin }}</b> v{{ r.run.plugin_version }} ·
+  test set <b>{{ r.run.testset_name }}@v{{ r.run.testset_version }}</b> (sha256 <code>{{ r.run.testset_checksum[:12] }}</code>) ·
+  target <b>{{ r.run.target_url }}</b>{% if r.run.target_version %} ({{ r.run.target_version }}){% endif %} ·
+  seed {{ r.run.seed }} · config <code>{{ r.run.config_hash[:12] }}</code>
+  {% if r.llm_model %}· LLM <b>{{ r.llm_model }}</b> (temperature 0){% else %}· no LLM used{% endif %}
+</p>
+
+<h2>Latency</h2>
 <table>
-  <tr><th>Check</th><th>Status</th><th>Value</th><th>95% CI</th><th>n</th><th>Reason</th></tr>
+  <tr><th>Metric</th><th>p50</th><th>p95</th><th>n</th></tr>
+  {% for name, m in r.metrics.items() %}
+  <tr><td>{{ name }}</td>
+    {% if m %}<td>{{ '%.1f'|format(m.p50) }} ms</td><td>{{ '%.1f'|format(m.p95) }} ms</td><td>{{ m.n }}</td>
+    {% else %}<td colspan="3" class="na">not reported by the target</td>{% endif %}
+  </tr>
+  {% endfor %}
+</table>
+
+<h2>Checks</h2>
+<table>
+  <tr><th>Status</th><th>Check</th><th>Value</th><th>95% CI</th><th>n</th><th>Reason</th></tr>
   {% for c in r.checks %}
   <tr>
-    <td><a href="/runs/{{ r.run.id }}/checks/{{ c.name }}">{{ c.name }}</a>{% if not c.required %} <em>(info)</em>{% endif %}</td>
-    <td class="{{ c.status }}">{{ c.status }}{% if c.low_confidence %} ⚠ low confidence{% endif %}</td>
+    <td class="{{ c.status }}">{{ c.status }}</td>
+    <td>
+      {% if c.status in ('fail', 'error') %}<a href="/ui/runs/{{ r.run.id }}/checks/{{ c.name }}">{{ c.name }}</a>
+      {% else %}{{ c.name }}{% endif %}
+      {% if not c.required %}<span class="meta">(info)</span>{% endif %}
+      <div class="meta">{{ c.level }}-level</div>
+    </td>
     <td>{{ '%.4g'|format(c.value) if c.value is not none else '—' }}</td>
     <td>{{ '[%.3g, %.3g]'|format(c.ci[0], c.ci[1]) if c.ci else '—' }}</td>
     <td>{{ c.n }}</td>
-    <td>{{ c.reason }}</td>
+    <td>{{ c.reason }}{% if c.low_confidence %} <span class="flag">low confidence</span>{% endif %}
+      {% if c.na %}<details><summary class="na">{{ c.na|length }} NA (excluded)</summary>
+        <ul>{% for n in c.na %}<li>{{ n.case_id or 'run' }}: {{ n.reason }}</li>{% endfor %}</ul></details>{% endif %}
+    </td>
   </tr>
   {% endfor %}
 </table>

@@ -1,0 +1,144 @@
+"""FastAPI app: JSON API + Jinja report UI (web/templates).
+
+JSON:  /health  /plugins  /testsets  POST /runs  /runs  /runs/{id}
+       /runs/{id}/checks/{check}  /runs/{id}/cases/{case_id}
+UI:    /ui/runs → /ui/runs/{id} → (click 1) /ui/runs/{id}/checks/{check}
+                               → (click 2) /ui/runs/{id}/cases/{case_id}"""
+
+import os
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel
+from sqlalchemy import Engine
+
+from evalcore import db, registry, report, runner, testsets
+from evalcore.models import TargetConfig
+
+WEB_DIR = Path(os.environ.get("EVAL_WEB_DIR", Path(__file__).resolve().parents[1] / "web"))
+
+
+class RunRequest(BaseModel):
+    plugin: str
+    set: str  # NAME[@VERSION]
+    target: str
+    target_version: str | None = None
+    seed: int | None = None
+
+
+def sync_testsets(engine: Engine, root: Path | None = None) -> int:
+    """Mirror every published v<N>.json into the DB (no-op for ones already there)."""
+    n = 0
+    for name in testsets.names(root):
+        for v in testsets.published_versions(name, root):
+            db.save_testset(engine, testsets.load_published(name, v, root))
+            n += 1
+    return n
+
+
+def create_app(engine: Engine | None = None) -> FastAPI:
+    eng = engine or db.get_engine()
+    sync_testsets(eng)
+    app = FastAPI(title="evalcore")
+    templates = Jinja2Templates(directory=str(WEB_DIR / "templates"))
+
+    def _loaded(run_id: str):
+        loaded = report.load(eng, run_id)
+        if loaded is None:
+            raise HTTPException(404, f"run {run_id} not found")
+        return loaded
+
+    def _report(run_id: str) -> dict[str, Any]:
+        return report.build(*_loaded(run_id))
+
+    def _check(run_id: str, name: str) -> tuple[dict, dict]:
+        rep = _report(run_id)
+        chk = report.check_detail(rep, name)
+        if chk is None:
+            raise HTTPException(404, f"check {name} not in run {run_id}")
+        return rep, chk
+
+    def _case(run_id: str, case_id: str) -> dict:
+        run, results = _loaded(run_id)
+        detail = report.case_detail(eng, run, results, case_id)
+        if detail is None:
+            raise HTTPException(404, f"case {case_id} not in run {run_id}")
+        return detail
+
+    # ------------------------------------------------------------------ JSON
+    @app.get("/health")
+    def health() -> dict:
+        return {"ok": True}
+
+    @app.get("/plugins")
+    def plugins() -> list[dict]:
+        return [
+            {
+                "name": name,
+                "version": p.version,
+                "connector": p.connector.name,
+                "checks": [{"name": c.name, "level": c.level} for c in p.checks],
+            }
+            for name, p in sorted(registry.discover().items())
+        ]
+
+    @app.get("/testsets")
+    def list_testsets() -> list[dict]:
+        return [r.model_dump(exclude={"body_json", "id"}) for r in db.list_testsets(eng)]
+
+    @app.post("/runs", status_code=201)
+    def create_run(req: RunRequest) -> dict:
+        target = TargetConfig(url=req.target, version=req.target_version)
+        try:
+            out = runner.execute(
+                eng, plugin=req.plugin, set_ref=req.set, target=target, seed=req.seed
+            )
+        except runner.ConfigError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return report.build(out.run, out.results)
+
+    @app.get("/runs")
+    def runs() -> list[dict]:
+        return [
+            r.model_dump(mode="json", exclude={"decision_json", "metrics_json"})
+            for r in report.list_runs(eng)
+        ]
+
+    @app.get("/runs/{run_id}")
+    def get_run(run_id: str) -> dict:
+        return _report(run_id)
+
+    @app.get("/runs/{run_id}/checks/{name}")
+    def get_check(run_id: str, name: str) -> dict:
+        return _check(run_id, name)[1]
+
+    @app.get("/runs/{run_id}/cases/{case_id}")
+    def get_case(run_id: str, case_id: str) -> dict:
+        return _case(run_id, case_id)
+
+    # ------------------------------------------------------------------ UI
+    @app.get("/", include_in_schema=False)
+    def root():
+        return RedirectResponse("/ui/runs")
+
+    @app.get("/ui/runs", response_class=HTMLResponse)
+    def ui_runs(request: Request):
+        return templates.TemplateResponse(request, "runs.html", {"runs": report.list_runs(eng)})
+
+    @app.get("/ui/runs/{run_id}", response_class=HTMLResponse)
+    def ui_run(request: Request, run_id: str):
+        return templates.TemplateResponse(request, "run.html", {"r": _report(run_id)})
+
+    @app.get("/ui/runs/{run_id}/checks/{name}", response_class=HTMLResponse)
+    def ui_check(request: Request, run_id: str, name: str):
+        rep, chk = _check(run_id, name)
+        return templates.TemplateResponse(request, "check.html", {"r": rep, "c": chk})
+
+    @app.get("/ui/runs/{run_id}/cases/{case_id}", response_class=HTMLResponse)
+    def ui_case(request: Request, run_id: str, case_id: str):
+        return templates.TemplateResponse(request, "case.html", {"d": _case(run_id, case_id)})
+
+    return app

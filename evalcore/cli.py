@@ -1,11 +1,14 @@
 """`evalcore` CLI. Exit codes: 0 ok/certified · 1 not certified · 2 config/usage error."""
 
 import getpass
+import json
+from pathlib import Path
 from typing import Annotated
 
 import typer
 
-from evalcore import testsets
+from evalcore import db, registry, report, runner, testsets
+from evalcore.models import TargetConfig
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 ts_app = typer.Typer(no_args_is_help=True, help="List / show / review / publish / fork test sets.")
@@ -17,6 +20,82 @@ EXIT_CERTIFIED, EXIT_NOT_CERTIFIED, EXIT_CONFIG_ERROR = 0, 1, 2
 def _fail(msg: str) -> None:
     typer.secho(f"error: {msg}", fg="red", err=True)
     raise typer.Exit(EXIT_CONFIG_ERROR)
+
+
+@app.command("run")
+def run_cmd(
+    plugin: Annotated[str, typer.Option(help="Registered plugin name")],
+    set_ref: Annotated[str, typer.Option("--set", help="NAME[@VERSION], default latest")],
+    target: Annotated[str, typer.Option(help="Target base URL")],
+    target_version: Annotated[str | None, typer.Option(help="Version label of the target")] = None,
+    out: Annotated[Path | None, typer.Option(help="Also write the report JSON here")] = None,
+    thresholds: Annotated[str | None, typer.Option(help="Thresholds YAML override")] = None,
+    seed: Annotated[int | None, typer.Option(help="Overrides EVAL_SEED")] = None,
+    db_url: Annotated[str | None, typer.Option("--db", help="Overrides DATABASE_URL")] = None,
+) -> None:
+    """Run a published test set against a target. Exit 0 certified, 1 not, 2 config error."""
+    try:
+        outcome = runner.execute(
+            db.get_engine(db_url),
+            plugin=plugin,
+            set_ref=set_ref,
+            target=TargetConfig(url=target, version=target_version),
+            thresholds_path=thresholds,
+            seed=seed,
+        )
+    except runner.ConfigError as exc:
+        _fail(str(exc))
+    rep = report.build(outcome.run, outcome.results)
+    if out:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(rep, indent=2) + "\n")
+    _print_summary(rep)
+    raise typer.Exit(EXIT_CERTIFIED if rep["certified"] else EXIT_NOT_CERTIFIED)
+
+
+def _fmt(x: float | None) -> str:
+    return "-" if x is None else f"{x:.4g}"
+
+
+def _print_summary(rep: dict) -> None:
+    r = rep["run"]
+    typer.echo(
+        f"run {r['id']}  plugin={r['plugin']}@{r['plugin_version']}  "
+        f"set={r['testset_name']}@v{r['testset_version']} ({r['testset_checksum'][:12]})  "
+        f"target={r['target_url']}  seed={r['seed']}"
+    )
+    rows = [("STATUS", "CHECK", "VALUE", "95% CI", "N", "REASON")]
+    for c in rep["checks"]:
+        ci = f"[{_fmt(c['ci'][0])}, {_fmt(c['ci'][1])}]" if c["ci"] else "-"
+        name = c["name"] + ("" if c["required"] else " (info)")
+        flag = " (low confidence)" if c["low_confidence"] else ""
+        rows.append(
+            (c["status"].upper(), name, _fmt(c["value"]), ci, str(c["n"]), c["reason"] + flag)
+        )
+    widths = [max(len(row[i]) for row in rows) for i in range(5)]
+    for row in rows:
+        typer.echo(
+            "  "
+            + "  ".join(v.ljust(w) for v, w in zip(row[:5], widths, strict=True))
+            + "  "
+            + row[5]
+        )
+    for name, m in rep["metrics"].items():
+        if m:
+            typer.echo(f"  {name}: p50={m['p50']:.1f} p95={m['p95']:.1f} (n={m['n']})")
+    if rep["llm_model"]:
+        typer.echo(f"  LLM used: {rep['llm_model']}")
+    ok = rep["certified"]
+    verdict = "CERTIFIED" if ok else "NOT CERTIFIED"
+    typer.secho(f"{verdict}: {rep['decision_reason']}", fg="green" if ok else "red")
+
+
+@app.command("plugins")
+def plugins_cmd() -> None:
+    """List registered plugins and their checks."""
+    for name, p in sorted(registry.discover().items()):
+        checks = ", ".join(f"{c.name}({c.level})" for c in p.checks)
+        typer.echo(f"{name} v{p.version}  connector={p.connector.name}  checks: {checks}")
 
 
 @ts_app.command("list")
@@ -91,11 +170,6 @@ def ts_fork(name: str) -> None:
     except testsets.TestSetError as exc:
         _fail(str(exc))
     typer.echo(f"forked {name}@v{ts.parent_version} → {testsets.default_root()}/{name}/draft.json")
-
-
-@app.callback()
-def main() -> None:
-    """Pluggable evaluation service."""
 
 
 if __name__ == "__main__":

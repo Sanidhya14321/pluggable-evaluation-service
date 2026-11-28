@@ -16,7 +16,7 @@ import numpy as np
 from sqlalchemy import Engine
 from sqlmodel import Session
 
-from evalcore import db, decide, llm, stats, testsets
+from evalcore import db, decide, llm, registry, stats, testsets
 from evalcore.db import Result, Run
 from evalcore.models import Case, Observation, TargetConfig, TestSet, Verdict
 from evalcore.plugin_api import BUILTIN_METRICS, Check, CheckContext, Plugin
@@ -200,3 +200,31 @@ def save(engine: Engine, outcome: RunOutcome) -> None:
         s.flush()
         s.add_all(outcome.results)
         s.commit()
+
+
+class ConfigError(Exception):
+    """The run could not start: unknown plugin, unpublished/tampered set, bad thresholds."""
+
+
+def execute(
+    engine: Engine,
+    *,
+    plugin: str,
+    set_ref: str,
+    target: TargetConfig,
+    thresholds_path: str | None = None,
+    seed: int | None = None,
+) -> RunOutcome:
+    """Resolve plugin + published set + thresholds, run, persist. Used by the CLI and API."""
+    try:
+        plug = registry.get_plugin(plugin)
+        name, version = testsets.parse_ref(set_ref)
+        ts = testsets.load_published(name, version)
+        th = decide.load_thresholds(thresholds_path or decide.default_path(plugin))
+        if ts.plugin != plug.name:
+            raise ValueError(f"test set {ts.name} is for plugin {ts.plugin!r}, not {plugin!r}")
+    except (registry.PluginNotFound, testsets.TestSetError, decide.ThresholdError, ValueError) as e:
+        raise ConfigError(str(e)) from e
+    outcome = run(ts, plug, target, th, seed=seed)
+    save(engine, outcome)
+    return outcome

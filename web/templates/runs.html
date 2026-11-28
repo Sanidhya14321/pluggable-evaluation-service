@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}runs · evalcore{% endblock %}
+{% block body %}
+<h1>Runs</h1>
+<table>
+  <tr><th>Run</th><th>Verdict</th><th>Plugin</th><th>Test set</th><th>Target</th><th>Started</th></tr>
+  {% for run in runs %}
+  <tr>
+    <td><a href="/ui/runs/{{ run.id }}">{{ run.id }}</a></td>
+    <td class="{{ 'pass' if run.certified else 'fail' }}">{{ 'certified' if run.certified else 'not certified' }}</td>
+    <td>{{ run.plugin }}</td>
+    <td>{{ run.testset_name }}@v{{ run.testset_version }}</td>
+    <td>{{ run.target_url }} {{ run.target_version or '' }}</td>
+    <td>{{ run.started_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6">No runs yet. <code>evalcore run --plugin … --set … --target …</code> or <code>POST /runs</code>.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

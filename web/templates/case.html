@@ -1,17 +1,31 @@
 {% extends "base.html" %}
-{% block title %}{{ case_id }} · run {{ run.id }}{% endblock %}
+{% block title %}{{ d.case_id }} · run {{ d.run_id }}{% endblock %}
 {% block body %}
-<p><a href="/runs/{{ run.id }}">← run {{ run.id }}</a></p>
-<h1>Case {{ case_id }}</h1>
+<p class="meta"><a href="/ui/runs/{{ d.run_id }}">← run {{ d.run_id }}</a></p>
+<h1>Case {{ d.case_id }}</h1>
+
+<h2>Verdicts</h2>
 <table>
-  <tr><th>Check</th><th>Status</th><th>Value</th><th>Reason</th></tr>
-  {% for x in rows %}
-  <tr><td>{{ x.check }}</td><td class="{{ x.status }}">{{ x.status }}</td>
-      <td>{{ '%.4g'|format(x.value) if x.value is not none else '—' }}</td><td>{{ x.reason }}</td></tr>
+  <tr><th>Check</th><th>Status</th><th>Value</th><th>Reason</th><th>Evidence</th></tr>
+  {% for v in d.verdicts %}
+  <tr><td>{{ v.check }}</td><td class="{{ v.status }}">{{ v.status }}</td>
+    <td>{{ '%.4g'|format(v.value) if v.value is not none else '—' }}</td>
+    <td>{{ v.reason }}</td><td><code>{{ v.evidence }}</code></td></tr>
   {% endfor %}
 </table>
+
+<h2>Input</h2>
+<pre>{{ d.input | tojson(indent=2) }}</pre>
+<h2>Expected</h2>
+<pre>{{ d.expected | tojson(indent=2) }}</pre>
+
 <h2>Raw evidence</h2>
-<p>latency {{ obs.latency_ms }} ms{% if obs.ttft_ms is not none %} · TTFT {{ obs.ttft_ms }} ms{% endif %}
-  {% if obs.error %}· <span class="error">connector error: {{ obs.error }}</span>{% endif %}</p>
-<pre>{{ obs.raw | tojson(indent=2) }}</pre>
+{% if d.observation %}
+<p class="meta">
+  latency {{ '%.1f'|format(d.observation.latency_ms) if d.observation.latency_ms is not none else '—' }} ms
+  {% if d.observation.ttft_ms is not none %}· TTFT {{ '%.1f'|format(d.observation.ttft_ms) }} ms{% endif %}
+  {% if d.observation.error %}· <span class="error">connector error: {{ d.observation.error }}</span>{% endif %}
+</p>
+<pre>{{ d.observation | tojson(indent=2) }}</pre>
+{% else %}<p class="na">No observation recorded.</p>{% endif %}
 {% endblock %}
