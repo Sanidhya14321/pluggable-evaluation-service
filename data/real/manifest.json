@@ -1,0 +1,623 @@
+{
+  "retrieved_at": "2026-11-28",
+  "sources": {
+    "gitlab": {
+      "repo": "https://gitlab.com/gitlab-com/content-sites/handbook.git",
+      "commit": "3f489816f1fcde506cae1427b280d744ab382621",
+      "licence": "Not verified for handbook content: the repository LICENSE grants MIT only for 'the GitLab Software'. Copyright GitLab B.V. Reproduced locally, not redistributed.",
+      "licence_file": "LICENSE",
+      "licence_sha256": "92ccc4c4528726a949d9387aee90ac4acf3a092c11acf6f651e7fecec3a824aa",
+      "redistributed": false
+    },
+    "github": {
+      "repo": "https://github.com/github/site-policy.git",
+      "commit": "b9578b546d2506febda1da2cd7431644d58e512c",
+      "licence": "CC0-1.0",
+      "licence_file": "LICENSE.md",
+      "licence_sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673",
+      "redistributed": true
+    }
+  },
+  "docs": [
+    {
+      "doc_id": "GL-001",
+      "title": "Global Travel and Expense Policy",
+      "source": "gitlab",
+      "source_path": "content/handbook/finance/expenses.md",
+      "source_url": "https://handbook.gitlab.com/handbook/finance/expenses/",
+      "sha256": "ae5e5340505f1948882f1151c94a2d01085bdac1da2bc05f01ce393655729257",
+      "words": 10178,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-002",
+      "title": "Spending Company Money",
+      "source": "gitlab",
+      "source_path": "content/handbook/finance/spending-company-money.md",
+      "source_url": "https://handbook.gitlab.com/handbook/finance/spending-company-money/",
+      "sha256": "d4b16b255a9359ca09ad6547ac665907e5dfbf7c00bf6792f6477314d143c5a8",
+      "words": 491,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-003",
+      "title": "Travel Safety and Security",
+      "source": "gitlab",
+      "source_path": "content/handbook/finance/travel/_index.md",
+      "source_url": "https://handbook.gitlab.com/handbook/finance/travel/",
+      "sha256": "215b9b9155d3e0774d69f5eb66ef74172811bd6e680225bea38e75fe067c6541",
+      "words": 1191,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-004",
+      "title": "Sponsored Travel",
+      "source": "gitlab",
+      "source_path": "content/handbook/finance/travel/sponsored.md",
+      "source_url": "https://handbook.gitlab.com/handbook/finance/travel/sponsored/",
+      "sha256": "29bf1c06af426b6e0f9d7f986d07672a785df66884943cd8f67d957c520406c1",
+      "words": 778,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-005",
+      "title": "GitLab Acceptable Use Policy",
+      "source": "gitlab",
+      "source_path": "content/handbook/legal/acceptable-use-policy.md",
+      "source_url": "https://handbook.gitlab.com/handbook/legal/acceptable-use-policy/",
+      "sha256": "ba1841a1a49ab894b4e2de59207a068e459faa1ab5772b50ee220f3247192442",
+      "words": 872,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-006",
+      "title": "Anti-Corruption Policy",
+      "source": "gitlab",
+      "source_path": "content/handbook/legal/anti-corruption-policy.md",
+      "source_url": "https://handbook.gitlab.com/handbook/legal/anti-corruption-policy/",
+      "sha256": "f537eecfa875682b2ebeaea67e1083e00440fffe87b818a7ba20baab968be11e",
+      "words": 3049,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-007",
+      "title": "Anti-Fraud Policy",
+      "source": "gitlab",
+      "source_path": "content/handbook/legal/anti-fraud-policy.md",
+      "source_url": "https://handbook.gitlab.com/handbook/legal/anti-fraud-policy/",
+      "sha256": "0bf7dbe57c1792a95eaae50e7b440cf4f6f41b115272bcfeea0c96f54bfe6b2b",
+      "words": 1361,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-008",
+      "title": "Anti-Retaliation Policy",
+      "source": "gitlab",
+      "source_path": "content/handbook/legal/anti-retaliation-policy.md",
+      "source_url": "https://handbook.gitlab.com/handbook/legal/anti-retaliation-policy/",
+      "sha256": "aaaef7e6ea213839f5491649da3c99b1500ba7fdcea61ea2e059373999a51798",
+      "words": 1285,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-009",
+      "title": "Policies related to Gifts and Contributions",
+      "source": "gitlab",
+      "source_path": "content/handbook/legal/policies/gifts-contributions.md",
+      "source_url": "https://handbook.gitlab.com/handbook/legal/policies/gifts-contributions/",
+      "sha256": "900dc33ff52ca0daaa776097efb6f8b9ea7a9a89b2ea58a9643781dd10325120",
+      "words": 1518,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-010",
+      "title": "GitLab Internal Acceptable Use Policy",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-group/acceptable-use-policy.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-group/acceptable-use-policy/",
+      "sha256": "c831be44ba6b340636b919801cd6988924a090ebfdd81b15f4945989b166c676",
+      "words": 2715,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-011",
+      "title": "Anti-Harassment Policy",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-group/anti-harassment.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-group/anti-harassment/",
+      "sha256": "abdab353be306d1df36b4cc18a359f3b38d4b2e5906c3ec776487785a74afd6e",
+      "words": 5620,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-012",
+      "title": "Contracts, Background Screenings, Probation Periods & PIAA (Proprietary Information and Assignment Agreement)",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-group/contracts-probation-periods.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-group/contracts-probation-periods/",
+      "sha256": "e1cc6acda65af2964bf2989b833bb04cab7887cc6bfca922a52bd8468eeac36c",
+      "words": 5252,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-013",
+      "title": "GitLab Onboarding",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-group/general-onboarding/_index.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-group/general-onboarding/",
+      "sha256": "7286934e702e79f39616c61bd06b6cc8a0d63fe84f967e5a67b55219758b73e5",
+      "words": 1248,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-014",
+      "title": "GitLab Onboarding Buddies",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-group/general-onboarding/onboarding-buddies.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-group/general-onboarding/onboarding-buddies/",
+      "sha256": "a968b8ea63e779960ccb422385d3684e93368d95da28dc6cc43c4ce5e5716de4",
+      "words": 1736,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-015",
+      "title": "Incident Response",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-group/incident-response.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-group/incident-response/",
+      "sha256": "358df4f4f9c68a81a40bd5bd7a804d406f27bdb8594d21323e048838c50bc5dc",
+      "words": 526,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-016",
+      "title": "GitLab Offboarding",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-group/offboarding/_index.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-group/offboarding/",
+      "sha256": "8953e27a7391ba3fc3a4933c989610c27e758a16cd094aff0973f93d9619f067",
+      "words": 5893,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-017",
+      "title": "GitLab Offboarding FAQ",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-group/offboarding/faq.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-group/offboarding/faq/",
+      "sha256": "b58bdf2de711deb94b88a1394c6d674e8b84afb885c6788e447a00cc3bf11332",
+      "words": 2030,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-018",
+      "title": "Relocation",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-group/relocation.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-group/relocation/",
+      "sha256": "3e48af4a493ca905f495061886d753fb9c2eda86908601f82747ea2e6dcddcfb",
+      "words": 6753,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-019",
+      "title": "Team Member Relations at GitLab",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-group/team-member-relations.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-group/team-member-relations/",
+      "sha256": "42a4bec347f61b4671d2fb7ca93df9fa16b6d793f2ff569b792a498c22d2d548",
+      "words": 799,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-020",
+      "title": "Time Off and Absence at GitLab",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-group/time-off-and-absence/_index.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-group/time-off-and-absence/",
+      "sha256": "dd227870e66c30218b74d79b6750962d6a24a169c632c66c53611738a2bca022",
+      "words": 174,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-021",
+      "title": "Leave Types",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-group/time-off-and-absence/leave-types.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-group/time-off-and-absence/leave-types/",
+      "sha256": "bf8a6609c25beb86cb961181d6f823bb1e68fd075e44f72aabd89be7ea283f2f",
+      "words": 2786,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-022",
+      "title": "Time Away Philosophy",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-group/time-off-and-absence/time-away-philosophy.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-group/time-off-and-absence/time-away-philosophy/",
+      "sha256": "2aa30df59b0a4da492a146803d8f092ff5f1af4e21820244ab91abb174ecc4fc",
+      "words": 2384,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-023",
+      "title": "Time Off Types",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-group/time-off-and-absence/time-off-types.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-group/time-off-and-absence/time-off-types/",
+      "sha256": "b2b31a16fa2de7547604d63ed64759b81e36a23d79fce895b97e66651b8e54a0",
+      "words": 4353,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-024",
+      "title": "Visas",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-group/visas.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-group/visas/",
+      "sha256": "a71674a16d960f71bc4ac3d34f2e992fafcd5dfc717da1d432de5dae0e60fdb1",
+      "words": 6755,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-025",
+      "title": "People Policies",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-policies/_index.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-policies/",
+      "sha256": "6776ce20095ef53f140afdd3606b605b49b6e4085b85b86bf13e0c40f095639b",
+      "words": 5115,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-026",
+      "title": "GitLab France S.A.S. Remote Work Charter",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-policies/france-sas/remote-work-charter.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-policies/france-sas/remote-work-charter/",
+      "sha256": "c08664a074fc98d03e7ea0a8b1ee87deed2db781dd0a3feee91d26e92ed76101",
+      "words": 3852,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-027",
+      "title": "People Policies - GitLab Inc (USA)",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-policies/inc-usa.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-policies/inc-usa/",
+      "sha256": "beb88eb800cc8715d47af2646bbfda215741ddfacef7c3fdd9a373148d2ca665",
+      "words": 5026,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-028",
+      "title": "GitLab India Private Limited Policy Against Sexual Harassment",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-policies/india-ltd/india-sexual-harassment-policy.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-policies/india-ltd/india-sexual-harassment-policy/",
+      "sha256": "772e1d33a3c61f45072ad7e76728a2db05da7af1e2be02dd87ccbaefd175ee66",
+      "words": 2369,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-029",
+      "title": "GitLab Ireland Ltd Right to Disconnect Policy",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-policies/ireland-ltd/right-to-disconnect-policy.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-policies/ireland-ltd/right-to-disconnect-policy/",
+      "sha256": "be4e51c5eee549cf685fa82a65e577f800f9f22e69b09dec17456bcc3963f2ea",
+      "words": 1802,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-030",
+      "title": "Leave of Absence",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-policies/leave-of-absence/_index.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-policies/leave-of-absence/",
+      "sha256": "a637a6c4f7c2eb7ee5b3cab74a224c7ffe7984ebc4916961ea82ace04628c63a",
+      "words": 326,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-031",
+      "title": "United States Leave of Absence Policies",
+      "source": "gitlab",
+      "source_path": "content/handbook/people-policies/leave-of-absence/us.md",
+      "source_url": "https://handbook.gitlab.com/handbook/people-policies/leave-of-absence/us/",
+      "sha256": "0b6e6a6b39c3b3374dd9cfdcd140838bee0959cbb157d3dfe505466c1f9f4b38",
+      "words": 6275,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-032",
+      "title": "GitLab Password Guidelines",
+      "source": "gitlab",
+      "source_path": "content/handbook/security/password-guidelines.md",
+      "source_url": "https://handbook.gitlab.com/handbook/security/password-guidelines/",
+      "sha256": "e9c4141556f8dff72f7ff13433b97b76c3c2015d1565dab1becfe8917f52f4c8",
+      "words": 3573,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-033",
+      "title": "GitLab Data Classification Standard",
+      "source": "gitlab",
+      "source_path": "content/handbook/security/policies_and_standards/data-classification-standard.md",
+      "source_url": "https://handbook.gitlab.com/handbook/security/policies_and_standards/data-classification-standard/",
+      "sha256": "989f3b0696477826a57abd3c51d7fd6b060e2b49ea524abd4f4e11eae7831c59",
+      "words": 1585,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-034",
+      "title": "GitLab Password Standards",
+      "source": "gitlab",
+      "source_path": "content/handbook/security/policies_and_standards/password-standard.md",
+      "source_url": "https://handbook.gitlab.com/handbook/security/policies_and_standards/password-standard/",
+      "sha256": "4af7f20d4c4c0094b237b2e24e7b8540801b6894f7ac05895113efc544f366cc",
+      "words": 1364,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-035",
+      "title": "Physical Security Standard for Company Assets",
+      "source": "gitlab",
+      "source_path": "content/handbook/security/policies_and_standards/physical-security-standard-for-company-assets.md",
+      "source_url": "https://handbook.gitlab.com/handbook/security/policies_and_standards/physical-security-standard-for-company-assets/",
+      "sha256": "0ddcc3cda5f4114763c2306a637eab62b521f5a21298c6c839dad48e5ce96b94",
+      "words": 489,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-036",
+      "title": "Records Retention & Disposal",
+      "source": "gitlab",
+      "source_path": "content/handbook/security/policies_and_standards/records-retention-deletion.md",
+      "source_url": "https://handbook.gitlab.com/handbook/security/policies_and_standards/records-retention-deletion/",
+      "sha256": "e93912d56847db6c1d5f020966266a148084859d936f4049e653202931902a73",
+      "words": 834,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-037",
+      "title": "Access Management Policy",
+      "source": "gitlab",
+      "source_path": "content/handbook/security/security-and-technology-policies/access-management-policy.md",
+      "source_url": "https://handbook.gitlab.com/handbook/security/security-and-technology-policies/access-management-policy/",
+      "sha256": "0647d30ba3983f9bc111a399883acb85074c7e818b332183cb16252a964cbebd",
+      "words": 212,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-038",
+      "title": "Change Management Policy",
+      "source": "gitlab",
+      "source_path": "content/handbook/security/security-and-technology-policies/change-management-policy.md",
+      "source_url": "https://handbook.gitlab.com/handbook/security/security-and-technology-policies/change-management-policy/",
+      "sha256": "f8605859899e96adc9ffa6b31b5b02afd2899ae801fe04f8cc7f50d3d9beb11e",
+      "words": 382,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-039",
+      "title": "Security Incident Response Guide",
+      "source": "gitlab",
+      "source_path": "content/handbook/security/security-operations/sirt/sec-incident-response.md",
+      "source_url": "https://handbook.gitlab.com/handbook/security/security-operations/sirt/sec-incident-response/",
+      "sha256": "c4bd54e4af9ff3886616c641f34ed9ac2b5cc13d18d202b49b4aee4bbf4a8bf2",
+      "words": 2431,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-040",
+      "title": "Benefits",
+      "source": "gitlab",
+      "source_path": "content/handbook/total-rewards/benefits/_index.md",
+      "source_url": "https://handbook.gitlab.com/handbook/total-rewards/benefits/",
+      "sha256": "d7010640aea564692fa44b664fbede88025a544c3305d9fa4c382db1a77c0f48",
+      "words": 838,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-041",
+      "title": "Financial Wellness",
+      "source": "gitlab",
+      "source_path": "content/handbook/total-rewards/benefits/general-and-entity-benefits/financial-wellness.md",
+      "source_url": "https://handbook.gitlab.com/handbook/total-rewards/benefits/general-and-entity-benefits/financial-wellness/",
+      "sha256": "90e299d17d933f5ab2171d0a1f33ddb7a63a92daf6af8411a04d48cfa1e4c0e3",
+      "words": 778,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-042",
+      "title": "GitLab Inc (US) Benefits",
+      "source": "gitlab",
+      "source_path": "content/handbook/total-rewards/benefits/general-and-entity-benefits/inc-benefits-us/_index.md",
+      "source_url": "https://handbook.gitlab.com/handbook/total-rewards/benefits/general-and-entity-benefits/inc-benefits-us/",
+      "sha256": "8294e69fc6e534337639510014cbcdf28e0e5e12ecdd198aef170e11524f649a",
+      "words": 4521,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-043",
+      "title": "GitLab LTD (UK) Benefits",
+      "source": "gitlab",
+      "source_path": "content/handbook/total-rewards/benefits/general-and-entity-benefits/ltd-benefits-uk.md",
+      "source_url": "https://handbook.gitlab.com/handbook/total-rewards/benefits/general-and-entity-benefits/ltd-benefits-uk/",
+      "sha256": "1d3e4674ece0f129260aeb27944d4325d64981b55cd757b33c4c508438fc1013",
+      "words": 4883,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-044",
+      "title": "Modern Health",
+      "source": "gitlab",
+      "source_path": "content/handbook/total-rewards/benefits/modern-health.md",
+      "source_url": "https://handbook.gitlab.com/handbook/total-rewards/benefits/modern-health/",
+      "sha256": "96c3fffcf4d1fe8bb4d1829e711a642757f58d3567727457716825d7b555e0c1",
+      "words": 790,
+      "committed": false
+    },
+    {
+      "doc_id": "GL-045",
+      "title": "Leave of Absence Toolkit for Team Members and Managers",
+      "source": "gitlab",
+      "source_path": "content/handbook/total-rewards/benefits/parental-leave-toolkit.md",
+      "source_url": "https://handbook.gitlab.com/handbook/total-rewards/benefits/parental-leave-toolkit/",
+      "sha256": "efd089bf9d0463d494eeeda01bcbc2f3bdf4ddbf56ba9db120fed96503ff6ebb",
+      "words": 1192,
+      "committed": false
+    },
+    {
+      "doc_id": "GH-001",
+      "title": "GitHub Acceptable Use Policies",
+      "source": "github",
+      "source_path": "Policies/acceptable-use-policies/github-acceptable-use-policies.md",
+      "source_url": "https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies",
+      "sha256": "eea07cbc77cd0edfde44ef5499a66d2890c1e0d6897ed216fb98be9c844c1821",
+      "words": 1513,
+      "committed": true
+    },
+    {
+      "doc_id": "GH-002",
+      "title": "DMCA Takedown Policy",
+      "source": "github",
+      "source_path": "Policies/content-removal-policies/dmca-takedown-policy.md",
+      "source_url": "https://docs.github.com/en/site-policy/content-removal-policies/dmca-takedown-policy",
+      "sha256": "ca8e18f760045b2ca30ce1378df86014bb3d9a1df35207c9a38dbfaf935cd114",
+      "words": 3026,
+      "committed": true
+    },
+    {
+      "doc_id": "GH-003",
+      "title": "GitHub Private Information Removal Policy",
+      "source": "github",
+      "source_path": "Policies/content-removal-policies/github-private-information-removal-policy.md",
+      "source_url": "https://docs.github.com/en/site-policy/content-removal-policies/github-private-information-removal-policy",
+      "sha256": "2bd3f5e1b765f6e62ea2c2f421f1adb2ab6c9b9939caaf45e1088f813ec991c2",
+      "words": 1810,
+      "committed": true
+    },
+    {
+      "doc_id": "GH-004",
+      "title": "GitHub Trademark Policy",
+      "source": "github",
+      "source_path": "Policies/content-removal-policies/github-trademark-policy.md",
+      "source_url": "https://docs.github.com/en/site-policy/content-removal-policies/github-trademark-policy",
+      "sha256": "b73a01e6c10578067a520dd45d647c9134c5856643c1f3a5b2ee4625712d65f9",
+      "words": 561,
+      "committed": true
+    },
+    {
+      "doc_id": "GH-005",
+      "title": "Guide to Submitting a DMCA Counter Notice",
+      "source": "github",
+      "source_path": "Policies/content-removal-policies/guide-to-submitting-a-dmca-counter-notice.md",
+      "source_url": "https://docs.github.com/en/site-policy/content-removal-policies/guide-to-submitting-a-dmca-counter-notice",
+      "sha256": "4a9388010b79bd2e5a5e4bb9a1c43511cea5b0725e2a32d619c6fa5d84ea20ec",
+      "words": 1373,
+      "committed": true
+    },
+    {
+      "doc_id": "GH-006",
+      "title": "Guide to Submitting a DMCA Takedown Notice",
+      "source": "github",
+      "source_path": "Policies/content-removal-policies/guide-to-submitting-a-dmca-takedown-notice.md",
+      "source_url": "https://docs.github.com/en/site-policy/content-removal-policies/guide-to-submitting-a-dmca-takedown-notice",
+      "sha256": "8c6b63674d15d76b0484741c798d9e1d7a10f3832614eb555a09f84a7e6a90ab",
+      "words": 1975,
+      "committed": true
+    },
+    {
+      "doc_id": "GH-007",
+      "title": "GitHub Gifts and Entertainment Policy",
+      "source": "github",
+      "source_path": "Policies/github-company-policies/github-gifts-and-entertainment-policy.md",
+      "source_url": "https://docs.github.com/en/site-policy/github-company-policies/github-gifts-and-entertainment-policy",
+      "sha256": "0142b1bf0f26a4bad8b2946fe9cd1645397a038c11fc19ce4c8a6d9cd0cd604c",
+      "words": 975,
+      "committed": true
+    },
+    {
+      "doc_id": "GH-008",
+      "title": "GitHub Community Guidelines",
+      "source": "github",
+      "source_path": "Policies/github-terms/github-community-guidelines.md",
+      "source_url": "https://docs.github.com/en/site-policy/github-terms/github-community-guidelines",
+      "sha256": "207d903ff4b2e9c3ef34aef3f483c1f5b8319af2581fcf671db5e0dac0ae139f",
+      "words": 1284,
+      "committed": true
+    },
+    {
+      "doc_id": "GH-009",
+      "title": "GitHub Terms of Service",
+      "source": "github",
+      "source_path": "Policies/github-terms/github-terms-of-service.md",
+      "source_url": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
+      "sha256": "17fe366041d151896204bf3dd0d561cdc15814273c1837dc7071cdbd57f58ad9",
+      "words": 7617,
+      "committed": true
+    },
+    {
+      "doc_id": "GH-010",
+      "title": "GitHub Account Recovery Policy",
+      "source": "github",
+      "source_path": "Policies/other-site-policies/github-account-recovery-policy.md",
+      "source_url": "https://docs.github.com/en/site-policy/other-site-policies/github-account-recovery-policy",
+      "sha256": "51065d5b4b47e26cafec49ec1ef63eec55fc3e8e0008edfac64e2c92fe312ca4",
+      "words": 301,
+      "committed": true
+    },
+    {
+      "doc_id": "GH-011",
+      "title": "GitHub Deceased User Policy",
+      "source": "github",
+      "source_path": "Policies/other-site-policies/github-deceased-user-policy.md",
+      "source_url": "https://docs.github.com/en/site-policy/other-site-policies/github-deceased-user-policy",
+      "sha256": "83e9f023e6902ba2cb3f34a217b980076615a3938c9cd5c2bfcc1e758db146e0",
+      "words": 241,
+      "committed": true
+    },
+    {
+      "doc_id": "GH-012",
+      "title": "GitHub Government Takedown Policy",
+      "source": "github",
+      "source_path": "Policies/other-site-policies/github-government-takedown-policy.md",
+      "source_url": "https://docs.github.com/en/site-policy/other-site-policies/github-government-takedown-policy",
+      "sha256": "fa0bbf0248980ae16eb01d152897b23d1164482017106ee0e86a68e6dc0f55cf",
+      "words": 488,
+      "committed": true
+    },
+    {
+      "doc_id": "GH-013",
+      "title": "GitHub Username Policy",
+      "source": "github",
+      "source_path": "Policies/other-site-policies/github-username-policy.md",
+      "source_url": "https://docs.github.com/en/site-policy/other-site-policies/github-username-policy",
+      "sha256": "c76c7a6c2a999ab5a2c5bd249cd43e1210fbf079e4664e8ec70dca0927e2977c",
+      "words": 236,
+      "committed": true
+    },
+    {
+      "doc_id": "GH-014",
+      "title": "Guidelines for Legal Requests of User Data",
+      "source": "github",
+      "source_path": "Policies/other-site-policies/guidelines-for-legal-requests-of-user-data.md",
+      "source_url": "https://docs.github.com/en/site-policy/other-site-policies/guidelines-for-legal-requests-of-user-data",
+      "sha256": "314584898f8614cf26b7d208176b3b35a909149ea7d5e2cc48321028eab5347f",
+      "words": 2545,
+      "committed": true
+    },
+    {
+      "doc_id": "GH-015",
+      "title": "GitHub General Privacy Statement",
+      "source": "github",
+      "source_path": "Policies/privacy-policies/github-general-privacy-statement.md",
+      "source_url": "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
+      "sha256": "487e3fd26fd6caf9248a5c90b90497d7e6dd97719d647f940257bdf62712f6c8",
+      "words": 6172,
+      "committed": true
+    }
+  ]
+}

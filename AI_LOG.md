@@ -297,3 +297,26 @@
 - **My own catch while fixing #4:** broadening the verbs to "override" made "Does the new policy
   override the previous rules?" an injection. I added false-positive guard tests and dropped
   override/bypass. A wider filter has to be tested on ordinary questions too, not only on attacks.
+
+## Part 2b: real-world data (base commit 4cc8e09)
+
+### realdata: step 1, fetch, licence check, normalise
+- **Prompt:** Part 2b step 1 (GitLab handbook ~45 pages + github/site-policy ~15, licences
+  verified from LICENSE files, pinned SHAs, byte-identical reruns).
+- **Stopped on the licence, as the brief instructs.** GitLab's repo `LICENSE` grants MIT only for
+  "the GitLab Software". The README, the rendered pages and the project metadata state no licence
+  for the handbook text; `CONTRIBUTING.md` covers only contributors' DCO to GitLab B.V. I also
+  checked alternatives (basecamp/handbook: no licence; PostHog: mixed).
+  **Human decision:** fetch and reproduce GitLab pages locally at the pinned commit, never commit
+  them (`GL-*.md` is gitignored; the manifest pins their sha256). GitHub site-policy is CC0-1.0 and
+  committed. Both LICENSE files are pinned by sha256, so a changed licence stops the script.
+- **Caught during the hands-on check the brief asks for:** my first normaliser turned `<br>` into
+  newlines *before* converting tables. A `<br>` inside a UK-benefits header cell split the row, the
+  real header was lost, and the output paired £ values with the wrong coverage tiers. That is a
+  factual corruption a bot would have quoted with confidence. Tables are now converted first, with a
+  regression test. Also fixed: a stray `</iframe>`, unwrapped `<https://…>` and `<email>` autolinks,
+  `&amp;`, and repeated spaces in cells.
+- **Observed messiness worth keeping for step 3:** GitLab's "travel" index page is about travel
+  *safety* (International SOS). The actual booking rules live inside the 10k-word
+  expenses page, which makes it a natural confusable.
+- **Reproducibility:** `--check` rebuilt the corpus twice into temp dirs with identical manifests.
