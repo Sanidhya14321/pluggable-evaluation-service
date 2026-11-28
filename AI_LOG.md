@@ -271,3 +271,29 @@
     results, excluding only wall-clock latency.
   - **Caveat noticed:** both cached runs show latency p95 ≈ 12 ms, which is not real latency. The real
     uncached p95 was 5,223 ms. Saved examples will be taken with the bot's LLM cache cleared first.
+
+### rag: step 5 reviews (core-guardian + test-author, run in parallel)
+- **core-guardian found 7 issues in my Part 2 code.** All are fixed in `1dc193d`.
+  - **Worst:** my commit "empty/truncated completions are errors, never cached" only handled
+    *empty* content. A mid-sentence cut-off with `finish_reason="length"` was still cached and served.
+    The commit message claimed more than the code did.
+  - **Also:**
+    - Gold ids went unvalidated when a target had no `/corpus`, which was a silent 0 path.
+    - A `/corpus` 5xx was cached as "no corpus" for the whole process.
+    - Refusals sat in the `incorrect_answer_rate` denominator while being NA in its drill-down.
+    - A refusal was penalised twice, in key facts and in over-refusal.
+    - A target repeating one gold chunk got perfect precision.
+    - `refused: null` silently decided verdicts.
+- **test-author found 4 implementation bugs** (44 new tests). Fixed:
+  1. `normalize()` was not idempotent, because number words were converted *after* the currency and
+     comma rules. "Rs five thousand" missed the fact "INR 5 thousand"; a seeded fuzz found 223 of
+     20,000 strings affected.
+  2. Arabic-Indic and Devanagari digits (`٣٠`, `३०`) weren't treated as numbers (NFKC leaves them alone).
+  3. Redaction removed hyphenated dates (`2026-04-01`, `FY 2025-2026`) as phone numbers.
+  4. The injection filter was bypassed by extra or odd whitespace, `system_prompt`, full-width
+     letters, a Cyrillic `і`, "forget all previous instructions" and the singular "instruction".
+     Detection now runs on a folded form. The agent had marked these xfail; once caught, I made
+     them hard assertions so a regression can't pass silently.
+- **My own catch while fixing #4:** broadening the verbs to "override" made "Does the new policy
+  override the previous rules?" an injection. I added false-positive guard tests and dropped
+  override/bypass. A wider filter has to be tested on ordinary questions too, not only on attacks.

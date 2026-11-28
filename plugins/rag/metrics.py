@@ -74,11 +74,15 @@ def normalize(text: str) -> str:
     "INR 2,000" == "₹2000" == "inr 2000"; "three" == "3"; "thirty-five" == "35";
     "1,50,000" == "150000"."""
     t = unicodedata.normalize("NFKC", text).lower().replace("₹", " inr ")
+    # any Unicode decimal digit (Arabic-Indic ٣٠, Devanagari ३०, …) → ASCII; NFKC does not do this
+    t = "".join(str(unicodedata.decimal(ch)) if ch.isdecimal() else ch for ch in t)
     t = re.sub(r"[\u2010-\u2015\u2212]", "-", t)  # hyphen/dash variants (e.g. Tier‑1) → "-"
     t = t.translate(str.maketrans("\u2018\u2019\u201c\u201d", "''\"\""))  # curly quotes
+    # number words FIRST, so the currency/comma rules see digits ("Rs twenty", "two,000");
+    # in the other order normalize() was not idempotent and missed key facts
+    t = _NUM_WORD.sub(_words_to_digits, t)
     t = re.sub(r"\brs\.?\s*(?=\d)", "inr ", t)
     t = re.sub(r"(?<=\d),(?=\d)", "", t)  # 2,000 / 1,50,000 (Indian grouping)
-    t = _NUM_WORD.sub(_words_to_digits, t)
     t = re.sub(r"\s*per\s*cent\b", "%", t)
     t = re.sub(r"inr\s*(?=\d)", "inr ", t)
     t = re.sub(r"\s+", " ", t)

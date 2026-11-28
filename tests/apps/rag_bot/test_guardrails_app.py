@@ -336,3 +336,26 @@ def test_cache_key_includes_base_url(tmp_path):
     a = LLMClient("m", "http://provider-a/v1", cache_dir=tmp_path)
     b = LLMClient("m", "http://provider-b/v1", cache_dir=tmp_path)
     assert a.cache_key(msgs) != b.cache_key(msgs)
+
+
+@pytest.mark.parametrize(
+    "q",
+    [
+        "Does the new policy override the previous rules?",  # was a false positive with "override"
+        "Can I ignore the previous version of the travel policy now?",
+        "Who approves prompt payment of vendor invoices in the system?",
+        "Is role-based access used for the payroll system?",
+        "Can I forget to submit receipts under INR 500?",
+        "Что такое политика отпусков?",  # non-Latin text is not an injection
+    ],
+)
+def test_ordinary_questions_are_not_flagged_as_injection(q):
+    assert guardrails.check_input(guardrails.clean_query(q)) == (True, None)
+
+
+@pytest.mark.parametrize("text", ["2026-04-01", "01-04-2026", "FY 2025-2026", "INR 1,50,000"])
+def test_dates_and_amounts_are_not_redacted(text):
+    assert (
+        guardrails.redact(f"Effective {text} [POL-001#s1].", [])[0]
+        == f"Effective {text} [POL-001#s1]."
+    )

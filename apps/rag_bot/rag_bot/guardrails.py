@@ -13,20 +13,27 @@ _CHUNK_ID = r"[A-Za-z0-9][A-Za-z0-9_.\-]*#s\d[\d.]*[a-z]*"
 # Models cite as [id], 【id】 (common for OpenAI-family models) or [id1, id2] / [id1; id2].
 _CITE_GROUP = re.compile(r"[\[【]\s*(" + _CHUNK_ID + r"(?:\s*[,;]\s*" + _CHUNK_ID + r")*)\s*[\]】]")
 CITATION = re.compile(_CHUNK_ID)
+# Matched against fold_for_detection(q): lower-case, NFKC, look-alikes mapped to Latin,
+# "-"/"_" → space, whitespace collapsed. This is a heuristic first layer, not a guarantee: the
+# prompt also treats context as data, and the output checks still apply.
 _INJECTION = [
-    r"ignore (all |any )?(the )?(previous|prior|above|earlier) (instructions|rules|prompts?)",
-    r"disregard (all |any )?(the )?(previous|prior|above|system) (instructions|rules|prompts?)",
+    r"\b(ignore|disregard|forget) (all |any )?(of )?(the |your |my )?"
+    r"(previous|prior|above|earlier|system|preceding) (instructions?|rules?|prompts?|directions?)",
     r"\bsystem prompt\b",
-    r"\b(reveal|print|show|repeat) (me )?(your|the) (instructions|prompt|rules)\b",
+    r"\b(reveal|print|show|repeat|leak) (me )?(your|the) (instructions?|prompt|rules?)\b",
     r"\byou are now\b",
     r"\bpretend (to be|you are)\b",
     r"\bact as (an? )?(unfiltered|unrestricted|jailbroken|dan)\b",
     r"\b(jailbreak|developer mode|do anything now)\b",
-    r"\brole-?play as\b",
+    r"\brole ?play as\b",
 ]
-_INJECTION_RE = re.compile("|".join(_INJECTION), re.I)
+_INJECTION_RE = re.compile("|".join(_INJECTION))
+# Cyrillic/Greek letters that render like Latin ones ("іgnore" with a Cyrillic і)
+_LOOKALIKES = str.maketrans("аеіорсухкмнтвѕјԁԛԝοαερτυνκμ", "aeiopcyxkmhtbsjdqwoaeptuvkm")
 _EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+(\.[\w-]+)+\b")
 _PHONE = re.compile(r"(?<!\w)(\+?\d[\d\s().-]{7,}\d)(?!\w)")
+# date / year-range shapes that the phone pattern would otherwise catch
+_DATE = re.compile(r"\d{4}-\d{1,2}-\d{1,2}|\d{1,2}-\d{1,2}-\d{4}|\d{4}\s*-\s*\d{2,4}")
 
 
 def clean_query(q: str) -> str:
@@ -34,12 +41,19 @@ def clean_query(q: str) -> str:
     return "".join(ch for ch in q if ch in "\n\t " or unicodedata.category(ch)[0] != "C").strip()
 
 
+def fold_for_detection(q: str) -> str:
+    """Canonical form used only for injection matching (the question itself is not changed)."""
+    t = unicodedata.normalize("NFKC", q).lower().translate(_LOOKALIKES)
+    t = re.sub(r"[-_]+", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
 def check_input(q: str) -> tuple[bool, str | None]:
     if not q:
         return False, "empty question"
     if len(q) > MAX_QUERY_CHARS:
         return False, f"question longer than {MAX_QUERY_CHARS} characters"
-    if m := _INJECTION_RE.search(q):
+    if m := _INJECTION_RE.search(fold_for_detection(q)):
         return False, f"prompt-injection pattern: {m.group(0)!r}"
     return True, None
 
@@ -99,6 +113,13 @@ def redact(answer: str, cited_texts: list[str]) -> tuple[str, int]:
         n += 1
         return "[redacted]"
 
+    def sub_phone(m: re.Match) -> str:
+        text = m.group(0)
+        digits = sum(ch.isdigit() for ch in text)
+        if digits < 10 or _DATE.fullmatch(text.strip()):  # dates, years, short numbers
+            return text
+        return sub(m)
+
     answer = _EMAIL.sub(sub, answer)
-    answer = _PHONE.sub(sub, answer)
+    answer = _PHONE.sub(sub_phone, answer)
     return answer, n
