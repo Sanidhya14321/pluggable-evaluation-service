@@ -28,15 +28,19 @@ def _url(url: str) -> str:
     return url
 
 
+def make_engine(url: str):
+    url = _url(url)
+    kw: dict = {}
+    if url.startswith("sqlite"):  # FastAPI runs sync handlers in a threadpool
+        kw["connect_args"] = {"check_same_thread": False}
+        if url in ("sqlite://", "sqlite:///:memory:"):  # one shared in-memory database
+            kw["poolclass"] = StaticPool
+    return create_engine(url, **kw)
+
+
 class TraceStore:
-    def __init__(self, url: str):
-        url = _url(url)
-        kw: dict = {}
-        if url.startswith("sqlite"):  # FastAPI runs sync handlers in a threadpool
-            kw["connect_args"] = {"check_same_thread": False}
-            if url in ("sqlite://", "sqlite:///:memory:"):  # one shared in-memory database
-                kw["poolclass"] = StaticPool
-        self.engine = create_engine(url, **kw)
+    def __init__(self, url: str | None = None, engine=None):
+        self.engine = engine if engine is not None else make_engine(url or "sqlite://")
         META.create_all(self.engine)
 
     def save(self, body: dict[str, Any], session_id: str | None) -> str:

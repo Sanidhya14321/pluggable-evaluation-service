@@ -889,3 +889,28 @@
   Gemini. Before the restart, the assistant's graceful-failure path showed up live in the
   trace.
 - `git diff --stat d6e722b -- evalcore/ plugins/chat/` is empty.
+
+### assistant: step 2: shared context and memory (plan mode; plan approved)
+- **Built:** `session.py` (explicit or conversation-addressed sessions, 24 h TTL, GET/DELETE),
+  `memory.py` (≤ 120-word running summary, last 6 turns verbatim, tool facts kept apart),
+  `slots.py` (fields from `/models`, code-first extraction, LLM fallback, corrections, a
+  confirm step), plus follow-up routing and "why?" from the stored result.
+- **Tests:** 12 new (49 for the assistant), including 20 seeded simulated sessions in which
+  the assistant never says sex/gender/race/ethnicity, a correction overriding an earlier value,
+  a follow-up reaching the same tool, the summary keeping tool facts, and the TTL.
+- **What the AI got wrong, caught by its own tests:**
+  - **"I work for a private company" left the slot flow.** "company" is a policy keyword.
+    Now only a question naming another tool switches.
+  - **A walrus re-binding a comprehension variable** was a SyntaxError at import.
+  - **I miscounted when the summary runs:** at 8 turns it summarises turns 0–1, so
+    `summarised_upto` is 2, not 4. The test expectation was wrong.
+- **Live:**
+  - per diem, then "what about for contractors?" went to the same tool with the combined
+    question; the RAG bot said the excerpts don't cover contractors;
+  - in a 9-turn eligibility conversation, "married" was mapped by the LLM, "actually I'm 41"
+    was recorded as a correction, the confirm step came next, then the 77% estimate, and
+    "why?" made no re-run;
+  - the summary appeared at turn 8;
+  - the unchanged chat plugin still passes c08, c18 and c22 with no session header.
+- **Flagged:** `relationship` (Husband/Wife) is a proxy for sex inside the Part 3 model. It is
+  documented, not changed here.

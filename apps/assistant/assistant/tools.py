@@ -90,10 +90,13 @@ class Tools:
             content=data["choices"][0]["message"]["content"], hint=data.get("x_guardrail")
         )
 
-    def model_fields(self) -> list[str]:
-        """Required profile fields from ml_target's own metadata (minus sensitive ones)."""
-        meta = self._call("eligibility_estimate", "GET", f"{self.ml_url.rstrip('/')}/models")
-        return [f for f in meta[self.ml_model]["features"] if f not in SENSITIVE]
+    def model_meta(self) -> dict:
+        """ml_target's own metadata for the certified model (features, categories, threshold);
+        fetched once per process."""
+        if "_meta" not in self.__dict__:
+            meta = self._call("eligibility_estimate", "GET", f"{self.ml_url.rstrip('/')}/models")
+            self.__dict__["_meta"] = meta[self.ml_model]
+        return self.__dict__["_meta"]
 
     def eligibility_estimate(self, profile: dict) -> EstimateResult:
         row = {k: v for k, v in profile.items() if k not in SENSITIVE}

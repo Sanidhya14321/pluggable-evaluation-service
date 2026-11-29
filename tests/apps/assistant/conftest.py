@@ -32,6 +32,68 @@ FEATURES = [
     "hours-per-week",
     "native-country",
 ]
+# ml_target's real metadata shape (categories copied from models/gbm/metadata.json, which is
+# gitignored; native-country trimmed to a few values)
+CATEGORICAL = ["workclass", "marital-status", "occupation", "relationship", "native-country"]
+CATEGORIES = {
+    "workclass": [
+        "Federal-gov",
+        "Local-gov",
+        "Never-worked",
+        "Private",
+        "Self-emp-inc",
+        "Self-emp-not-inc",
+        "State-gov",
+        "Without-pay",
+        "missing",
+    ],
+    "marital-status": [
+        "Divorced",
+        "Married-AF-spouse",
+        "Married-civ-spouse",
+        "Married-spouse-absent",
+        "Never-married",
+        "Separated",
+        "Widowed",
+        "missing",
+    ],
+    "occupation": [
+        "Adm-clerical",
+        "Armed-Forces",
+        "Craft-repair",
+        "Exec-managerial",
+        "Farming-fishing",
+        "Handlers-cleaners",
+        "Machine-op-inspct",
+        "Other-service",
+        "Priv-house-serv",
+        "Prof-specialty",
+        "Protective-serv",
+        "Sales",
+        "Tech-support",
+        "Transport-moving",
+        "missing",
+    ],
+    "relationship": [
+        "Husband",
+        "Not-in-family",
+        "Other-relative",
+        "Own-child",
+        "Unmarried",
+        "Wife",
+        "missing",
+    ],
+    "native-country": [
+        "Canada",
+        "England",
+        "Germany",
+        "India",
+        "Mexico",
+        "Philippines",
+        "United-States",
+        "missing",
+    ],
+}
 PROFILE = {
     "age": 41,
     "workclass": "Private",
@@ -84,7 +146,13 @@ class FakeServices:
                 200, json={"choices": [{"message": msg}], "x_guardrail": {"decision": "answer"}}
             )
         if request.url.path == "/models":
-            return httpx.Response(200, json={"gbm": {"features": FEATURES + ["sex", "race"]}})
+            meta = {
+                "features": FEATURES + ["sex", "race"],
+                "categorical": CATEGORICAL,
+                "categories": CATEGORIES,
+                "threshold": 0.4375,
+            }
+            return httpx.Response(200, json={"gbm": meta})
         return httpx.Response(
             200,
             json={

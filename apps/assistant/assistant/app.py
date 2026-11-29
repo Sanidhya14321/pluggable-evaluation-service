@@ -5,7 +5,12 @@ unchanged).
                                 → header X-Trace-Id, body field x_trace_id
     GET  /v1/models             northwind-assistant
     GET  /traces/{id}           route, tool calls (inputs, outputs, latency, error), composer
+    GET  /sessions/{id}         full session state (turns, summary, slots, tool results)
+    DELETE /sessions/{id}       wipe it
     GET  /health
+
+Without X-Session-Id the session is addressed by the conversation itself (session.py); the
+id is returned in the X-Session-Id response header either way.
 
 Streaming is buffered, like chat_bot: the answer is composed in full (tool calls, citation
 check), then sent as deterministic SSE chunks ending in data: [DONE]."""
@@ -24,8 +29,9 @@ from assistant import config
 from assistant.llm import LLMClient, LLMNotConfigured
 from assistant.pipeline import Assistant, BadRequest
 from assistant.router import Router
+from assistant.session import SessionStore
 from assistant.tools import Tools
-from assistant.trace import TraceStore
+from assistant.trace import TraceStore, make_engine
 
 log = logging.getLogger("assistant")
 MODEL = "northwind-assistant"
@@ -68,7 +74,13 @@ def sse(cid: str, created: int, text: str, trace_id: str):
     yield "data: [DONE]\n\n"
 
 
-def build(cfg: dict, llm: LLMClient | None, tools: Tools | None, traces: TraceStore | None):
+def build(
+    cfg: dict,
+    llm: LLMClient | None,
+    tools: Tools | None,
+    traces: TraceStore | None,
+    sessions: SessionStore | None = None,
+):
     s = cfg["services"]
     tools = tools or Tools(
         rag_url=s["rag_url"],
@@ -81,11 +93,16 @@ def build(cfg: dict, llm: LLMClient | None, tools: Tools | None, traces: TraceSt
         retries=s["retries"],
     )
     router_llm = llm.scoped("router", cfg["llm"]["router_max_tokens"]) if llm else None
+    traces = traces or TraceStore(engine=make_engine(cfg["trace_url"]))
     return Assistant(
         tools=tools,
         router=Router(cfg["router"], router_llm),
-        traces=traces or TraceStore(cfg["trace_url"]),
+        traces=traces,
+        sessions=sessions or SessionStore(traces.engine),
         composer=llm.scoped("composer", cfg["llm"]["max_tokens"]) if llm else None,
+        helper=llm.scoped("helper", cfg["llm"]["router_max_tokens"]) if llm else None,
+        questions=cfg["slots"]["questions"],
+        per_turn=cfg["slots"]["per_turn"],
         max_chars=cfg["input"]["max_message_chars"],
         max_messages=cfg["input"]["max_messages"],
     )
@@ -96,6 +113,7 @@ def create_app(
     llm: LLMClient | None = None,
     tools: Tools | None = None,
     traces: TraceStore | None = None,
+    sessions: SessionStore | None = None,
 ) -> FastAPI:
     config.load_env_file()
     cfg = cfg or config.load()
@@ -104,7 +122,7 @@ def create_app(
             llm = LLMClient.from_env(cfg["llm"])
         except LLMNotConfigured as exc:
             log.warning("%s: ambiguous turns are refused, policy answers pass through", exc)
-    bot = build(cfg, llm, tools, traces)
+    bot = build(cfg, llm, tools, traces, sessions)
     app = FastAPI(title="Northwind Assistant (OpenAI-compatible)")
 
     @app.get("/health")
@@ -125,6 +143,18 @@ def create_app(
             raise HTTPException(404, f"no trace {trace_id}")
         return t
 
+    @app.get("/sessions/{session_id}")
+    def get_session(session_id: str):
+        s = bot.sessions.load(session_id)
+        if s is None:
+            raise HTTPException(404, f"no session {session_id} (unknown or expired after 24 h)")
+        return {"session_id": session_id, **s}
+
+    @app.delete("/sessions/{session_id}", status_code=204)
+    def delete_session(session_id: str):
+        if not bot.sessions.delete(session_id):
+            raise HTTPException(404, f"no session {session_id}")
+
     @app.post("/v1/chat/completions")
     def chat(req: ChatRequest, x_session_id: str | None = Header(default=None)):
         try:
@@ -133,7 +163,7 @@ def create_app(
             body = {"error": {"message": str(exc), "type": "invalid_request_error"}}
             return JSONResponse(body, status_code=400)
         cid, created = completion_id(req.messages), int(time.time())
-        headers = {"X-Trace-Id": turn.trace_id}
+        headers = {"X-Trace-Id": turn.trace_id, "X-Session-Id": turn.session_id}
         log.info("turn route=%s trace=%s", turn.trace["route"]["tool"], turn.trace_id)
         if req.stream:
             gen = sse(cid, created, turn.text, turn.trace_id)
@@ -146,6 +176,7 @@ def create_app(
             "model": MODEL,
             "choices": [{"index": 0, "message": msg, "finish_reason": "stop"}],
             "x_trace_id": turn.trace_id,
+            "x_session_id": turn.session_id,
         }
         return JSONResponse(body, headers=headers)
 

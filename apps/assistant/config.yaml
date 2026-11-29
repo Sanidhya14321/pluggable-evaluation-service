@@ -38,3 +38,19 @@ input:
   max_messages: 40
 
 trace_db: ../../.cache/assistant.db     # sqlite; DATABASE_URL (Postgres) wins in production
+
+# Slot filling for eligibility_estimate (Part 5 step 2). Fields come from ml_target's
+# GET /models; sex and race are never features and have no question here. Human-written.
+slots:
+  per_turn: 2
+  questions:
+    age: "How old are you?"
+    workclass: "Who do you work for: a private company, government, or are you self-employed?"
+    education-num: "How many years of education have you completed (for example 13 for a bachelor's degree)?"
+    marital-status: "What is your marital status?"
+    occupation: "What is your occupation?"
+    relationship: "How would you describe your household role (for example husband, wife, own child, not in family)?"
+    capital-gain: "Did you have any capital gains this year (0 if none)?"
+    capital-loss: "Any capital losses this year (0 if none)?"
+    hours-per-week: "How many hours a week do you usually work?"
+    native-country: "Which country were you born in?"

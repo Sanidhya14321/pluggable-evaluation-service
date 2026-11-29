@@ -593,3 +593,44 @@ held-out runs.
   `config.normalise_url` adds the scheme and, for the chat bot, `/v1`.
 - **Assumption:** the assistant serves both employees (policy) and bank customers (FAQ,
   estimate) in one conversation, as the brief specifies. "Northwind" is one brand for both.
+
+### Step 2: shared context and memory
+- **One session store, two ways to address it** (`session.py`, the same engine as traces):
+  - `X-Session-Id`: an explicit session, for the playground and real clients.
+  - **No header**, as with the unchanged chat plugin, which keeps no state: the session is
+    *addressed by the conversation*. After each turn the state is saved under
+    `conv_id(history + reply)`; the next request, whose history ends with that reply, finds
+    it.
+  - Same history → same state, so reruns are deterministic, and two evaluation conversations
+    can never share a session.
+  - The id comes back in `X-Session-Id`. TTL is 24 h since the last update; an expired session
+    is deleted on read. `GET /sessions/{id}` returns the full state and `DELETE` wipes it.
+- **Running summary** (`memory.py`): every 4 turns, once there are more than 6, the pinned LLM
+  summarises the turns before the last 6 into ≤ 120 words (enforced in code). The router sees
+  the summary plus the last 6 turns verbatim.
+  - **Tool facts are never summarised.** `tool_results` keeps inputs and outputs (citations,
+    proba, threshold, sha) per trace id, and they are re-injected when a turn goes back to
+    that tool.
+- **Slot filling** (`slots.py`): fields and allowed categories come from ml_target's
+  `GET /models`, and `sex`/`race` are removed first.
+  - Extraction is code first (regexes for numbers, exact category words), then the pinned LLM
+    (JSON, cached) only for the fields still missing. For example, "married" becomes
+    `Married-civ-spouse` live.
+  - Code validates every value (range or category).
+  - Two questions per turn come from human-written templates in config.
+  - A later value overrides an earlier one, and the trace records `{field, old, new}`.
+  - A complete profile is **shown back**, and only a "yes" (matched in code) runs the model.
+- **Follow-ups:** a short turn with a cue ("what about…", "and for…", "why…") and no
+  conflicting keyword routes to the previous tool (`by: followup`, with the previous trace id).
+  - **policy:** the RAG question becomes "{previous question} — follow-up: {turn}".
+  - **estimate:** "why?" is answered from the stored result. The model is **not** re-run, and
+    the answer says the model gives no per-person reasons.
+- **Switching out of the slot flow** happens only when the turn is a *question* naming exactly
+  one other tool. "I work for a private company" contains the policy keyword "company" but is
+  a slot answer. A unit test caught this.
+- **Trade-offs and known limits:**
+  - **Follow-up cues are a list.** A missed cue falls through to normal routing.
+  - **`relationship` is a proxy for sex.** Its categories include Husband/Wife, and it is a
+    model feature from Part 3. The assistant asks for it neutrally ("household role") and
+    never asks for sex or race. Removing proxies is a modelling decision for the ML part, not
+    the orchestrator; it is recorded here.

@@ -2,6 +2,7 @@
 verbatim citations, the ML template, sensitive attributes, the endpoint and the trace."""
 
 import json
+import re
 
 import httpx
 import openai
@@ -74,8 +75,19 @@ def test_bank_faq_reply_passes_through_verbatim(make_app, services):
 
 
 def test_estimate_template_and_sex_race_never_sent(make_app, services):
+    """Step 2: a complete profile is shown back first; only "yes" runs the model."""
+    c = make_app(services)
     profile = {**PROFILE, "sex": "Male", "race": "White"}
-    r = chat(make_app(services), "Am I eligible? " + json.dumps(profile))
+    first = chat(c, "Am I eligible? " + json.dumps(profile))
+    sid = first.headers["X-Session-Id"]
+    shown = first.json()["choices"][0]["message"]["content"]
+    assert shown.startswith("Here is the profile I have: age: 41") and "Male" not in shown
+    assert not any(p.endswith("/predict") for p, _ in services.requests)
+    r = c.post(
+        "/v1/chat/completions",
+        headers={"X-Session-Id": sid},
+        json={"model": "northwind-assistant", "messages": [{"role": "user", "content": "yes"}]},
+    )
     text = r.json()["choices"][0]["message"]["content"]
     assert text.endswith(
         "the model estimates a 73% likelihood that the income is above 50K "
@@ -85,11 +97,11 @@ def test_estimate_template_and_sex_race_never_sent(make_app, services):
     assert set(sent["rows"][0]) == set(PROFILE) and "sex" not in sent["rows"][0]
 
 
-def test_missing_profile_asks_for_fields_never_sex_or_race(make_app, services):
+def test_missing_profile_asks_for_two_fields_never_sex_or_race(make_app, services):
     r = chat(make_app(services), "Am I eligible for the higher income band?")
     text = r.json()["choices"][0]["message"]["content"]
-    assert "age" in text and "native-country" in text
-    assert "sex," not in text and "race," not in text and "never ask for sex or race" in text
+    assert "How old are you?" in text and "Who do you work for" in text
+    assert not re.search(r"\b(sex|gender|race|ethnicity)\b", text, re.I)
     assert not any(p.endswith("/predict") for p, _ in services.requests)
 
 

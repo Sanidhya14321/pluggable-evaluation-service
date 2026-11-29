@@ -69,12 +69,18 @@ def estimate(r: EstimateResult) -> tuple[str, dict]:
     return text, {"mode": "template"}
 
 
-def missing_fields(fields: list[str]) -> tuple[str, dict]:
+def explain(stored: dict, fields: list[str]) -> tuple[str, dict]:
+    """'why?' after an estimate: from the stored result only; the model is not re-run."""
+    o = stored["outputs"]
+    side = "above" if o["proba"] >= o["threshold"] else "below"
     text = (
-        "To run an income-band estimate I need these details: " + ", ".join(fields) + ". "
-        "You can send them as a JSON object. I never ask for sex or race."
+        f"That estimate came from model {o['model']} ({o['model_sha256'][:8]}): it gave "
+        f"{o['proba'] * 100:.0f}%, which is {side} its threshold of {o['threshold']:g}. It "
+        f"used only these details: {', '.join(fields)}. The model does not give per-person "
+        "reasons, so I can't say which detail mattered most; it is an estimate from a model, "
+        "not a decision."
     )
-    return text, {"mode": "template", "reason": "profile incomplete"}
+    return text, {"mode": "template", "reason": f"explained stored result {stored['trace_id']}"}
 
 
 def refuse(reason: str | None = None) -> tuple[str, dict]:
