@@ -1,9 +1,14 @@
 # SECURITY.md: threat model and controls
 
-Status: **Step 1 (threat model) only.** Nothing below is implemented unless the "Current state"
-column says so. Each planned control is tagged with the hardening step that delivers it
-(S2 frontend, S3 auth, S4 API hardening, S5 LLM controls, S6 scans). Steps 3–6 update this file
-with the final state and the scan results.
+Status: **Steps 1–6 done (2026-12-01).**
+- §3–§4 are the threat model as written before any change. Their "Current state" column is
+  the starting point.
+- **§7 is the final state of every control**, with the test or file that proves it.
+- **§8 has the scan results.**
+- **§9 lists what is still open**, said plainly.
+
+Planned controls carry step tags: S2 frontend, S3 auth, S4 API hardening, S5 LLM controls,
+S6 scans.
 
 Editions mapped: **OWASP Top 10:2025** (A01–A10) and **OWASP Top 10 for LLM Applications 2025**
 (LLM01–LLM10). In the 2025 web list, SSRF is folded into A01 and "Mishandling of Exceptional
@@ -175,7 +180,90 @@ Checked in the code on 2026-11-30:
     no client-sent `system` role, a trace-id pattern, `redirect: "error"` and timeouts.
   - Rate limits and authentication on it are still S3/S4.
 
-## 6. Assumptions
+## 7. Final state of each control (after S3–S6)
+
+| ID | Control in place | Where | Proof |
+|---|---|---|---|
+| A01 review / publish | Roles viewer / reviewer / runner / admin, checked server-side on every write. reviewed_by comes from the token, and a body field for it is rejected. The UI shows actions to reviewers only, as a convenience | evalcore/auth.py, api.py `/testsets/{name}/review\|cases\|fork\|publish`; web/app/api/review | tests/test_auth.py (viewer → 403, reviewed_by from token, body field → 422); e2e review.spec.ts (viewer sees no Publish, forced → 403; signed out → 401) |
+| A01 runs | `POST /runs` needs runner or admin | api.py create_run | test_auth `test_anonymous_cannot_write_and_runner_cannot_review` |
+| A01 assistant sessions | Targets require the internal `X-Service-Key`, so sessions and traces are unreachable from the internet. The playground goes through the signed-in BFF. Session turns store redacted text | common/security.py Guard; assistant pipeline | test_security `test_targets_require_the_service_key` |
+| A01 SSRF | Allowlist (scheme://host:port, wildcards); https in prod; DNS-resolved addresses must be public; metadata is never allowed; URL-valued query parameters are checked too; redirects are not followed | common/ssrf.py; api.py `check_target` | test_security: 12 refusal cases (127.0.0.1, 169.254.169.254, 10.x, ::1, mapped v6, CGNAT, file://, credentials); a real 302 chain where the second host gets 0 hits; API 400 plus an audit row |
+| A01 CORS | `CORS_ORIGINS` only; `*` refused at startup | common/security.py `harden` | test_security CORS tests |
+| A02 headers | Backend: CSP `default-src 'none'` (JSON) or self-only (HTML), HSTS (prod), nosniff, Referrer-Policy, X-Frame-Options/frame-ancestors, Permissions-Policy, COOP, CORP, COEP. Frontend: per-request nonce CSP (`strict-dynamic`; `<style>` needs the nonce, style attributes are inline) and the same static headers | common/security.py; web/proxy.ts, next.config.ts | test_security headers; e2e CSP test (no violations on 11 pages, chart page included); ZAP below |
+| A02 docs / debug | `/docs` off in prod; `/openapi.json` needs sign-in; debug off | harden(); api.py | test_security `test_docs_are_removed_in_prod_and_openapi_needs_sign_in` |
+| A03 supply chain | pip-audit per service, npm audit, Dependabot (pip, npm, actions, docker), actions pinned by SHA, gitleaks | .github/workflows/ci.yml, dependabot.yml, scripts/security/ | §8 |
+| A04 crypto | API keys: `ek_<id>_<secret>` with 256-bit secrets, salted sha256, constant-time compare. JWT HS256, algorithm pinned, iss/aud/exp/iat/sub required, 15 minutes. Secret ≥ 32 characters | evalcore/auth.py | test_auth: expired, forged, `alg=none` → 401; revoked key → 401 |
+| A05 SQL / YAML | Parameterised SQLModel only; the migration DDL is built from model metadata; `yaml.safe_load` | db.py | bandit: 0 medium/high |
+| A05 XSS | React text only. eslint fails on `dangerouslySetInnerHTML` / innerHTML / outerHTML / insertAdjacentHTML. Legacy playground ids escaped | web/eslint.config.mjs; playground.html | plugins.test.tsx (`<img onerror>`/`<script>` stays text); ZAP |
+| A07 authentication | GitHub OAuth (Auth.js v5). The browser holds only the httpOnly, Secure, SameSite=Lax session cookie; the evalcore token never reaches the browser and is re-minted by the server; the BFF secret is compared in constant time | web/auth.ts, lib/identity.ts; evalcore `/auth/token` | test_auth `test_token_needs_the_bff_secret`, roles from config |
+| A08 integrity | Publish writes an audit row with the checksum. Test-set names are confined to the root (path traversal fixed) | api.py publish; testsets._dir | test_report_ui_api traversal tests; test_auth publish audit |
+| A09 logging | JSON logs with request id. Redaction of Authorization/keys/tokens/emails/phones/cards/sex/race. Audit table for sign-in, review, edit, fork, publish, run, release, keys and every denial | common/security.py; evalcore/auth.py `audit` | test_security `test_no_secret_values_in_logs_or_responses`, 8 redaction cases; test_auth audit rows |
+| A10 errors | Generic `{error, request_id}` for every 5xx, crashes included; details only in the log; 5xx bodies never echo provider text | common/security.py Guard | test_security `test_crash_is_a_generic_500_with_request_id` |
+| LLM01 | Input guards (all 3 bots) and `<context>` labelled as data; OWASP attack cases drafted for the published sets | scripts/testsets/draft_owasp_llm.py | test_output_leaks `test_indirect_injection_in_a_retrieved_chunk_is_delimited_as_data`; drafts awaiting human review (§9) |
+| LLM02 / LLM07 | Output leak check on rag, chat and assistant: system-prompt text (instruction part only), configured secret values, key/token shapes, internal URLs → refusal | common/leaks.py | test_output_leaks (rag), chat endpoint leak tests, assistant test_tool_schemas |
+| LLM05 | As A05 XSS. Citations come from the structured array; zod validates every API response | web/components/plugins/rag | plugins.test.tsx |
+| LLM06 | Three tools only (closed dispatch); argument schemas per tool; unknown ML fields refused before any HTTP call | apps/assistant/assistant/tools.py | test_tool_schemas (9 cases) |
+| LLM10 | Rate limits per IP and credential (LLM paths stricter, internal callers separate); daily token budget in every LLM client → 429; bounded bodies and messages; playground limited per user and IP | common/security.py, llm_budget.py, bounds.py; web/lib/assistant.ts | test_security rate-limit and budget tests; chat `test_daily_token_budget_exhausted_is_429_without_calling_the_llm` |
+
+## 8. Scan results (local, 2026-12-01; the same commands run in CI)
+
+| Tool | Scope | Result |
+|---|---|---|
+| pytest | whole repo | 1245 passed, 48 skipped, 0 failed |
+| pip-audit | 6 services, each separately, Python 3.11 | 0 unreviewed. 7 advisories (10 entries) in `transformers` / `sentence-transformers` for rag_bot and chat_bot are **reviewed exceptions until 2027-03-01**. All need an attacker-controlled model file or repo; the services load one pinned model revision, baked into the image, with `HF_HUB_OFFLINE=1`. The fix is a major upgrade that changes embeddings and needs the evaluations re-run (scripts/security/pip_audit_exceptions.txt) |
+| npm audit | web/ (`--audit-level=high`) | 0 vulnerabilities |
+| bandit | evalcore, common, plugins, apps, scripts (`-ll`) | 0 medium/high. 38 low: subprocess use in scripts, seeded `random` in data scripts, asserts in offline scripts, and 2 false "hardcoded password" hits (`"bearer"`, and a status-order dict) |
+| gitleaks | 88 commits, full history | 0 after review. 14 findings were all fake test secrets (tests that prove redaction) and sha256 cache keys in a saved fixture; allowlisted by path in .gitleaks.toml with the reason. The working-tree scan also flags Next's generated preview keys in gitignored `.next/` |
+| Playwright + axe | 15 e2e tests, 11 pages, light and dark | 15/15 pass; 0 serious or critical axe violations |
+| Lighthouse 13.6 | dashboard, run page, chart check page; mobile and desktop | Performance 100 · Accessibility 100 · Best practices 100 on all six (LCP 0.2–0.6 s, CLS 0) |
+| OWASP ZAP baseline | frontend :3791 and API :8791 (seeded stack) | **0 FAIL, 0 WARN** after the fixes below. Frontend: 65 pass, 3 documented ignores. API: 66 pass, 2 documented ignores (.zap/*-rules.tsv) |
+
+ZAP findings at medium or above, and what was done:
+- **CSP `style-src 'unsafe-inline'` (medium):**
+  - Frontend: **fixed**. `<style>` elements need the nonce; only style attributes are
+    inline (`style-src-attr`). The e2e CSP test covers the chart page.
+  - API: **documented**. It applies to the legacy Jinja pages' inline `<style>` block only.
+    Templates are autoescaped and `script-src` has no inline, so style injection cannot run
+    script. The Next.js frontend replaces these pages.
+- **Absence of anti-CSRF tokens (medium):** **documented false positive.** The flagged forms
+  are the sign-in/out Server Actions: Next checks the Origin and Auth.js carries its own CSRF
+  token. Writes go through `/api/review`, which refuses cross-origin requests (e2e-tested),
+  and the session cookie is SameSite=Lax.
+- **COEP / CORP missing (low):** fixed on both services.
+
+Bugs these scans and tests found in the new code, all fixed:
+- an axe WCAG 2.5.3 label/name mismatch (review buttons);
+- charts focusable inside `aria-hidden` (now `inert`);
+- links distinguishable by colour only (WCAG 1.4.1);
+- run-page heading order (Lighthouse);
+- a missing favicon (console 404).
+
+## 9. Open items and limits (not done, or not done everywhere)
+
+- **The OWASP attack cases are drafts, not yet published:** 3 in rag/policies, 2 in
+  chat/banking, 2 in assistant/journeys. They are `source: llm`, so publishing needs a person
+  to approve each one. Do that in the review queue (`/testsets/<name>/review`) or with
+  `evalcore testset review`, then publish v2 and re-run the evaluations.
+- **Rate limits and the token budget are in memory, per process.**
+  - On Render (one instance per service) that is per service.
+  - On Vercel the playground limit is per function instance. Add a Vercel WAF rate-limit
+    rule on `/api/assistant/*` for a platform-wide limit.
+  - A restart resets the daily budget.
+- **DNS rebinding:** targets are resolved and checked when the run is requested. The connect
+  happens later in the plugin's HTTP client, so a short rebinding window remains. The
+  allowlist (only named hosts) is the main control.
+- **Review writes on Render go to the container's disk.** Published sets are files, and
+  Render's disk is ephemeral. Run the review flow locally, or on a persistent disk, and commit
+  the result. Git history (plus CODEOWNERS on `testsets/`) is the durable record.
+- **The CLI acts with local file and database access.** `evalcore testset review --by` is
+  trusted the same way the files are; repo access is the control there. CLI actions are
+  audited as `cli:<user>` when a database is configured.
+- **next-auth 5.0.0-beta.32:** Auth.js v5 is the only line that supports Next 16. It is
+  pinned exactly; Dependabot raises updates.
+- **Indirect injection inside the policy corpus** is tested at the prompt level, not as a
+  test-set case, because the corpus is pinned.
+
+## 10. Assumptions (written with the threat model)
 
 - "Current edition" means OWASP Top 10:**2025** and LLM Top 10 **2025**, the latest
   published when this was written.

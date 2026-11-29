@@ -1,0 +1,19 @@
+# Reviewed pip-audit exceptions (docs/SECURITY.md "Scan results"). One line per advisory:
+#   <id> <comma-separated services> <expires YYYY-MM-DD> <reason>
+# The audit FAILS once an exception has expired, so each one must be re-reviewed.
+#
+# All ten advisories below need the process to load an ATTACKER-CONTROLLED model directory,
+# checkpoint, config.json or Hub repo (or to call save_pretrained / Trainer / custom_generate,
+# which these services never do). rag_bot and chat_bot load exactly one model,
+# BAAI/bge-small-en-v1.5 at pinned revision 5c38ec7c…, downloaded at IMAGE BUILD time and run
+# with HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1; no request can choose or change a model path.
+# The fix is a major upgrade (transformers >= 5.10, sentence-transformers >= 5.6) that can
+# change embeddings and therefore every RAG/chat result: it needs a re-run of those evaluations
+# (LLM cost), so it is a scheduled change, not a silent bump. Dependabot proposes it.
+PYSEC-2026-4164 rag_bot,chat_bot 2027-03-01 sentence-transformers trust gate bypass via local model dir
+PYSEC-2025-217  rag_bot,chat_bot 2027-03-01 transformers X-CLIP checkpoint conversion (not used)
+PYSEC-2026-2288 rag_bot,chat_bot 2027-03-01 transformers Trainer rng_state torch.load (not used)
+PYSEC-2026-2289 rag_bot,chat_bot 2027-03-01 transformers from_pretrained with attacker config.json
+PYSEC-2026-2290 rag_bot,chat_bot 2027-03-01 transformers LightGlue nested trust_remote_code (not used)
+PYSEC-2026-3929 rag_bot,chat_bot 2027-03-01 transformers save_pretrained path traversal (not used)
+PYSEC-2026-4174 rag_bot,chat_bot 2027-03-01 transformers load_custom_generate cache write (not used)

@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 function Pct({ label, m }: { label: string; m: { p50: number; p95: number; n: number } | null | undefined }) {
   return (
     <Card className="flex flex-col gap-1">
-      <h3 className="text-sm font-medium text-muted-fg">{label}</h3>
+      <h2 className="text-sm font-medium text-muted-fg">{label}</h2>
       {m ? (
         <p className="font-mono text-sm tabular-nums">
           p50 {fmtValue(m.p50, "_ms")} · p95 {fmtValue(m.p95, "_ms")} <Muted>(n={m.n})</Muted>

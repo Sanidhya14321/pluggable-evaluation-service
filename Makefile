@@ -38,6 +38,18 @@ web-check:                        # typecheck + eslint (no HTML sinks) + vitest 
 	cd web && npm run check && npm run build
 web-api-types:                    # regenerate web/lib/openapi.d.ts after an API change
 	cd web && EVALCORE_PYTHON=$(abspath $(PY)) npm run gen:api
+web-e2e:                          # Playwright + axe against a seeded stack (needs `npm run build`)
+	cd web && E2E_PYTHON=$(abspath $(PY)) npm run e2e
+
+# ---- Security scans (docs/SECURITY.md "Scan results"; the same commands run in CI) ----
+.PHONY: security bandit pip-audit npm-audit
+security: bandit pip-audit npm-audit
+bandit:                           # medium and high severity fail
+	uvx bandit -q -r evalcore common plugins apps scripts -x tests -ll
+pip-audit:                        # per service; reviewed exceptions in scripts/security/
+	scripts/security/audit_python.sh
+npm-audit:
+	cd web && npm audit --audit-level=high
 
 serve:
 	$(VENV)/bin/uvicorn evalcore.api:create_app --factory --reload --port 8000

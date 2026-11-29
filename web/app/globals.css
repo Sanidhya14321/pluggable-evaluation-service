@@ -105,6 +105,9 @@ body {
 
 a {
   color: var(--link);
+  /* Links are never colour-only (WCAG 1.4.1): underlined unless styled as nav/buttons. */
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -140,7 +140,7 @@ def add_missing_columns(engine: Engine) -> list[str]:
                 raise RuntimeError(f"{table.name}.{col.name} is NOT NULL: needs a real migration")
             # identifiers and type come from our own model metadata, never from input
             ddl = col.type.compile(dialect=engine.dialect)
-            stmt = f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {ddl}'  # nosec B608
+            stmt = f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {ddl}'
             try:
                 with engine.begin() as conn:
                     conn.execute(DDL(stmt))

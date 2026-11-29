@@ -6,10 +6,12 @@ async function pages(page: Page): Promise<string[]> {
   await openRelease(page);
   const release = new URL(page.url()).pathname;
   await page.getByRole("link", { name: /status_ok/ }).first().click();
+  await page.waitForURL(/\/runs\/[^/]+\/checks\//);
   const check = new URL(page.url()).pathname;
   const run = check.replace(/\/checks\/.*/, "");
   const caseHref = await page.locator("section[aria-labelledby=failing] li a").first().getAttribute("href");
-  return ["/", "/releases", release, "/runs", run, check, caseHref!, "/testsets", "/testsets/echo/review", "/playground"];
+  const chart = `${run}/checks/latency_p95_ms`; // Recharts under the CSP
+  return ["/", "/releases", release, "/runs", run, check, chart, caseHref!, "/testsets", "/testsets/echo/review", "/playground"];
 }
 
 test("every page: no serious or critical axe violations, in light and dark", async ({ page }) => {
@@ -18,6 +20,7 @@ test("every page: no serious or critical axe violations, in light and dark", asy
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto(path);
       await expect(page.locator("main")).toBeVisible();
+      await page.waitForLoadState("networkidle"); // code-split charts finish rendering first
       await test.step(`${path} (${scheme})`, () => expectAccessible(page));
     }
   }

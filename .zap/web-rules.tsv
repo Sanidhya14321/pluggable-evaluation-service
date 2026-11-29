@@ -1,0 +1,3 @@
+10202	IGNORE	(Absence of Anti-CSRF Tokens: false positive. The only forms are the sign-in/sign-out Server Actions, protected by Next.js Origin checks and Auth.js CSRF tokens; writes go through /api/review, which refuses cross-origin requests, and the session cookie is SameSite=Lax. docs/SECURITY.md)
+10049	IGNORE	(Storable/Non-storable content: informational; pages are per-request (CSP nonce), static assets are immutable)
+10031	IGNORE	(User-controllable attribute: informational; the ?status= filter is validated against an enum before it is reflected, and React escapes attributes)

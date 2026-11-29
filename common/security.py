@@ -170,7 +170,8 @@ def security_headers(prod: bool) -> list[tuple[bytes, bytes]]:
         (b"x-frame-options", b"DENY"),
         (b"permissions-policy", b"camera=(), microphone=(), geolocation=(), payment=(), usb=()"),
         (b"cross-origin-opener-policy", b"same-origin"),
-        (b"cross-origin-resource-policy", b"same-site"),
+        (b"cross-origin-resource-policy", b"same-origin"),
+        (b"cross-origin-embedder-policy", b"require-corp"),
     ]
     if prod:
         h.append((b"strict-transport-security", b"max-age=63072000; includeSubDomains"))

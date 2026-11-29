@@ -23,7 +23,10 @@ export function ChartFigure({
         <span className="font-semibold">{title}</span>
         <span className="block text-sm text-muted-fg">{summary}</span>
       </figcaption>
-      <div aria-hidden="true">{chart}</div>
+      {/* inert: visual only (no focus, no AT); the same numbers are in the table below */}
+      <div aria-hidden="true" inert>
+        {chart}
+      </div>
       <details>
         <summary className="cursor-pointer text-sm">Data table</summary>
         <div className="mt-2 overflow-x-auto">
