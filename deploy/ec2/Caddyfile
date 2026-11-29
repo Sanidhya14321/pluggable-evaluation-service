@@ -1,0 +1,54 @@
+(target) {
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>headers>X-Internal-Service-Key delete
+				request>headers>Authorization delete
+				request>headers>Cookie delete
+				request>uri delete
+			}
+		}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+	request_body {
+		max_size 2MB
+	}
+	reverse_proxy {args[0]}:8000
+}
+
+http://:8080 {
+	respond /health "ok" 200
+}
+
+rag.{$DOMAIN} {
+	import target rag-bot
+}
+
+chat.{$DOMAIN} {
+	import target chat-bot
+}
+
+ml.{$DOMAIN} {
+	import target ml-target
+}
+
+assistant.{$DOMAIN} {
+	import target assistant
+}
+
+echo-ok.{$DOMAIN} {
+	import target echo-ok
+}
+
+echo-fail.{$DOMAIN} {
+	import target echo-fail
+}

@@ -1,0 +1,85 @@
+name: evalsvc
+
+x-target: &target
+  init: true
+  restart: unless-stopped
+  networks: [targets]
+  env_file:
+    - {path: /etc/evalsvc/internal.env, format: raw}
+  environment:
+    TARGET_PRODUCTION: "1"
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  logging: &logging
+    driver: json-file
+    options: {max-size: 10m, max-file: "3"}
+
+services:
+  caddy:
+    image: caddy:2.11.2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    networks: [targets]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in /etc/evalsvc/stack.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/health"]
+      interval: 15s
+      timeout: 4s
+      retries: 4
+    mem_limit: 256m
+    logging: *logging
+  rag-bot:
+    <<: *target
+    image: ghcr.io/${IMAGE_OWNER:?set IMAGE_OWNER}/rag-bot:${IMAGE_SHA:?set IMAGE_SHA}
+    env_file:
+      - {path: /etc/evalsvc/internal.env, format: raw}
+      - {path: /etc/evalsvc/llm.env, format: raw}
+    mem_limit: 1536m
+  chat-bot:
+    <<: *target
+    image: ghcr.io/${IMAGE_OWNER}/chat-bot:${IMAGE_SHA}
+    env_file:
+      - {path: /etc/evalsvc/internal.env, format: raw}
+      - {path: /etc/evalsvc/llm.env, format: raw}
+    mem_limit: 512m
+  ml-target:
+    <<: *target
+    image: ghcr.io/${IMAGE_OWNER}/ml-target:${IMAGE_SHA}
+    mem_limit: 512m
+  assistant:
+    <<: *target
+    image: ghcr.io/${IMAGE_OWNER}/assistant:${IMAGE_SHA}
+    env_file:
+      - {path: /etc/evalsvc/internal.env, format: raw}
+      - {path: /etc/evalsvc/llm.env, format: raw}
+      - {path: /etc/evalsvc/assistant.env, format: raw}
+    environment:
+      TARGET_PRODUCTION: "1"
+      RAG_URL: http://rag-bot:8000
+      CHAT_URL: http://chat-bot:8000/v1
+      ML_URL: http://ml-target:8000
+    mem_limit: 384m
+  echo-ok:
+    <<: *target
+    image: ghcr.io/${IMAGE_OWNER}/echo-target:${IMAGE_SHA}
+    environment: {TARGET_PRODUCTION: "1", ECHO_MODE: ok}
+    mem_limit: 384m
+  echo-fail:
+    <<: *target
+    image: ghcr.io/${IMAGE_OWNER}/echo-target:${IMAGE_SHA}
+    environment: {TARGET_PRODUCTION: "1", ECHO_MODE: fail}
+    mem_limit: 384m
+
+networks:
+  # Outbound connectivity is needed for Neon, the LLM provider and ACME.
+  targets:
+    driver: bridge
+
+volumes:
+  caddy-data:
+  caddy-config:
