@@ -28,7 +28,9 @@ class Rows:
 
 def rows(cases, observations) -> Rows:
     """Predictions joined to the pinned ground truth. Raises (→ error) if the cases disagree on
-    their declared config or a prediction does not line up with the row it was for."""
+    their declared config, batches overlap, a prediction is not for the row it is joined to
+    (row ids are echoed by the target), a probability is not finite, or the declared positive
+    label cannot occur in the target column (type mismatch: every row would be negative)."""
     import pandas as pd
 
     cfg = cases[0].input["config"]
@@ -43,8 +45,16 @@ def rows(cases, observations) -> Rows:
         p += o.output["proba"]
         yhat += o.output["label"]
     data = pd.concat(parts, ignore_index=True)
-    y = (data[cfg["target_column"]] == cfg["positive_label"]).to_numpy(int)
-    return Rows(cfg, data, np.asarray(p, float), y, np.asarray(yhat, int), len(cases))
+    if data[cfg["id_column"]].duplicated().any():
+        raise ValueError("batches overlap: some rows would be counted twice")
+    p = np.asarray(p, float)
+    if not np.isfinite(p).all():
+        raise ValueError(f"{int((~np.isfinite(p)).sum())} predicted probabilities are not finite")
+    col, label = data[cfg["target_column"]], cfg["positive_label"]
+    if (col.dtype.kind in "iub") != isinstance(label, int | bool):
+        raise ValueError(f"positive_label {label!r} cannot match column of dtype {col.dtype}")
+    y = (col == label).to_numpy(int)
+    return Rows(cfg, data, p, y, np.asarray(yhat, int), len(cases))
 
 
 def _ci(ci) -> str:
@@ -61,13 +71,26 @@ def _perf(cases, observations, ctx, name: str, fn) -> Verdict:
 
 @check(name="auc", level="run")
 def auc(cases, observations, ctx) -> Verdict:
-    if len(set(rows(cases, observations).y)) < 2:
+    """AUC; the CI resamples positives and negatives separately (stratified by class), so a
+    rare class never leaves a resample with one class only."""
+    r = rows(cases, observations)
+    if len(set(r.y)) < 2:
         return Verdict.na("AUC is undefined: the eval rows contain one class only", ctx.ref_run())
-    return _perf(cases, observations, ctx, "auc", lambda p, y, yh: metrics.auc(p, y))
+    pos, neg = r.p[r.y == 1], r.p[r.y == 0]
+
+    def stat(s):
+        return metrics.auc(np.r_[s[0], s[1]], np.r_[np.ones(len(s[0])), np.zeros(len(s[1]))])
+
+    value = metrics.auc(r.p, r.y)
+    ci = metrics.stratified_bootstrap([pos, neg], stat, seed=ctx.seed)
+    reason = f"auc {value:.3f} ({_ci(ci)}) on {len(r.y):,} rows in {r.batches} batches"
+    return ctx.threshold(value, reason, ctx.ref_run(), ci=ci, n=len(r.y))
 
 
 @check(name="f1", level="run")
 def f1(cases, observations, ctx) -> Verdict:
+    if not rows(cases, observations).y.any():
+        return Verdict.na("F1 is undefined: the eval rows contain no positives", ctx.ref_run())
     return _perf(cases, observations, ctx, "f1", lambda p, y, yh: metrics.f1(y, yh))
 
 
@@ -96,6 +119,11 @@ def _groups(cases, observations, ctx, *, need_positives: bool):
     attr = r.cfg.get("sensitive_attribute")
     if not attr:
         return Verdict.na("no sensitive attribute declared", ctx.ref_run())
+    known = r.data[attr].notna().to_numpy()
+    missing = int((~known).sum())
+    if missing:  # rows without a recorded group are not a group: left out, and said so
+        r = Rows(r.cfg, r.data[known].reset_index(drop=True), r.p[known], r.y[known],
+                 r.yhat[known], r.batches)  # fmt: skip
     g = r.data[attr].astype(str).to_numpy()
     table = metrics.group_rates(g, r.y, r.yhat)
     excluded = {
@@ -105,6 +133,10 @@ def _groups(cases, observations, ctx, *, need_positives: bool):
     }
     keep = [k for k in table if k not in excluded]
     named = "; ".join(f"{k} excluded ({why})" for k, why in excluded.items())
+    if missing:
+        named = "; ".join(
+            x for x in (named, f"{missing:,} rows with no '{attr}' value excluded") if x
+        )
     if len(keep) < 2:
         return Verdict.na(
             f"'{attr}': fewer than 2 measurable groups" + (f": {named}" if named else ""),
@@ -224,11 +256,13 @@ def psi_slices(cases, observations, ctx) -> Verdict:
 def predictions_valid(case, obs, ctx) -> Verdict:
     """One prediction per row, probabilities in [0, 1], label == (proba >= threshold)."""
     p, lab, t = np.asarray(obs.output["proba"]), obs.output["label"], obs.output["threshold"]
+    if len(p) == 0:
+        return Verdict.na("empty batch: no predictions to validate", ctx.ref(case))
     problems = []
     if t is None or not obs.output.get("model_sha256"):
         problems.append("response has no threshold or model_sha256")
-    if not ((p >= 0) & (p <= 1)).all():
-        problems.append(f"{int(((p < 0) | (p > 1)).sum())} probabilities outside [0, 1]")
+    if bad := int((~((p >= 0) & (p <= 1))).sum()):  # NaN counts as outside
+        problems.append(f"{bad} probabilities outside [0, 1] (or not a number)")
     if t is not None and (bad := sum(int(x >= t) != y for x, y in zip(p, lab, strict=True))):
         problems.append(f"{bad} labels disagree with proba >= threshold {t}")
     if problems:
@@ -239,7 +273,12 @@ def predictions_valid(case, obs, ctx) -> Verdict:
 @check(name="consistent_model", level="run")
 def consistent_model(cases, observations, ctx) -> Verdict:
     """Every batch was answered by the same model artefact and threshold."""
-    seen = sorted({(o.output["model_sha256"], o.output["threshold"]) for o in observations})
+    seen = sorted(
+        {(o.output.get("model_sha256"), o.output.get("threshold")) for o in observations},
+        key=repr,
+    )
+    if len(seen) == 1 and None in seen[0]:
+        return Verdict.failed(f"batches report no model_sha256/threshold: {seen}", ctx.ref_run())
     if len(seen) != 1:
         return Verdict.failed(
             f"batches came from {len(seen)} model versions: {seen}", ctx.ref_run()

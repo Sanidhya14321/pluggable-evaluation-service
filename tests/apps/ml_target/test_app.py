@@ -121,3 +121,27 @@ def test_tampered_artefact_refuses_to_start(tmp_path):
         create_app(tmp_path / "m")
     with pytest.raises(RuntimeError, match="no models"):
         create_app(tmp_path / "empty")
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [{**ROW, "age": True}],  # bool is not an age
+        [{**ROW, "age": 10**20}],  # absurd
+        [{**ROW, "age": 39.5}],  # not an integer
+        [{**ROW, "age": "39"}],  # strings are not coerced
+        [{**ROW, "hours-per-week": 169}],  # more hours than a week has
+        [{**ROW, "education-num": 0}],
+    ],
+)
+def test_strict_numeric_inputs(client, rows):
+    assert _predict(client, rows).status_code == 422
+
+
+def test_ids_are_echoed_and_must_match_rows(client):
+    r = client.post(
+        "/predict", params={"model": "gbm"}, json={"rows": [ROW, ROW2], "ids": ["a", "b"]}
+    )
+    assert [p["id"] for p in r.json()["predictions"]] == ["a", "b"]
+    bad = client.post("/predict", params={"model": "gbm"}, json={"rows": [ROW], "ids": ["a", "b"]})
+    assert bad.status_code == 422

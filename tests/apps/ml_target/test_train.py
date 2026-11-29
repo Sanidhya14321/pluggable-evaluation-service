@@ -68,7 +68,9 @@ def test_training_never_needs_the_test_split_and_is_reproducible(tmp_path):
             == json.loads((out / "manifest.json").read_text())["splits"]["valid"]["content_sha256"]
         )
         assert set(meta["versions"]) >= {"sklearn", "numpy"}
-        model = joblib.load(tmp_path / "m1" / name / "model.joblib")
+        payload = joblib.load(tmp_path / "m1" / name / "model.joblib")
+        assert payload["serving"]["threshold"] == meta["threshold"]  # verified at startup
+        model = payload["model"]
         va = train.as_frame(data.load_split("valid", cfg), cfg).head(50)
         p = model.predict_proba(va)[:, 1]
         assert ((0 <= p) & (p <= 1)).all()

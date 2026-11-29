@@ -2,7 +2,9 @@
 
 Target URL: http://host:8002?model=gbm (query params from the URL win over target.params).
 Every column except the target and the id column is sent (sex/race are part of the record;
-the service declares that it ignores them). The label is never sent."""
+the service declares that it ignores them). The label is never sent. Row ids are sent as
+"ids" and must come back on the predictions in the same order: the alignment check in
+checks.rows() then compares what the TARGET returned with the pinned data."""
 
 import time
 from urllib.parse import parse_qs, urlsplit, urlunsplit
@@ -37,7 +39,7 @@ class MlHttpConnector:
         r = httpx.post(
             f"{base}/predict",
             params=params,
-            json={"rows": rows},
+            json={"rows": rows, "ids": ids},
             headers=target.headers,
             timeout=target.timeout_s,
         )
@@ -47,9 +49,12 @@ class MlHttpConnector:
         preds = body["predictions"]
         if len(preds) != len(rows):
             raise ValueError(f"sent {len(rows)} rows, got {len(preds)} predictions")
+        echoed = [p.get("id") for p in preds]
+        if None in echoed:
+            raise ValueError("target did not echo row ids; cannot verify prediction order")
         return Observation(
             output={
-                "row_ids": ids,
+                "row_ids": echoed,
                 "proba": [float(p["proba"]) for p in preds],
                 "label": [int(p["label"]) for p in preds],
                 "model": body.get("model"),

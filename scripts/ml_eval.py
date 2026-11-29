@@ -61,12 +61,19 @@ def start(port: int, log: Path) -> subprocess.Popen:
     sys.exit(f"ml_target did not become healthy; see {log}")
 
 
+def model_version(port: int, model: str) -> str:
+    """The run's target version is the served artefact: name@sha256[:12] (CLAUDE.md rule 7)."""
+    sha = httpx.get(f"http://127.0.0.1:{port}/health", timeout=10).json()["models"][model]
+    return f"{model}@{sha[:12]}"
+
+
 def run(name: str, model: str, set_ref: str, port: int, out: Path) -> dict:
     js = out / f"{name}.json"
     js.unlink(missing_ok=True)  # never read a stale report
     cmd = [
         str(VENV / "evalcore"), "run", "--plugin", "ml", "--set", set_ref,
-        "--target", f"http://127.0.0.1:{port}?model={model}", "--target-version", model,
+        "--target", f"http://127.0.0.1:{port}?model={model}",
+        "--target-version", model_version(port, model),
         "--out", str(js.relative_to(ROOT)),
     ]  # fmt: skip
     p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)

@@ -189,8 +189,8 @@ def test_connector_never_sends_label_or_id_and_checks_counts(tmp_path, monkeypat
     sent = {}
 
     def post(url, params=None, json=None, headers=None, timeout=None):
-        sent.update(url=url, params=params, rows=json["rows"])
-        preds = [{"proba": 0.2, "label": 0}] * len(json["rows"])
+        sent.update(url=url, params=params, rows=json["rows"], ids=json["ids"])
+        preds = [{"proba": 0.2, "label": 0, "id": i} for i in json["ids"]]
         body = {"model": "gbm", "model_sha256": "abc", "threshold": 0.5, "predictions": preds}
         return httpx.Response(200, json=body, request=httpx.Request("POST", url))
 
@@ -209,3 +209,41 @@ def test_connector_never_sends_label_or_id_and_checks_counts(tmp_path, monkeypat
     monkeypatch.setattr(httpx, "post", short)
     with pytest.raises(ValueError, match="sent 10 rows, got 1"):
         connector.MlHttpConnector().invoke(case, TargetConfig(url="http://ml:8002?model=gbm"))
+
+
+def test_target_that_reorders_predictions_is_caught(tmp_path, monkeypatch):
+    """Review R1: alignment is checked against ids the TARGET echoes, not the case's own."""
+    df = _frame()
+    cases = _set(tmp_path, df, batch=10)
+
+    def shuffled(url, params=None, json=None, headers=None, timeout=None):
+        preds = [{"proba": 0.2, "label": 0, "id": i} for i in reversed(json["ids"])]
+        body = {"model": "gbm", "model_sha256": "abc", "threshold": 0.5, "predictions": preds}
+        return httpx.Response(200, json=body, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", shuffled)
+    obs = [connector.MlHttpConnector().invoke(c, TargetConfig(url="http://ml")) for c in cases]
+    with pytest.raises(ValueError, match="not aligned"):
+        checks.accuracy.evaluate(cases, obs, ctx("accuracy", {"min": 0.5}))
+
+
+def test_target_that_does_not_echo_ids_is_refused(tmp_path, monkeypatch):
+    case = _set(tmp_path, _frame(), batch=10)[0]
+
+    def no_ids(url, params=None, json=None, headers=None, timeout=None):
+        preds = [{"proba": 0.2, "label": 0}] * len(json["rows"])
+        body = {"model": "gbm", "model_sha256": "abc", "threshold": 0.5, "predictions": preds}
+        return httpx.Response(200, json=body, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", no_ids)
+    with pytest.raises(ValueError, match="did not echo row ids"):
+        connector.MlHttpConnector().invoke(case, TargetConfig(url="http://ml"))
+
+
+def test_positive_label_of_the_wrong_type_is_an_error(tmp_path):
+    df = _frame()
+    cases = _set(tmp_path, df)
+    for c in cases:
+        c.input["config"]["positive_label"] = "1"  # int column: every row would be negative
+    with pytest.raises(ValueError, match="cannot match"):
+        checks.auc.evaluate(cases, _obs(cases, [0.5] * len(df)), ctx("auc", {"min": 0.9}))

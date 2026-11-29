@@ -57,7 +57,7 @@ def _cases(sensitive):
 
 
 def test_plugin_is_registered():
-    assert registry.get_plugin("ml").version == "0.1.0"
+    assert registry.get_plugin("ml").version == "0.2.0"
 
 
 def test_full_run_and_rerun_identical(target, publish_set):

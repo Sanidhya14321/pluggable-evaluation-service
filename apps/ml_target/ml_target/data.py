@@ -66,7 +66,10 @@ def clean(df: pd.DataFrame, drop: list[str]) -> pd.DataFrame:
         raise ValueError(f"unexpected income labels {bad}")
     df["y"] = df["income"].map(LABELS).astype("int64")
     for col in NUMERIC:
-        df[col] = pd.to_numeric(df[col], errors="raise").astype("int64")
+        num = pd.to_numeric(df[col], errors="raise")
+        if (num != num.round()).any():  # never truncate silently: 39.5 is not an age in years
+            raise ValueError(f"{col}: non-integer values {sorted(num[num != num.round()])[:3]}")
+        df[col] = num.astype("int64")
     for col in [c for c in COLUMNS if c not in NUMERIC and c != "income"]:
         df[col] = df[col].replace("?", MISSING).replace("", MISSING)
     return df.drop(columns=[*drop, "income"]).reset_index(drop=True)

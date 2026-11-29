@@ -164,7 +164,9 @@ def _sha(path: Path) -> str:
 def save(name, model, threshold, info, metrics, cfg, man, categories):
     out = cfg["models_dir"] / name
     out.mkdir(parents=True, exist_ok=True)
-    joblib.dump(model, out / "model.joblib")
+    serving = {"threshold": threshold, "features": data.features(cfg), "categories": categories}
+    # the hashed artefact carries what the service needs, so metadata.json cannot override it
+    joblib.dump({"model": model, "serving": serving}, out / "model.joblib")
     meta = {
         "name": name,
         "model_sha256": _sha(out / "model.joblib"),

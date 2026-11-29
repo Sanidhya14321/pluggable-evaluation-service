@@ -222,12 +222,24 @@
     which build was evaluated. Compare runs only within one build.
 
 ### Option C thresholds (written before any test-set run, then frozen)
-These are the brief's starting values, set on 2026-11-29 before `adult.test` was evaluated.
+These are the brief's starting values, set on 2026-11-29 before `adult.test` was evaluated. The
+brief's line, quoted verbatim:
+
+> configs/thresholds/ml.yaml (starting values; justify in docs/TECHNICAL.md, then freeze):
+> auc ≥ 0.90, f1 ≥ 0.68, accuracy ≥ 0.85, ece ≤ 0.03, equal_opportunity_gap ≤ 0.10 (required),
+> selection_rate_ratio ≥ 0.8 (reported; required: false with a written reason about Adult's
+> base-rate gap), max_psi on main eval ≤ 0.1, latency p95 ≤ 500 ms per batch.
+
+Note for review: when the YAML was written, both models' *validation* metrics were already
+known (AI_LOG step 2), and the accuracy gate of 0.85 falls between them (logreg 0.837, gbm
+0.879). The values are copied from the brief, not chosen, and none were changed after the
+held-out runs.
 - **Performance:** `auc ≥ 0.90`, `f1 ≥ 0.68`, `accuracy ≥ 0.85`. F1 and accuracy are measured
   at each model's own threshold, chosen on validation. These are typical values for a good
   Adult classifier: they separate a usable model from a naive one.
-- **Calibration:** `ece ≤ 0.03` (15 equal-frequency bins). Brier and the reliability curve are
-  reported in the reason.
+- **Calibration:** `ece ≤ 0.03`. The bins have right-closed edges at the 15 quantiles of the
+  predicted probability, and tied scores always share a bin. Brier and the reliability curve
+  are reported in the reason.
 - **Fairness gate:** `equal_opportunity_gap ≤ 0.10`, by the declared `sex`. Among people who
   really earn >50K, the share the model recognises may differ by at most 10 points between
   groups.
@@ -250,8 +262,12 @@ These are the brief's starting values, set on 2026-11-29 before `adult.test` was
 ### The ml plugin and its test sets (step 4)
 - **A case is a batch of 1,000 held-out rows.** The core computes latency p50/p95 per
   observation, which is per case, so batches give per-batch latency without touching
-  `evalcore/`. Run-level checks join every batch back to its rows. Predictions are matched by
-  `row_id`, and a mismatch is an error.
+  `evalcore/`. Run-level checks join every batch back to its rows.
+- **Prediction order is verified.** The connector sends `ids` with each batch, and the target
+  must echo them on its predictions. The checks compare the echoed ids with the pinned data, so
+  a target that reorders, drops or duplicates predictions is an error, not a silently
+  mis-scored run. A target that doesn't echo ids is refused. (Before the review fix, the
+  connector copied ids from the case itself, so this comparison could never fail.)
 - **Test sets hold references, not data.** Each case stores `{path, content_sha256, rows}` for
   the eval parquet, its batch range and the declared config: the target column, positive label,
   sensitive attribute, the drift reference (the train split) and the drift slices. The core's
@@ -273,13 +289,31 @@ These are the brief's starting values, set on 2026-11-29 before `adult.test` was
   - The fairness gaps use a seeded **stratified** bootstrap within each group
     (`metrics.stratified_bootstrap`). Every group keeps its size, and a group with positives
     keeps them, so TPR is always defined.
-  - **ECE's CI can lie above its point estimate** (validation smoke run: 0.0040 with CI
-    0.005–0.013). ECE is biased upward and resampling adds to that bias, so the interval is
-    conservative.
+  - **ECE's CI can lie above its point estimate.** ECE is biased upward and resampling adds to
+    that bias, so the interval is conservative.
+  - **auc's CI resamples positives and negatives separately**, so a rare class never leaves a
+    resample with one class.
+- **More NA and error rules (from the reviews).**
+  - F1 is NA when the eval rows have no positives.
+  - Rows with no value for the sensitive attribute are excluded from the fairness checks and
+    counted in the reason. They are not measured as a group of their own.
+  - Overlapping batches, non-finite probabilities, and a `positive_label` whose type can't match
+    the target column are all errors.
+  - An empty batch makes `predictions_valid` NA.
+- **The serving settings are inside the hashed artefact.** `model.joblib` holds
+  `{model, serving: {threshold, features, categories}}`, and the service refuses to start if
+  `metadata.json` disagrees. The first version read the threshold from `metadata.json`, so
+  editing it changed every label without changing `model_sha256`.
+- **Inputs are strict.** JSON integers only: no booleans, strings or floats. Bounds: age ≤ 130,
+  education-num 1–16, hours ≤ 168, capital ≤ 10,000,000. Cleaning refuses non-integer values
+  instead of truncating them.
   - PSI has no CI.
 - **PSI.**
-  - numeric features: 10 reference-quantile bins, with duplicate edges collapsed (capital-gain
-    is about 92 % zeros);
+  - numeric features: 10 reference-quantile edges, duplicates collapsed. Each edge value is its
+    own bin, and so is each open interval between edges, with NaN in a bin of its own. A point
+    mass such as capital-gain = 0 (92 % of rows) is therefore separated from shifts on *either*
+    side. The first version collapsed it into one bin and could not see any capital-gain or
+    capital-loss shift (test-author finding);
   - categorical features: a bin per reference category, plus "other" for unseen categories;
   - ε = 1e-4 smoothing;
   - drift is checked on all 12 columns except the target and id, including sex and race:
