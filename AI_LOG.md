@@ -845,3 +845,47 @@
   named in the README.
 - **Not done:** the deploy and the live-URL rerun. No Render or Fly CLI is installed here.
   `render.yaml` now has chat-bot, ml-target and the assistant.
+
+## Part 5: one assistant, shared context
+
+### assistant: step 1: the orchestrator (plan mode; plan approved)
+- **Prompt:** the Part 5 brief, step 1, plus "the folder structure is cluttered; make it
+  according to deployment". The user picked "deploy-oriented, keep names" and "restructure +
+  steps 1–3, stop at review".
+- **Restructure** (`chore: deploy-oriented layout`): a new `deploy/` folder, `scripts/` split
+  into data/testsets/eval, and ml-target added to `render.yaml`.
+  - **What the AI got wrong, caught by checking before trusting the tests:** the path rewrite
+    left both Dockerfiles copying the fetch scripts to the old in-image path. With
+    `ROOT = parents[2]` they would have looked in `/srv`. I caught it by reading the
+    Dockerfiles, fixed it, and proved it by building the ml-target image with Apple
+    `container` (the fetch and training ran in the image).
+  - **Also wrong:** my first commit swept the staged `git mv` renames into the chat-fix
+    commit. I soft-reset that unpushed commit and redid it as two clean commits.
+  - The in-image gbm sha256 (`98900e4b…`) differs from the local build (`f74014ce…`): same
+    data, different platform. This is noted for Part 6.
+- **Built `apps/assistant`:**
+  - `tools.py`: three HTTP tools, timeout + one retry, typed results;
+  - `router.py`: keywords, then LLM function calling;
+  - `compose.py`: a citation-exact check with a verbatim fallback, FAQ passthrough, and an
+    ML template;
+  - `guard.py`: runs before routing;
+  - `trace.py`: SQLite, or Postgres via `ASSISTANT_DATABASE_URL`;
+  - an OpenAI-compatible `app.py` with `X-Trace-Id` and `GET /traces/{id}`;
+  - Dockerfile, Render and compose entries.
+- **Tests:** 37 (`tests/apps/assistant`), including 15 labelled routing turns, a timeout
+  becoming a graceful message, a citation dropped or invented falling back to RAG verbatim,
+  `sex`/`race` never sent, an injection blocked before any tool call, and both modes of the
+  official openai client.
+- **Live smoke (all four services local):**
+  - policy goes to `[POL-001#s4]`, kept by the LLM composer;
+  - bank is passed through;
+  - eligibility gives "77% likelihood … (model f74014ce, threshold 0.4375); this is not a
+    decision" (`sex` was sent and dropped);
+  - "company credit card annual fee reimbursed?" is ambiguous, and Gemini function calling
+    picked policy_lookup.
+  - The **unchanged chat plugin** passed every applicable check on c08, c18 and c22 against
+    the assistant.
+- **Found during the smoke test:** the RAG bot, like the chat bot, needs `RAG_LLM_SEED=` for
+  Gemini. Before the restart, the assistant's graceful-failure path showed up live in the
+  trace.
+- `git diff --stat d6e722b -- evalcore/ plugins/chat/` is empty.

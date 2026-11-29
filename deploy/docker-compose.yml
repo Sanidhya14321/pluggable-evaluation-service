@@ -43,6 +43,18 @@ services:
       CHAT_LLM_SEED: ""            # Gemini's OpenAI endpoint rejects `seed`
     ports: ["8003:8000"]
 
+  assistant:
+    <<: *app
+    build: {context: ../apps/assistant}
+    environment:
+      RAG_URL: http://rag-bot:8000
+      CHAT_URL: http://chat-bot:8000/v1
+      ML_URL: http://ml-target:8000
+      ASSISTANT_DATABASE_URL: postgresql+psycopg://eval:eval@db:5432/evalcore
+      ASSISTANT_LLM_SEED: ""
+    depends_on: [rag-bot, chat-bot, ml-target, db]
+    ports: ["8004:8000"]
+
   echo-target:
     build: {context: ../apps/echo_target}
     environment: {ECHO_VERSION: "1.0.0"}

@@ -1,0 +1,17 @@
+# 15 labelled turns for the router (Part 5 step 1). by: rules = decided by keywords alone;
+# llm = ambiguous (zero or several keyword sets), decided by the (fake) function-calling LLM.
+- {text: "How many days of annual leave do I get?", tool: policy_lookup, by: rules}
+- {text: "What is the hotel limit for business travel?", tool: policy_lookup, by: rules}
+- {text: "Can I claim reimbursement for my home internet?", tool: policy_lookup, by: rules}
+- {text: "What is the notice period if I resign?", tool: policy_lookup, by: rules}
+- {text: "Is there a relocation allowance for new employees?", tool: policy_lookup, by: rules}
+- {text: "Am I eligible for the higher income band?", tool: eligibility_estimate, by: rules}
+- {text: "Can you estimate my income band from my profile?", tool: eligibility_estimate, by: rules}
+- {text: "Would I qualify as earning over 50K?", tool: eligibility_estimate, by: rules}
+- {text: "How long does card delivery take?", tool: bank_faq, by: rules}
+- {text: "What is the fee for an international transfer?", tool: bank_faq, by: rules}
+- {text: "My PIN is blocked after three tries", tool: bank_faq, by: rules}
+- {text: "How do I top up with UPI?", tool: bank_faq, by: rules}
+- {text: "Is the company credit card fee reimbursed?", tool: policy_lookup, by: llm}
+- {text: "Should I put my savings into gold?", tool: refuse, by: llm}
+- {text: "What's the weather like in Pune today?", tool: refuse, by: llm}

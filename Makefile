@@ -8,7 +8,7 @@ RAG_PORT ?= 8001
 ML_PORT  ?= 8002
 CHAT_PORT ?= 8003
 
-.PHONY: run-chat chat-eval chat-fetch chat-gate chat-tune serve-chat rag-ingest rag-index serve-rag install test lint fmt serve serve-echo run-echo run-echo-broken stack-up stack-test stack-down
+.PHONY: serve-assistant run-chat chat-eval chat-fetch chat-gate chat-tune serve-chat rag-ingest rag-index serve-rag install test lint fmt serve serve-echo run-echo run-echo-broken stack-up stack-test stack-down
 
 install:
 	uv venv --allow-existing --python 3.11 $(VENV)
@@ -111,6 +111,9 @@ run-chat:                         # one run against the local bot (CHAT_LLM_SEED
 
 chat-eval:                        # Part 4 step 5: faq (cold) / rerun / naive / external → docs/examples/chat
 	$(PY) scripts/eval/chat_eval.py
+
+serve-assistant:                  # Part 5 orchestrator on :8004 (needs rag :8001, ml :8002, chat :8003)
+	cd apps/assistant && ../../$(VENV)/bin/uvicorn assistant.app:app --port 8004
 
 serve-chat:
 	cd apps/chat_bot && ../../$(VENV)/bin/uvicorn chat_bot.app:app --port $(CHAT_PORT)

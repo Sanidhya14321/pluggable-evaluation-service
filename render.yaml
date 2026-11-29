@@ -95,6 +95,31 @@ services:
       - key: CHAT_LLM_MIN_INTERVAL_S
         value: "4.2"            # free-tier pacing
 
+  - type: web
+    name: assistant
+    runtime: docker
+    dockerfilePath: ./apps/assistant/Dockerfile
+    dockerContext: ./apps/assistant
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: RAG_URL
+        fromService: {type: web, name: rag-bot, property: hostport}
+      - key: CHAT_URL
+        fromService: {type: web, name: chat-bot, property: hostport}   # /v1 added by config
+      - key: ML_URL
+        fromService: {type: web, name: ml-target, property: hostport}
+      - key: ASSISTANT_DATABASE_URL
+        fromDatabase: {name: evalcore-db, property: connectionString}
+      - key: ASSISTANT_LLM_MODEL
+        sync: false
+      - key: ASSISTANT_LLM_BASE_URL
+        sync: false
+      - key: ASSISTANT_LLM_API_KEY
+        sync: false             # secret: never in the repo
+      - key: ASSISTANT_LLM_SEED
+        value: ""
+
 databases:
   - name: evalcore-db
     plan: free

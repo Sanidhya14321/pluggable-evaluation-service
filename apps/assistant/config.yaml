@@ -1,0 +1,40 @@
+# Northwind Assistant (Part 5): a thin orchestrator over three independent, certified services.
+# Every URL can be overridden by env (RAG_URL, CHAT_URL, ML_URL), e.g. Render private hosts.
+services:
+  rag_url: http://127.0.0.1:8001        # rag_bot: POST /ask
+  rag_profile: baseline                 # the profile that certified in Part 2
+  chat_url: http://127.0.0.1:8003/v1    # chat_bot: OpenAI-compatible
+  chat_model: northwind-faq             # the guarded profile
+  ml_url: http://127.0.0.1:8002         # ml_target: POST /predict?model=…, GET /models
+  ml_model: gbm                         # the model that certified in Part 3 (logreg did not)
+  timeout_s: 90                         # tools call LLM-backed services on a paced free tier
+  retries: 1                            # one retry on connect errors, timeouts and 5xx
+
+# Deterministic routing first: exactly one keyword set matching decides. Zero or several →
+# the pinned LLM chooses one tool (or refuse) by function calling. Matched on folded text with
+# word boundaries; multi-word entries match as phrases.
+router:
+  policy_lookup: [leave, leaves, vacation, holiday, holidays, travel, trip, flight, flights,
+    hotel, per diem, expense, expenses, reimburse, reimbursement, reimbursed, policy, policies,
+    parental, maternity, paternity, remote work, work from home, wfh, onboarding, probation,
+    resignation, notice period, bonus, payroll, salary, appraisal, performance review,
+    relocation, laptop, equipment, harassment, code of conduct, gift, gifts, overtime, on call,
+    on-call, health insurance, wellbeing, training, moonlighting, whistleblower, contractor,
+    contractors, employee, employees, company, manager]
+  eligibility_estimate: [eligible, eligibility, qualify, qualifies, income band, income bracket,
+    estimate my income, earn more than, earn over, earning over, 50k, ">50k", likelihood of earning,
+    income estimate]
+  bank_faq: [card, cards, debit card, pin, atm, transfer, transfers, top up, top-up, topup,
+    refund, refunds, dispute, exchange rate, fee, fees, charged, upi, neft, imps, ifsc, passcode,
+    statement, cash withdrawal, contactless, virtual card, kyc, verify my identity, northwind
+    account, bank account, my account, balance]
+
+llm:
+  max_tokens: 500
+  router_max_tokens: 200
+
+input:
+  max_message_chars: 2000
+  max_messages: 40
+
+trace_db: ../../.cache/assistant.db     # sqlite; DATABASE_URL (Postgres) wins in production

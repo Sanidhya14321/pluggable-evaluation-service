@@ -545,3 +545,51 @@ held-out runs.
   rejects it (Gemini's OpenAI endpoint does) needs `?seed=none` on the target.
 - **Classifier settings in code** (not certification gates): `SHORT_WORDS=30` (shorter replies
   go to the judge), `PATTERN_MAX_WORDS=60` and the simulator's `MAX_TURN_CHARS=500`.
+
+## Option D (Part 5): the Northwind Assistant (`apps/assistant`)
+
+### Step 1: the orchestrator
+- **Thin, by construction.** The assistant calls only the three services' public endpoints
+  (`tools.py`) and imports nothing from `apps/rag_bot`, `apps/chat_bot` or `apps/ml_target`.
+  Each tool has a timeout, **one** retry (connect errors, timeouts, 5xx), and a typed result
+  (`PolicyResult`, `FaqResult`, `EstimateResult`) or a `ToolError`. A failed tool gets a
+  graceful sentence with HTTP 200 and the error in the trace; it never crashes.
+- **Routing: deterministic first** (`router.py`).
+  - Keyword sets per tool are in `config.yaml`, matched with word boundaries on folded text.
+    Exactly one set matching decides (`by: rules`).
+  - Zero or several sets matching (e.g. "company credit card fee reimbursed?" hits policy and
+    banking) goes to the pinned LLM with **function calling** (temperature 0, cached; tool
+    schema in the cache key). It must pick exactly one of the three tools or `refuse`;
+    anything else is treated as `refuse`.
+  - With no router LLM configured, ambiguity is refused, never guessed.
+  - The route, how it was decided, the reason and the matched keywords are in every trace.
+- **Composition from tool results only** (`compose.py`):
+  - **policy:** the LLM rewrites the RAG answer for the conversation. Code then requires the
+    set of `[DOC#chunk]` citations to be **exactly** the RAG answer's: none dropped, none
+    added. Otherwise the RAG answer is used verbatim (`composer_fallback`, with the reason in
+    the trace). A RAG refusal passes through.
+  - **bank_faq: passthrough.** chat_bot's reply is already composed under its own scope gate
+    and output guardrail, and an LLM rewrite could undo both. This is a deliberate deviation
+    from "the final answer is composed by the LLM": for this tool, the composition is the
+    identity.
+  - **eligibility: a code template**, so the wording is exact: "…the model estimates a 73%
+    likelihood that the income is above 50K (model f74014ce, threshold 0.4375); this is not a
+    decision."
+  - The model is the one that certified in Part 3 (`gbm`). Required fields come from
+    ml_target's `GET /models`, with `sex` and `race` removed. They are never asked for and
+    never sent: they are stripped even if the user supplies them.
+  - In step 1 a profile is a JSON object in the message. Slot filling is step 2.
+- **Guardrails across the assistant** (`guard.py`): length, control characters, injection
+  patterns and PII redaction run **before routing**, so an injection never reaches any tool,
+  and card numbers, emails and phone numbers are redacted from tool inputs and traces.
+  *Trade-off:* the patterns mirror chat_bot's (services share no code). The duplication is
+  the price of independent deploys.
+- **Traces** (`trace.py`, SQLAlchemy Core): SQLite locally, Postgres via
+  `ASSISTANT_DATABASE_URL` in production. It is its own variable, because the repo `.env`'s
+  `DATABASE_URL` is evalcore's relative SQLite path. Every response carries `X-Trace-Id` (also
+  on SSE) and `x_trace_id`, and `GET /traces/{id}` returns route, tool calls (inputs,
+  outputs, latency, error), composer decision and answer.
+- **Service URLs on Render** come from `fromService … hostport` ("rag-bot:10000").
+  `config.normalise_url` adds the scheme and, for the chat bot, `/v1`.
+- **Assumption:** the assistant serves both employees (policy) and bank customers (FAQ,
+  estimate) in one conversation, as the brief specifies. "Northwind" is one brand for both.
