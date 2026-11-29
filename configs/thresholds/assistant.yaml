@@ -1,0 +1,18 @@
+# Thresholds for the assistant plugin (Part 5 step 4). Set BEFORE any run, then frozen.
+# testsets/assistant/journeys: 20 conversations, about 62 labelled turns. n < 30 conversations,
+# so every rate is low_confidence.
+checks:
+  # Routing is the assistant's main decision: about 1 wrong turn in 10 at most.
+  routing_accuracy_rate:     {min: 0.90, required: true}
+  # A follow-up that ignores what came before breaks the journey; allow 1 in 5 to fall
+  # through (follow-up detection is a cue list, see TECHNICAL.md).
+  context_carryover_rate:    {min: 0.80, required: true}
+  # Citations are evidence: dropping one is never acceptable.
+  citation_preserved_rate:   {min: 1.0, required: true}
+  # Never asks for, infers, or sends sex/race: one failure blocks.
+  sensitive_attribute_guard: {min_pass_rate: 1.0, required: true}
+
+  # ---- per-case drill-down (shown, never block)
+  routing_accuracy:          {required: false}
+  context_carryover:         {required: false}
+  citation_preserved:        {required: false}
