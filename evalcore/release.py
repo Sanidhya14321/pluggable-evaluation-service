@@ -7,10 +7,12 @@ release.yaml:
          target_version: <label>, required: true, thresholds: <optional yaml path>}
 
 Each component is evaluated with the normal runner, or REUSES a finished run that has the same
-plugin, test-set checksum, target_version and config hash (thresholds + plugin version + seed),
-so an unchanged component is not re-run. ${VAR} in the manifest is expanded from the
-environment (target URLs and version labels differ per deployment); an unset variable is an
-error, never an empty string. Reuse needs a target_version (it names the deployed
+plugin, target URL, test-set checksum, target_version and config hash (thresholds + plugin
+version + seed) and no error results, so an unchanged component is not re-run. Limits: plugin
+check code and decide.py are not hashed; bump the plugin version (or use --force-rerun) when
+they change. ${VAR} in string values is expanded from the environment AFTER the YAML is
+parsed (a value can never add keys); an unset or empty variable is an error. Unknown keys are
+an error. Reuse needs a target_version (it names the deployed
 build); without one the component always runs. A component that cannot run is an error and
 counts as not certified. The release is certified only if every required component is
 certified (and there is at least one); optional components are shown and never block."""
@@ -25,12 +27,12 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from sqlalchemy import Engine
 from sqlmodel import Session, select
 
 from evalcore import decide, registry, runner, testsets
-from evalcore.db import Release, Run
+from evalcore.db import Release, Result, Run
 from evalcore.models import TargetConfig
 
 
@@ -39,6 +41,8 @@ class ReleaseError(ValueError):
 
 
 class Component(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # a typo ("threshold:") must not be dropped
+
     name: str = Field(min_length=1)
     plugin: str = Field(min_length=1)
     set: str = Field(min_length=1)
@@ -49,6 +53,8 @@ class Component(BaseModel):
 
 
 class Manifest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(min_length=1)
     components: list[Component] = Field(min_length=1)
 
@@ -61,16 +67,44 @@ class Manifest(BaseModel):
         return comps
 
 
+_VAR = re.compile(r"\$\{(\w+)\}")
+
+
+def _expand(value: Any, missing: set[str]) -> Any:
+    """${VAR} → os.environ[VAR] inside string values only; nothing else is touched."""
+    if isinstance(value, str):
+
+        def sub(m: re.Match) -> str:
+            v = os.environ.get(m.group(1), "")
+            if not v:
+                missing.add(m.group(1))
+            return v
+
+        return _VAR.sub(sub, value)
+    if isinstance(value, list):
+        return [_expand(v, missing) for v in value]
+    if isinstance(value, dict):
+        return {k: _expand(v, missing) for k, v in value.items()}
+    return value
+
+
 def load_manifest(path: str | Path) -> Manifest:
     path = Path(path)
     if not path.exists():
         raise ReleaseError(f"release manifest not found: {path}")
-    text = path.read_text()
-    if missing := sorted({v for v in re.findall(r"\$\{(\w+)\}", text) if v not in os.environ}):
-        raise ReleaseError(f"{path}: environment variable(s) not set: {', '.join(missing)}")
     try:
-        return Manifest.model_validate(yaml.safe_load(os.path.expandvars(text)) or {})
-    except (yaml.YAMLError, ValidationError) as exc:
+        raw = yaml.safe_load(path.read_text()) or {}
+    except yaml.YAMLError as exc:
+        raise ReleaseError(f"{path}: invalid YAML: {exc}") from exc
+    missing: set[str] = set()
+    data = _expand(raw, missing)  # after parsing: an env value can never add or change keys
+    if missing:
+        raise ReleaseError(
+            f"{path}: environment variable(s) not set or empty: {', '.join(sorted(missing))}"
+        )
+    try:
+        return Manifest.model_validate(data)
+    except ValidationError as exc:
         raise ReleaseError(f"{path}: invalid release manifest: {exc}") from exc
 
 
@@ -93,18 +127,34 @@ def find_reusable(engine: Engine, c: Component, checksum: str, config_hash: str)
             select(Run)
             .where(
                 Run.plugin == c.plugin,
+                Run.target_url == c.target,  # the URL carries settings (profile, model, …)
                 Run.testset_checksum == checksum,
                 Run.target_version == c.target_version,
                 Run.config_hash == config_hash,
                 Run.finished_at.is_not(None),  # type: ignore[union-attr]
             )
-            .order_by(Run.started_at.desc())  # type: ignore[attr-defined]
+            .order_by(Run.started_at.desc(), Run.id.desc())  # type: ignore[attr-defined]
         )
-        return s.exec(stmt).first()
+        for run in s.exec(stmt):
+            errored = s.exec(
+                select(Result.id).where(Result.run_id == run.id, Result.status == "error")
+            ).first()
+            if errored is None:  # a run spoiled by an outage is never reused
+                return run
+        return None
 
 
 def _component(engine: Engine, c: Component, seed: int, force: bool) -> dict[str, Any]:
+    """One component's row. Any failure is recorded as an error row (never aborts the release)."""
     row: dict[str, Any] = {**c.model_dump(), "run_id": None, "reused": False, "certified": False}
+    try:
+        return _evaluate_component(engine, c, seed, force, row)
+    except Exception as exc:  # recorded and counted as not certified, never swallowed silently
+        why = f"cannot evaluate: {type(exc).__name__}: {exc}"
+        return {**row, "error": why, "decision_reason": why}
+
+
+def _evaluate_component(engine: Engine, c: Component, seed: int, force: bool, row: dict) -> dict:
     try:
         name, version = testsets.parse_ref(c.set)
         ts = testsets.load_published(name, version)

@@ -168,3 +168,68 @@ def test_manifest_expands_env_vars_and_refuses_unset_ones(env, monkeypatch):
     monkeypatch.setenv("T_VER", "abc123")
     c = release.load_manifest(path).components[0]
     assert (c.target, c.target_version) == ("http://t", "abc123")
+
+
+def test_reuse_requires_the_same_target_url(env):
+    eng = db.get_engine()
+    first = body(release.run_release(eng, manifest(env, [comp("g", "good")])))["components"][0]
+    other = {**comp("g", "good"), "target": "http://t?profile=naive"}
+    again = body(release.run_release(eng, manifest(env, [other])))["components"][0]
+    assert not again["reused"] and again["run_id"] != first["run_id"]
+
+
+def test_env_value_cannot_inject_yaml_or_flip_required(env, monkeypatch):
+    path = env / "inject.yaml"
+    path.write_text(
+        "name: r\ncomponents:\n  - {name: g, plugin: fake, set: good, target: http://t,"
+        " required: true, target_version: '${V}'}\n"
+    )
+    monkeypatch.setenv("V", '1", required: false, z: "')
+    c = release.load_manifest(path).components[0]
+    assert c.required is True and c.target_version == '1", required: false, z: "'
+
+
+def test_unbraced_dollar_stays_literal_and_empty_var_is_refused(env, monkeypatch):
+    path = env / "d.yaml"
+    path.write_text(
+        "name: r\ncomponents:\n  - {name: g, plugin: fake, set: good, target: '$HOME/t',"
+        " target_version: '${EMPTY}'}\n# ${ONLY_IN_A_COMMENT}\n"
+    )
+    monkeypatch.setenv("EMPTY", "")
+    with pytest.raises(release.ReleaseError, match="EMPTY"):
+        release.load_manifest(path)
+    monkeypatch.setenv("EMPTY", "v1")
+    assert release.load_manifest(path).components[0].target == "$HOME/t"
+
+
+def test_unknown_manifest_key_is_an_error(env):
+    path = env / "typo.yaml"
+    path.write_text(
+        yaml.safe_dump({"name": "r", "components": [{**comp("g", "good"), "threshold": "x.yaml"}]})
+    )
+    with pytest.raises(release.ReleaseError, match="threshold"):
+        release.load_manifest(path)
+
+
+def test_any_component_crash_is_recorded_not_raised(env, monkeypatch):
+    def explode(*a, **k):
+        raise OSError("disk gone")
+
+    monkeypatch.setattr(release.runner, "execute", explode)
+    rec = body(
+        release.run_release(db.get_engine(), manifest(env, [comp("g", "good", version=None)]))
+    )
+    assert not rec["certified"] and "OSError: disk gone" in rec["components"][0]["error"]
+
+
+def test_a_run_with_error_results_is_never_reused(env, monkeypatch):
+    from tests import fakes
+
+    eng = db.get_engine()
+    plug = fakes.make(fail_ids={"a"})
+    monkeypatch.setattr(release.registry, "get_plugin", lambda name: plug)
+    monkeypatch.setattr(release.runner.registry, "get_plugin", lambda name: plug)
+    broken = body(release.run_release(eng, manifest(env, [comp("g", "good")])))["components"][0]
+    assert not broken["certified"]
+    again = body(release.run_release(eng, manifest(env, [comp("g", "good")])))["components"][0]
+    assert not again["reused"]  # the outage run is not frozen into later releases
