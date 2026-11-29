@@ -29,6 +29,7 @@ export function proxy(request: NextRequest) {
   const policy = csp(nonce, process.env.NODE_ENV === "development");
   const headers = new Headers(request.headers);
   headers.set("x-nonce", nonce);
+  headers.set("x-eval-return-path", request.nextUrl.pathname + request.nextUrl.search);
   headers.set("Content-Security-Policy", policy); // Next reads the nonce from this
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", policy);

@@ -6,7 +6,8 @@
 import "server-only";
 
 import createClient from "openapi-fetch";
-import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 
 import { authHeaders, getViewerSafe } from "./identity";
@@ -56,6 +57,11 @@ async function call<T extends z.ZodType>(p: Promise<Result>, schema: T, what: st
     res = await p;
   } catch (e) {
     throw new ApiError(`${what}: evalcore unreachable (${(e as Error).message})`, 503);
+  }
+  if (res.response.status === 401) {
+    const path = (await headers()).get("x-eval-return-path") || "/";
+    const callback = path.startsWith("/") && !path.startsWith("//") ? path : "/";
+    redirect(`/api/auth/signin?callbackUrl=${encodeURIComponent(callback)}`);
   }
   if (res.response.status === 404) notFound();
   if (!res.response.ok) {
