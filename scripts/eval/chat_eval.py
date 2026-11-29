@@ -22,6 +22,7 @@ Exit 1 if the rerun differs on any content verdict."""
 import argparse
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -48,7 +49,7 @@ def load_env_file(path: Path) -> None:
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, value = line.split("=", 1)
-        key, value = key.strip().removeprefix("export ").strip(), value.strip().strip("'\"")
+        key, value = key.strip().removeprefix("export ").strip(), _env_value(value)
         if key and key not in os.environ:
             os.environ[key] = value
 
@@ -249,3 +250,12 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+def _env_value(raw: str) -> str:
+    """A .env value: quoted → the text inside the quotes; unquoted → up to an inline " #"
+    comment (so `LLM_SEED=   # empty` is the empty string, not the comment)."""
+    v = raw.strip()
+    if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+        return v[1:-1]
+    return re.split(r"\s+#", v, maxsplit=1)[0].strip() if not v.startswith("#") else ""

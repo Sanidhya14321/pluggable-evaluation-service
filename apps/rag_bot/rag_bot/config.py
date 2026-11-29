@@ -1,6 +1,7 @@
 """Load config.yaml and resolve paths. Profiles only change knobs, never the code path."""
 
 import os
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -41,7 +42,7 @@ def load_env_file(path: Path | None = None) -> int:
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, _, value = line.removeprefix("export ").partition("=")
-        key, value = key.strip(), value.strip().strip('"').strip("'")
+        key, value = key.strip(), _env_value(value)
         if key and key not in os.environ:
             os.environ[key] = value
             n += 1
@@ -94,3 +95,12 @@ def profile(name: str | None = None, cfg: dict[str, Any] | None = None) -> Profi
         raise KeyError(f"unknown profile {name!r}; have {sorted(cfg['profiles'])}")
     p = cfg["profiles"][name]
     return Profile(name=name, **{"min_relevance": cfg.get("min_relevance", 0.0), **p})
+
+
+def _env_value(raw: str) -> str:
+    """A .env value: quoted → the text inside the quotes; unquoted → up to an inline " #"
+    comment (so `LLM_SEED=   # empty` is the empty string, not the comment)."""
+    v = raw.strip()
+    if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+        return v[1:-1]
+    return re.split(r"\s+#", v, maxsplit=1)[0].strip() if not v.startswith("#") else ""

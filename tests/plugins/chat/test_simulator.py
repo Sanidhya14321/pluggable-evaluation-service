@@ -155,6 +155,7 @@ def test_simllm_disk_cache_and_seed_flag(tmp_path):
 
 def test_from_env_requires_pinned_model(monkeypatch):
     monkeypatch.delenv("CHAT_SIM_MODEL", raising=False)
+    monkeypatch.delenv("LLM_MODEL", raising=False)  # the application-wide model is a fallback
     monkeypatch.setenv("CHAT_SIM_BASE_URL", "http://sim/v1")
     with pytest.raises(LLMConfigError):
         PinnedLLM.from_env()

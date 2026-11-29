@@ -1,0 +1,35 @@
+# scripts/verify_core.sh, local run, 2026-11-29T19:20Z, commit 5155ffd (+ the verify changes in this commit)
+targets: echo=http://127.0.0.1:9201 faulty=http://127.0.0.1:9202 ml=http://127.0.0.1:9203  db=<temp sqlite>
+PASS  R01 publish locks the set with a sha256 checksum (83d0d7b58619…)
+PASS  R01 published file is read-only on disk
+PASS  R01 a hand-edited v1 is detected (checksum mismatch)
+PASS  R02 an edit becomes v2 with a different checksum (33596e3581d9…)
+PASS  R02 v1 is byte-for-byte unchanged
+PASS  R03 publishing an unreviewed LLM case is refused (exit 2)
+PASS  R03 the refusal names the case id
+PASS  R10 echo healthy → certified, exit 0
+PASS  R10 echo faulty → not certified, exit 1
+PASS  R07 a crashing check → exit 1 (error counts as fail)
+PASS  R07 the crashing check is recorded as status error
+PASS  R10 ml gbm on adult_test → certified, exit 0
+PASS  R10 ml logreg on adult_test → not certified, exit 1
+PASS  R06 fairness without a declared attribute is NA with value null
+PASS  R13 ml gbm twice → identical verdicts (timing excluded)
+PASS  R14 sampled metrics carry a 95% CI (ml)
+PASS  R06 rag: recall/MRR on unanswerable cases are NA, not 0 (docs/examples/rag/after-review/baseline.json)
+PASS  R10 rag baseline exit 0 / naive exit 1 (recorded)
+PASS  R13 rag baseline vs rerun identical (recorded)
+PASS  R13 chat faq vs rerun identical (recorded)
+PASS  R14 low_confidence is set where n < 30 (chat)
+PASS  R08 no mean/average latency in code or report templates
+PASS  R08 tests/test_architecture.py::test_core_never_averages_latency passes
+PASS  R11 run page → failing check → failing case with a reason, in exactly 2 clicks
+PASS  R12 rag: git diff --stat 5dee6c2..509699b -- evalcore/ is empty
+PASS  R12 rag-real: git diff --stat 509699b..0d18908 -- evalcore/ is empty
+PASS  R12 ml: git diff --stat 0d18908..2a1eb71 -- evalcore/ is empty
+PASS  R12 chat: git diff --stat 459c3bc..d6e722b -- evalcore/ is empty
+PASS  R12 assistant: git diff --stat d6e722b..bfce08a -- evalcore/ is empty
+INFO  R12 documented core exceptions: 7117e83 599845c a3aa54b (release certification), 5155ffd (shared LLM config)
+PASS  R12 tests/test_architecture.py passes (core never imports plugins/apps)
+
+ALL PASS

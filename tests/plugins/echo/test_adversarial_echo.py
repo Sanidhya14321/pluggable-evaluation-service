@@ -240,3 +240,19 @@ def test_echo_two_runs_identical_verdicts(publish_set, in_process_target):
     assert a.decision == b.decision
     # status_ok: ok pass, fail fail, na NA → 1/2 = 0.5 >= 0.5 → pass (boundary)
     assert _summary(a, "status_ok").value == 0.5 and _summary(a, "status_ok").status == "pass"
+
+
+def test_crash_switch_makes_body_contains_an_error_via_the_runner(monkeypatch):
+    """ECHO_CRASH_CHECK=1: the check raises; the runner records `error` (R07)."""
+    from evalcore.models import Case, Observation
+    from evalcore.plugin_api import CheckContext
+    from evalcore.runner import _evaluate
+    from plugins.echo.checks import body_contains
+
+    monkeypatch.setenv("ECHO_CRASH_CHECK", "1")
+    case = Case(id="c", input={"path": "/ok"}, expected={"contains": "ok"})
+    obs = Observation(output={"status_code": 200, "body": "ok"})
+    v = _evaluate(
+        body_contains, case, obs, CheckContext("r", "body_contains", None, 42), "run/r/case/c"
+    )
+    assert v.status == "error" and "deliberate crash" in v.reason
