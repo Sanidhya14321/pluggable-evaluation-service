@@ -1003,3 +1003,26 @@
   inline comments on `.env.example` value lines, which the services' `.env` loader would have
   read as part of the value; I caught that before committing and moved the comments onto their
   own lines.
+## Part 6: UI and security hardening
+
+### sec: step 1: threat model (docs/SECURITY.md)
+- **Prompt:** the Part 6 brief, step 1: map the system against the OWASP Top 10 (current
+  edition) and the OWASP LLM Top 10, with applies / where / current state / planned control.
+  At minimum cover access control, SSRF, injection, output handling, misconfiguration,
+  sensitive data, components, unbounded consumption and logging.
+- **Built:** `docs/SECURITY.md`, made of a trust-boundary diagram, a code-verified "what the
+  code does today" section, two tables (A01–A10 for 2025, LLM01–LLM10 for 2025), the controls
+  by step, and the assumptions.
+- **What the AI got wrong, and how it was caught:**
+  - The first draft said redirects were "followed by httpx defaults". httpx defaults to
+    `follow_redirects=False`, and no connector enables it. Caught by checking the httpx
+    signature and grepping before committing. The table now says redirects are blocked by
+    accident, not by design.
+  - The brief assumes reviewers act through the API ("anyone who can reach the API can mark
+    cases reviewed"). In the code, review and publish are CLI-only and there is no endpoint.
+    The real gap is that `reviewed_by` is self-asserted free text. Recorded as it is, not as
+    the brief framed it.
+  - Found while mapping, and not in the brief: assistant session ids are
+    `sha256(conversation)`. They are guessable, and read/delete needs no auth (an IDOR). The
+    playground's `innerHTML` leaves `tid` unescaped. rag_bot echoes upstream LLM error text in
+    its 502/503 bodies.
