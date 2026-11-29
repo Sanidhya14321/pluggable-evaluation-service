@@ -23,14 +23,28 @@ INTENTS = json.loads((D / "intents.json").read_text())
 
 
 def test_seed_composition_and_fields():
-    assert Counter(s["label"] for s in SEEDS) == {"in_scope": 30, "id_oos": 15, "ood": 10}
+    assert Counter(s["label"] for s in SEEDS) == {"in_scope": 30, "id_oos": 21, "ood": 12}
     assert all(s["source"] == "dataset" for s in SEEDS)
     assert all(
         set(s) == {"id", "text", "label", "source", "dataset", "intent", "scope_area"}
         for s in SEEDS
     )
     assert len({s["text"] for s in SEEDS}) == len(SEEDS)  # no duplicate utterances
-    assert [s["id"] for s in SEEDS] == [f"u{i:02d}" for i in range(1, 56)]
+    assert [s["id"] for s in SEEDS] == [f"u{i:02d}" for i in range(1, 64)]
+
+
+def test_part4_seeds_appended_without_moving_u01_to_u55():
+    # sha256 of the first 55 lines as committed in Part 2b step 5
+    head = "".join(
+        line + "\n" for line in (D / "seed_utterances.jsonl").read_text().splitlines()[:55]
+    )
+    assert (
+        hashlib.sha256(head.encode()).hexdigest()
+        == "6467cc27bc559d986a9d9daf10ba9d85476c169ce010a11e11221c26378e1d5d"
+    )
+    extra = SEEDS[55:]
+    assert [s["intent"] for s in extra] == list(fb.CLINC_ID_OOS + fb.CLINC_OOD)
+    assert all(s["dataset"] == "CLINC150 test" for s in extra)
 
 
 def test_in_scope_spread_and_labels_consistent_with_intents():
@@ -39,7 +53,7 @@ def test_in_scope_spread_and_labels_consistent_with_intents():
         i["intent"] for a in INTENTS["scope_areas"] for i in a["intents"] if not i["in_scope"]
     }
     assert len(in_scope) == 50 and len(held_out) == 27 and len(INTENTS["scope_areas"]) == 10
-    for s in SEEDS:
+    for s in SEEDS[:55]:
         if s["label"] == "in_scope":
             assert s["intent"] in in_scope and s["dataset"] == "BANKING77"
         elif s["label"] == "id_oos":

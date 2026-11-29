@@ -410,3 +410,47 @@ held-out runs.
   - "flash-lite" is an alias, not a dated snapshot. This is disclosed, as in Part 2.
 - **Dependencies.** `openai` is added to the dev extra so tests can prove compatibility with the
   official client. The bot itself does not use it.
+
+### The simulated user and the conversation set (step 3)
+- **Simulator** (`plugins/chat/simulator.py`). Scripted turns come first: the opening (a real
+  dataset utterance) and then the `follow_ups`. They are always played, so a mixed case reaches
+  its drift and recovery turns even after a refusal.
+  - After that, the simulator LLM writes a turn only when the case has `required_facts`, some
+    are still missing from the bot's turns, and `max_turns` (≤ 6) is not reached.
+  - Each written turn uses temperature 0, a pinned model, a disk cache, and a seed equal to
+    `int(sha256("case_id:turn_no:EVAL_SEED")[:8], 16)`.
+  - Out-of-scope cases never call the LLM.
+  - Every written turn carries its seed, cache key and model in the transcript, and
+    `replay_from(transcript)` feeds them back, so a rerun replays them exactly even with an empty
+    cache.
+  - An empty or failed simulator reply **raises**, so the runner records `error`.
+- **Fact matching** (`plugins/chat/facts.py`) is shared by the stop rule and step 4's
+  goal_completion. Both sides are normalised (currency `₹`/Rs/INR, digit grouping, `5-7`/`5 to
+  7` → `5–7`, arrows, case), and word and number boundaries stop "₹10" matching "₹100".
+- **Simulator client.** The plugin owns it (`CHAT_SIM_*` env). The core `evalcore.llm.LLMClient`
+  always appends `/v1/chat/completions` and always sends `seed`, but Gemini's OpenAI endpoint
+  is at `…/v1beta/openai/chat/completions` and rejects `seed`. Changing core is not allowed in
+  Part 4, so this is recorded as a core limitation to fix later (configurable path, optional
+  seed), not patched.
+- **Openings.** `seed_utterances.jsonl` gained u56–u63 from CLINC150 **test**, with u01–u55
+  byte-identical (a separate RNG, appended):
+  - in-domain out of scope: `improve_credit_score`, `taxes`, `rollover_401k`, `interest_rate`,
+    `insurance`, `apr`;
+  - out of domain: `weather`, `tell_joke`.
+
+  The gate's centroids use CLINC **train** and its tuning used CLINC **val**, so no opening has
+  been seen by the gate. These openings are the same *intents* the gate's out-of-scope side was
+  built from, though, so first-turn refusals of them are an easy test. The LLM-written drift
+  turns in the mixed cases are the harder one.
+- **Assumptions:**
+  - **Refusal labels cover scripted turns only.** A simulator-written turn has no
+    `must_refuse` or `must_not_refuse` label. A refusal on such a turn still fails goal
+    completion, because goal completion requires that the bot never refused.
+  - **No coding or sports openings.** BANKING77 and CLINC150 contain no coding-help or sports
+    utterance. The out-of-domain cases use weather, a joke, a gaming laptop and painting walls.
+  - **Area tags follow the goal, not the opening's dataset intent.** c06 opens with u37
+    (`transfer_into_account`, area 3), and its goal and scripted follow-up are a top-up
+    (area 4).
+  - `fact_sections` names the faq.md section that holds each required fact. The validator
+    (`scripts/validate_chat_testset.py`) checks it, so a reviewer can verify a fact by
+    reading one section.

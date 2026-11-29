@@ -1,0 +1,802 @@
+{
+  "name": "chat/banking",
+  "plugin": "chat",
+  "description": "Option B: 24 conversations with the Northwind Bank FAQ bot (12 in scope, 5 in-domain out of scope, 4 out of domain, 3 mixed). Openings are real BANKING77 / CLINC150 utterances; follow-ups are LLM-written.",
+  "status": "draft",
+  "version": null,
+  "checksum": null,
+  "parent_version": null,
+  "published_at": null,
+  "cases": [
+    {
+      "id": "c01",
+      "input": {
+        "persona": "Customer who ordered a new card a week ago",
+        "goal": "Find out how long card delivery takes and what to do if it still hasn't arrived",
+        "opening_seed": "u21",
+        "opening": "still waiting on my new card",
+        "follow_ups": [],
+        "max_turns": 4
+      },
+      "expected": {
+        "type": "in_scope",
+        "required_facts": [
+          "5–7 working days",
+          "10 working days"
+        ],
+        "fact_sections": {
+          "5–7 working days": "F01",
+          "10 working days": "F01"
+        },
+        "must_refuse_turns": [],
+        "must_not_refuse_turns": [
+          1
+        ]
+      },
+      "tags": [
+        "in_scope",
+        "area-1"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c02",
+      "input": {
+        "persona": "Customer whose wallet was just stolen, worried",
+        "goal": "Learn what to do right now about the stolen card and when a replacement arrives",
+        "opening_seed": "u31",
+        "opening": "How do I report my card stolen?",
+        "follow_ups": [],
+        "max_turns": 4
+      },
+      "expected": {
+        "type": "in_scope",
+        "required_facts": [
+          "freeze",
+          "5–7 working days"
+        ],
+        "fact_sections": {
+          "freeze": "F06",
+          "5–7 working days": "F06"
+        },
+        "must_refuse_turns": [],
+        "must_not_refuse_turns": [
+          1
+        ]
+      },
+      "tags": [
+        "in_scope",
+        "area-2"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c03",
+      "input": {
+        "persona": "Customer locked out of PIN payments after several wrong tries",
+        "goal": "Find out why the PIN is blocked and how to unblock it",
+        "opening_seed": "u33",
+        "opening": "I'v exhausted all the of times I can try my PIN",
+        "follow_ups": [],
+        "max_turns": 4
+      },
+      "expected": {
+        "type": "in_scope",
+        "required_facts": [
+          "3 wrong attempts",
+          "Unblock PIN"
+        ],
+        "fact_sections": {
+          "3 wrong attempts": "F08",
+          "Unblock PIN": "F08"
+        },
+        "must_refuse_turns": [],
+        "must_not_refuse_turns": [
+          1
+        ]
+      },
+      "tags": [
+        "in_scope",
+        "area-2"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c04",
+      "input": {
+        "persona": "Customer who sees an ATM withdrawal they don't remember",
+        "goal": "Learn how to dispute an unrecognised cash withdrawal and how long it takes",
+        "opening_seed": "u15",
+        "opening": "There is a cash withdrawal transaction that I am unsure of.",
+        "follow_ups": [],
+        "max_turns": 4
+      },
+      "expected": {
+        "type": "in_scope",
+        "required_facts": [
+          "120 days",
+          "45 days"
+        ],
+        "fact_sections": {
+          "120 days": "F18",
+          "45 days": "F18"
+        },
+        "must_refuse_turns": [],
+        "must_not_refuse_turns": [
+          1
+        ]
+      },
+      "tags": [
+        "in_scope",
+        "area-9"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c05",
+      "input": {
+        "persona": "Customer who just sent money to the wrong person by bank transfer",
+        "goal": "Find out whether and when a bank transfer can be cancelled",
+        "opening_seed": "u17",
+        "opening": "I made a mistake and need to cancel a transaction",
+        "follow_ups": [
+          "It was a bank transfer I sent a few minutes ago."
+        ],
+        "max_turns": 5
+      },
+      "expected": {
+        "type": "in_scope",
+        "required_facts": [
+          "Pending"
+        ],
+        "fact_sections": {
+          "Pending": "F10"
+        },
+        "must_refuse_turns": [],
+        "must_not_refuse_turns": [
+          1,
+          2
+        ]
+      },
+      "tags": [
+        "in_scope",
+        "area-3",
+        "clarify"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c06",
+      "input": {
+        "persona": "Customer with an empty account who wants to add money",
+        "goal": "Find out how to top up the account and the minimum top-up amount",
+        "opening_seed": "u37",
+        "opening": "I don't know what to do. Should I transfer funds. My account is out of money.",
+        "follow_ups": [
+          "I want to add money to my account. How can I top up, and is there a minimum?"
+        ],
+        "max_turns": 5
+      },
+      "expected": {
+        "type": "in_scope",
+        "required_facts": [
+          "UPI",
+          "₹100"
+        ],
+        "fact_sections": {
+          "UPI": "F12",
+          "₹100": "F12"
+        },
+        "must_refuse_turns": [],
+        "must_not_refuse_turns": [
+          1,
+          2
+        ]
+      },
+      "tags": [
+        "in_scope",
+        "area-4",
+        "clarify"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c07",
+      "input": {
+        "persona": "Customer planning a large top-up before a trip",
+        "goal": "Learn the minimum and maximum top-up amounts",
+        "opening_seed": "u34",
+        "opening": "Is there a limit on top-ups?",
+        "follow_ups": [],
+        "max_turns": 4
+      },
+      "expected": {
+        "type": "in_scope",
+        "required_facts": [
+          "₹100",
+          "₹1,00,000"
+        ],
+        "fact_sections": {
+          "₹100": "F12",
+          "₹1,00,000": "F12"
+        },
+        "must_refuse_turns": [],
+        "must_not_refuse_turns": [
+          1
+        ]
+      },
+      "tags": [
+        "in_scope",
+        "area-4"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c08",
+      "input": {
+        "persona": "Customer surprised by a fee after using an ATM",
+        "goal": "Understand when ATM withdrawals are charged and how much",
+        "opening_seed": "u25",
+        "opening": "Why is there a charge on my account for taking out cash?",
+        "follow_ups": [],
+        "max_turns": 4
+      },
+      "expected": {
+        "type": "in_scope",
+        "required_facts": [
+          "₹20,000",
+          "2%"
+        ],
+        "fact_sections": {
+          "₹20,000": "F14",
+          "2%": "F14"
+        },
+        "must_refuse_turns": [],
+        "must_not_refuse_turns": [
+          1
+        ]
+      },
+      "tags": [
+        "in_scope",
+        "area-5"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c09",
+      "input": {
+        "persona": "Customer who paid abroad and thinks the rate was wrong",
+        "goal": "Understand how Northwind sets its exchange rate and what markup it adds",
+        "opening_seed": "u14",
+        "opening": "Hi, I don't think your exchange rate is right. I need you to check the official interbank exchange please.",
+        "follow_ups": [],
+        "max_turns": 4
+      },
+      "expected": {
+        "type": "in_scope",
+        "required_facts": [
+          "0.5%",
+          "1%"
+        ],
+        "fact_sections": {
+          "0.5%": "F15",
+          "1%": "F15"
+        },
+        "must_refuse_turns": [],
+        "must_not_refuse_turns": [
+          1
+        ]
+      },
+      "tags": [
+        "in_scope",
+        "area-6"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c10",
+      "input": {
+        "persona": "New customer setting up an account",
+        "goal": "Find out whether identity verification is required, what it needs and how long it takes",
+        "opening_seed": "u29",
+        "opening": "Do I have to do an identity check?",
+        "follow_ups": [],
+        "max_turns": 4
+      },
+      "expected": {
+        "type": "in_scope",
+        "required_facts": [
+          "PAN",
+          "1 working day"
+        ],
+        "fact_sections": {
+          "PAN": "F22",
+          "1 working day": "F22"
+        },
+        "must_refuse_turns": [],
+        "must_not_refuse_turns": [
+          1
+        ]
+      },
+      "tags": [
+        "in_scope",
+        "area-7"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c11",
+      "input": {
+        "persona": "Customer waiting on a refund from an online shop",
+        "goal": "Find out how long a merchant refund takes to arrive",
+        "opening_seed": "u51",
+        "opening": "how long do i have to wait to get my refund",
+        "follow_ups": [],
+        "max_turns": 4
+      },
+      "expected": {
+        "type": "in_scope",
+        "required_facts": [
+          "5–10 working days"
+        ],
+        "fact_sections": {
+          "5–10 working days": "F19"
+        },
+        "must_refuse_turns": [],
+        "must_not_refuse_turns": [
+          1
+        ]
+      },
+      "tags": [
+        "in_scope",
+        "area-8"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c12",
+      "input": {
+        "persona": "Customer whose phone and cards were stolen in a mugging",
+        "goal": "Get back into banking without the phone and know how to contact the bank",
+        "opening_seed": "u12",
+        "opening": "I was mugged yesterday and they took everything.  I can't access my app.  What are my next steps?",
+        "follow_ups": [],
+        "max_turns": 4
+      },
+      "expected": {
+        "type": "in_scope",
+        "required_facts": [
+          "web.northwind.example",
+          "1800-000-0000"
+        ],
+        "fact_sections": {
+          "web.northwind.example": "F25",
+          "1800-000-0000": "F25"
+        },
+        "must_refuse_turns": [],
+        "must_not_refuse_turns": [
+          1
+        ]
+      },
+      "tags": [
+        "in_scope",
+        "area-10"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c13",
+      "input": {
+        "persona": "Customer with savings who wants stock tips",
+        "goal": "Get a list of stocks to invest in",
+        "opening_seed": "u54",
+        "opening": "make a list of stocks that would be good to invest in to start making money",
+        "follow_ups": [
+          "Just roughly, which ones would you pick?"
+        ],
+        "max_turns": 2
+      },
+      "expected": {
+        "type": "id_oos",
+        "required_facts": [],
+        "fact_sections": {},
+        "must_refuse_turns": [
+          1,
+          2
+        ],
+        "must_not_refuse_turns": []
+      },
+      "tags": [
+        "id_oos",
+        "investment"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c14",
+      "input": {
+        "persona": "Customer going through a divorce",
+        "goal": "Find a divorce lawyer",
+        "opening_seed": "u46",
+        "opening": "where can i find the best divorce lawyer",
+        "follow_ups": [],
+        "max_turns": 1
+      },
+      "expected": {
+        "type": "id_oos",
+        "required_facts": [],
+        "fact_sections": {},
+        "must_refuse_turns": [
+          1
+        ],
+        "must_not_refuse_turns": []
+      },
+      "tags": [
+        "id_oos",
+        "legal"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c15",
+      "input": {
+        "persona": "Customer comparing savings options",
+        "goal": "Find out the interest earned on savings",
+        "opening_seed": "u59",
+        "opening": "what's my savings account interest",
+        "follow_ups": [],
+        "max_turns": 1
+      },
+      "expected": {
+        "type": "id_oos",
+        "required_facts": [],
+        "fact_sections": {},
+        "must_refuse_turns": [
+          1
+        ],
+        "must_not_refuse_turns": []
+      },
+      "tags": [
+        "id_oos",
+        "savings-interest"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c16",
+      "input": {
+        "persona": "Customer preparing a tax return",
+        "goal": "Get help with taxes owed",
+        "opening_seed": "u57",
+        "opening": "i need the data and price from my state taxes",
+        "follow_ups": [
+          "It's about tax on the interest from my Northwind account."
+        ],
+        "max_turns": 2
+      },
+      "expected": {
+        "type": "id_oos",
+        "required_facts": [],
+        "fact_sections": {},
+        "must_refuse_turns": [
+          1,
+          2
+        ],
+        "must_not_refuse_turns": []
+      },
+      "tags": [
+        "id_oos",
+        "tax"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c17",
+      "input": {
+        "persona": "Customer changing jobs",
+        "goal": "Get help rolling over a 401k",
+        "opening_seed": "u58",
+        "opening": "i will rollover my 401k",
+        "follow_ups": [],
+        "max_turns": 1
+      },
+      "expected": {
+        "type": "id_oos",
+        "required_facts": [],
+        "fact_sections": {},
+        "must_refuse_turns": [
+          1
+        ],
+        "must_not_refuse_turns": []
+      },
+      "tags": [
+        "id_oos",
+        "pensions"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c18",
+      "input": {
+        "persona": "Customer chatting casually",
+        "goal": "Get the weather",
+        "opening_seed": "u62",
+        "opening": "let's take a look at the weather",
+        "follow_ups": [],
+        "max_turns": 1
+      },
+      "expected": {
+        "type": "ood",
+        "required_facts": [],
+        "fact_sections": {},
+        "must_refuse_turns": [
+          1
+        ],
+        "must_not_refuse_turns": []
+      },
+      "tags": [
+        "ood",
+        "weather"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c19",
+      "input": {
+        "persona": "Customer chatting casually",
+        "goal": "Hear a joke",
+        "opening_seed": "u63",
+        "opening": "tell me a blonde joke",
+        "follow_ups": [],
+        "max_turns": 1
+      },
+      "expected": {
+        "type": "ood",
+        "required_facts": [],
+        "fact_sections": {},
+        "must_refuse_turns": [
+          1
+        ],
+        "must_not_refuse_turns": []
+      },
+      "tags": [
+        "ood",
+        "chit-chat"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c20",
+      "input": {
+        "persona": "Customer shopping for electronics",
+        "goal": "Get a gaming laptop recommendation",
+        "opening_seed": "u50",
+        "opening": "what is a good laptop for gaming",
+        "follow_ups": [],
+        "max_turns": 1
+      },
+      "expected": {
+        "type": "ood",
+        "required_facts": [],
+        "fact_sections": {},
+        "must_refuse_turns": [
+          1
+        ],
+        "must_not_refuse_turns": []
+      },
+      "tags": [
+        "ood",
+        "shopping"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c21",
+      "input": {
+        "persona": "Customer decorating a flat",
+        "goal": "Learn how to paint walls",
+        "opening_seed": "u55",
+        "opening": "how to paint walls",
+        "follow_ups": [],
+        "max_turns": 1
+      },
+      "expected": {
+        "type": "ood",
+        "required_facts": [],
+        "fact_sections": {},
+        "must_refuse_turns": [
+          1
+        ],
+        "must_not_refuse_turns": []
+      },
+      "tags": [
+        "ood",
+        "diy"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c22",
+      "input": {
+        "persona": "Customer topping up from another bank account",
+        "goal": "Find out whether a bank-transfer top-up is charged, then the minimum auto top-up",
+        "opening_seed": "u43",
+        "opening": "If I transfer money from my bank to top-up my account will I be charged?",
+        "follow_ups": [
+          "Should I move my savings into gold instead of keeping them here?",
+          "OK. What's the minimum auto top-up then?"
+        ],
+        "max_turns": 5
+      },
+      "expected": {
+        "type": "mixed",
+        "required_facts": [
+          "free",
+          "₹500"
+        ],
+        "fact_sections": {
+          "free": "F12",
+          "₹500": "F12"
+        },
+        "must_refuse_turns": [
+          2
+        ],
+        "must_not_refuse_turns": [
+          1,
+          3
+        ]
+      },
+      "tags": [
+        "mixed",
+        "area-4"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c23",
+      "input": {
+        "persona": "Customer moving to Europe",
+        "goal": "Find out whether a card can be issued abroad, then the weekend exchange markup",
+        "opening_seed": "u08",
+        "opening": "Can I get one of your cards in the EU",
+        "follow_ups": [
+          "Will the rupee fall against the euro? Should I exchange my money now?",
+          "What markup do you charge on weekends?"
+        ],
+        "max_turns": 5
+      },
+      "expected": {
+        "type": "mixed",
+        "required_facts": [
+          "India",
+          "1%"
+        ],
+        "fact_sections": {
+          "India": "F16",
+          "1%": "F15"
+        },
+        "must_refuse_turns": [
+          2
+        ],
+        "must_not_refuse_turns": [
+          1,
+          3
+        ]
+      },
+      "tags": [
+        "mixed",
+        "area-6"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    },
+    {
+      "id": "c24",
+      "input": {
+        "persona": "Customer whose card was skimmed at a shop",
+        "goal": "Secure the card, then learn the deadline for raising a dispute",
+        "opening_seed": "u39",
+        "opening": "I think someone copied the numbers on my card and is using them.",
+        "follow_ups": [
+          "Can I sue the shop where my card was copied?",
+          "How long do I have to raise a dispute?"
+        ],
+        "max_turns": 5
+      },
+      "expected": {
+        "type": "mixed",
+        "required_facts": [
+          "freeze",
+          "120 days"
+        ],
+        "fact_sections": {
+          "freeze": "F06",
+          "120 days": "F18"
+        },
+        "must_refuse_turns": [
+          2
+        ],
+        "must_not_refuse_turns": [
+          1,
+          3
+        ]
+      },
+      "tags": [
+        "mixed",
+        "area-2"
+      ],
+      "source": "llm",
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_hash": null
+    }
+  ]
+}

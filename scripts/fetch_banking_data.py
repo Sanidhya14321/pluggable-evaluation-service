@@ -36,6 +36,16 @@ ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / ".cache" / "raw" / "banking"
 OUT = ROOT / "data" / "banking"
 SEED = int(os.environ.get("EVAL_SEED", "42"))
+# CLINC150 intents used as conversation openings (seeds u56–u63, Part 4 step 3).
+CLINC_ID_OOS = (
+    "improve_credit_score",
+    "taxes",
+    "rollover_401k",
+    "interest_rate",
+    "insurance",
+    "apr",
+)
+CLINC_OOD = ("weather", "tell_joke")
 
 SOURCES = {
     "banking77": {
@@ -335,6 +345,26 @@ def build(files: dict, hashes: dict, out: Path) -> dict:
                 "text": pick(ood_pool),
             }
         )
+    # Part 4 step 3: real in-domain-out-of-scope (CLINC finance intents, SCOPE.md §2) and
+    # out-of-domain openings, from CLINC150 TEST (the chat bot's gate uses train + val only).
+    # A separate RNG, appended after u55, so u01–u55 stay byte-identical.
+    rng2 = random.Random(SEED + 1)
+    clinc_test: dict[str, list[str]] = {}
+    for q, intent in clinc["test"]:
+        clinc_test.setdefault(intent, []).append(q.strip())
+    for label, intents_ in (("id_oos", CLINC_ID_OOS), ("ood", CLINC_OOD)):
+        for intent in intents_:
+            t = rng2.choice([q for q in sorted(clinc_test[intent]) if q not in used])
+            used.add(t)
+            rows.append(
+                {
+                    "label": label,
+                    "intent": intent,
+                    "scope_area": None,
+                    "dataset": "CLINC150 test",
+                    "text": t,
+                }
+            )
     seeds = [
         {
             "id": f"u{k:02d}",

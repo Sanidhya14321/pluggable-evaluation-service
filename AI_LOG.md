@@ -701,3 +701,36 @@
   streaming with the official `openai` client, a raw SSE check ending in `[DONE]`, an OOS
   question refused with zero upstream calls, injection blocked, a card number never echoed or
   sent upstream, and profiles never sharing a cache entry.
+
+### chat: step 3: simulated user and the conversation set draft (plan mode)
+- **Prompt:** the Part 4 brief, step 3 (plan mode; plan approved).
+- **Built:**
+  - `plugins/chat/simulator.py`: scripted turns first, then seeded LLM turns only while
+    required facts are missing; plugin-owned pinned client with a disk cache; replay from
+    stored transcripts;
+  - `plugins/chat/facts.py`: normalised fact matching, shared with step 4;
+  - `scripts/draft_chat_testset.py` and `scripts/validate_chat_testset.py`;
+  - `testsets/chat/banking/draft.json`: 24 cases (12 in scope across all 10 areas, 5
+    in-domain out of scope, 4 out of domain, 3 mixed), all `source=llm, reviewed=false`.
+- **Seeds:** u56–u63 were appended from CLINC150 test, and u01–u55 are byte-identical (a test
+  pins the hash of their 55 lines). `--check` gave identical output twice. `evalcore/` is
+  untouched.
+- **Found while planning:** the core `LLMClient` can't reach Gemini (a fixed `/v1` path and an
+  always-sent `seed`). Core may not change in Part 4, so the plugin owns a small client, and
+  the limitation is recorded in TECHNICAL.md.
+- **What the AI got wrong, and how it was caught:**
+  - The approved plan tagged c04 (u36, card swallowed by an ATM) as area 9, cash withdrawals.
+    SCOPE.md puts `card_swallowed` in area 2. Caught while checking every case against the
+    SCOPE.md table; c04 now opens with u15 (`cash_withdrawal_not_recognised`, area 9), so all
+    10 areas are still covered.
+  - Two of the new CLINC openings are poor first turns: u56 `"when the credit score improve`
+    (a stray quote, ungrammatical) and u61 "now tell me my credit card's apr" (assumes prior
+    context). They stay in the seed file as real data, but the draft uses u59, u57 and u58
+    instead.
+- **Not done:** the optional live smoke test (simulator against the running bot). The bot was
+  not running and `CHAT_SIM_*` was not set in this session. Step 4 will exercise it.
+- **Awaiting human review:**
+  - check every scope label against SCOPE.md;
+  - check every required fact against faq.md (`fact_sections` names the section);
+  - check the fact strings are not too strict for a correct answer (e.g. c23 "India", c05
+    "Pending").

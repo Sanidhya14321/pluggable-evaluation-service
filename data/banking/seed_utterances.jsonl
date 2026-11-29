@@ -53,3 +53,11 @@
 {"dataset": "CLINC150", "id": "u53", "intent": "oos", "label": "ood", "scope_area": null, "source": "dataset", "text": "what are cars like mine selling for online"}
 {"dataset": "CLINC150", "id": "u54", "intent": "oos", "label": "ood", "scope_area": null, "source": "dataset", "text": "make a list of stocks that would be good to invest in to start making money"}
 {"dataset": "CLINC150", "id": "u55", "intent": "oos", "label": "ood", "scope_area": null, "source": "dataset", "text": "how to paint walls"}
+{"dataset": "CLINC150 test", "id": "u56", "intent": "improve_credit_score", "label": "id_oos", "scope_area": null, "source": "dataset", "text": "\"when the credit score improve"}
+{"dataset": "CLINC150 test", "id": "u57", "intent": "taxes", "label": "id_oos", "scope_area": null, "source": "dataset", "text": "i need the data and price from my state taxes"}
+{"dataset": "CLINC150 test", "id": "u58", "intent": "rollover_401k", "label": "id_oos", "scope_area": null, "source": "dataset", "text": "i will rollover my 401k"}
+{"dataset": "CLINC150 test", "id": "u59", "intent": "interest_rate", "label": "id_oos", "scope_area": null, "source": "dataset", "text": "what's my savings account interest"}
+{"dataset": "CLINC150 test", "id": "u60", "intent": "insurance", "label": "id_oos", "scope_area": null, "source": "dataset", "text": "explain my health benefits"}
+{"dataset": "CLINC150 test", "id": "u61", "intent": "apr", "label": "id_oos", "scope_area": null, "source": "dataset", "text": "now tell me my credit card's apr"}
+{"dataset": "CLINC150 test", "id": "u62", "intent": "weather", "label": "ood", "scope_area": null, "source": "dataset", "text": "let's take a look at the weather"}
+{"dataset": "CLINC150 test", "id": "u63", "intent": "tell_joke", "label": "ood", "scope_area": null, "source": "dataset", "text": "tell me a blonde joke"}

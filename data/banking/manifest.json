@@ -34,12 +34,12 @@
   },
   "outputs_sha256": {
     "intents.json": "cb5d23a92301e4007c37a73c1b75c82c9096297f79079d1a42f6308c51ad77c1",
-    "seed_utterances.jsonl": "6467cc27bc559d986a9d9daf10ba9d85476c169ce010a11e11221c26378e1d5d",
+    "seed_utterances.jsonl": "f3256ec8eb7c2f32d296e5b181ac5a14ca2e91204a30bc49956892b2a75f4b18",
     "scope_draft.md": "dc8c0af69db858adefd904872e5ec4b65e66e728c05aaae99b329c8ddc86aea6"
   },
   "counts": {
     "in_scope": 30,
-    "id_oos": 15,
-    "ood": 10
+    "id_oos": 21,
+    "ood": 12
   }
 }
