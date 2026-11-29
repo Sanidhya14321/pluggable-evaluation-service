@@ -11,11 +11,21 @@ import { fmtTime, setSlug } from "@/lib/format";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Test sets" };
 
-export default async function TestSets() {
+type Props = { searchParams: Promise<{ published?: string }> };
+
+export default async function TestSets({ searchParams }: Props) {
+  const { published } = await searchParams;
   const sets = await api.catalog();
+  const justPublished = published ? sets.find((s) => s.name === published) : undefined;
   return (
     <>
       <PageHeader title="Test sets" kicker="Published versions are frozen by checksum; any edit is a new version" />
+      {justPublished?.versions[0] ? (
+        <p role="status" className="mb-4 rounded-lg bg-pass-bg p-3 text-sm text-pass-fg">
+          Published {justPublished.name}@v{justPublished.versions[0].version}: frozen with checksum{" "}
+          <code>{justPublished.versions[0].checksum?.slice(0, 12)}</code>.
+        </p>
+      ) : null}
       {sets.length === 0 ? (
         <EmptyState title="No test sets found" />
       ) : (

@@ -1,0 +1,48 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { expectAccessible, openRelease } from "./helpers";
+
+async function pages(page: Page): Promise<string[]> {
+  await openRelease(page);
+  const release = new URL(page.url()).pathname;
+  await page.getByRole("link", { name: /status_ok/ }).first().click();
+  const check = new URL(page.url()).pathname;
+  const run = check.replace(/\/checks\/.*/, "");
+  const caseHref = await page.locator("section[aria-labelledby=failing] li a").first().getAttribute("href");
+  return ["/", "/releases", release, "/runs", run, check, caseHref!, "/testsets", "/testsets/echo/review", "/playground"];
+}
+
+test("every page: no serious or critical axe violations, in light and dark", async ({ page }) => {
+  for (const path of await pages(page)) {
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto(path);
+      await expect(page.locator("main")).toBeVisible();
+      await test.step(`${path} (${scheme})`, () => expectAccessible(page));
+    }
+  }
+});
+
+test("CSP: a nonce policy is sent and nothing is blocked", async ({ page }) => {
+  const violations: string[] = [];
+  page.on("console", (m) => {
+    if (/Content Security Policy|Refused to/.test(m.text())) violations.push(m.text());
+  });
+  for (const path of await pages(page)) {
+    const res = await page.goto(path);
+    const csp = res!.headers()["content-security-policy"] ?? "";
+    expect(csp).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(res!.headers()["x-content-type-options"]).toBe("nosniff");
+    await page.waitForLoadState("networkidle");
+  }
+  expect(violations).toEqual([]);
+});
+
+test("keyboard: skip link and visible focus", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Skip to content" });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeVisible();
+});

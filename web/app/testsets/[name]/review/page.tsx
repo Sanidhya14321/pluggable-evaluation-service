@@ -7,6 +7,7 @@ import { PageSkeleton } from "@/components/states";
 import { ReviewQueue } from "@/components/review-queue";
 import { PageHeader } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
+import { can, getViewerSafe } from "@/lib/identity";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +19,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ReviewPage({ params }: Props) {
   const name = decodeURIComponent((await params).name);
-  const draft = await api.draft(name);
-  // Reviewer identity arrives with sign-in (Part 6 step 3); until then nobody is a reviewer.
-  const reviewer: string | null = null;
+  const [draft, { viewer }] = await Promise.all([api.draft(name), getViewerSafe()]);
+  const reviewer = viewer ? { login: viewer.login, canReview: can(viewer, "reviewer") } : null;
   return (
     <>
       <nav aria-label="Breadcrumb" className="mb-2 text-sm">

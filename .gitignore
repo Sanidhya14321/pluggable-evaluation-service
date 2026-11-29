@@ -39,3 +39,11 @@ apps/ml_target/models/
 .next/
 web/next-env.d.ts
 *.tsbuildinfo
+
+# Playwright
+web/playwright-report/
+web/test-results/
+
+# Playwright
+web/playwright-report/
+web/test-results/

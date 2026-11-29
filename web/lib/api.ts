@@ -9,6 +9,7 @@ import createClient from "openapi-fetch";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
+import { authHeaders, getViewerSafe } from "./identity";
 import type { paths } from "./openapi";
 import * as S from "./schemas";
 
@@ -26,7 +27,17 @@ function baseUrl(): string {
   return (process.env.EVALCORE_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 }
 
-const client = createClient<paths>({ baseUrl: baseUrl(), cache: "no-store" });
+const client = createClient<paths>({ baseUrl: baseUrl(), cache: "no-store", redirect: "error" });
+
+// Every call carries the BFF identity, the end user's IP (for evalcore's rate limits) and,
+// when someone is signed in, their short-lived evalcore token. Roles are enforced by evalcore.
+client.use({
+  async onRequest({ request }) {
+    const { viewer } = await getViewerSafe();
+    for (const [k, v] of Object.entries(await authHeaders(viewer))) request.headers.set(k, v);
+    return request;
+  },
+});
 
 /** Parse a body with its schema; a mismatch is an error, never a silently wrong page. */
 export function parse<T extends z.ZodType>(schema: T, body: unknown, what: string): z.infer<T> {

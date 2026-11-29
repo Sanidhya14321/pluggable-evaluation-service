@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { AuthStatus } from "@/components/auth-status";
 import { ThemeToggle } from "@/components/client-bits";
 import { NavLinks } from "@/components/nav";
 import "./globals.css";
@@ -14,11 +16,12 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="min-h-dvh">
-        <Providers>
+        <Providers nonce={nonce}>
           <a
             href="#main"
             className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-bg focus:px-3 focus:py-2"
@@ -33,7 +36,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <nav aria-label="Main" className="order-3 w-full sm:order-none sm:w-auto sm:flex-1">
                 <NavLinks />
               </nav>
-              <div className="ml-auto sm:ml-0">
+              <div className="ml-auto flex items-center gap-1 sm:ml-0">
+                <AuthStatus />
                 <ThemeToggle />
               </div>
             </div>

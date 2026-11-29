@@ -5,9 +5,9 @@ import { ThemeProvider } from "next-themes";
 import { useState, type ReactNode } from "react";
 
 /** Theme only: every read-only page is a server component and needs no client data layer. */
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({ children, nonce }: { children: ReactNode; nonce?: string | undefined }) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange nonce={nonce}>
       {children}
     </ThemeProvider>
   );
