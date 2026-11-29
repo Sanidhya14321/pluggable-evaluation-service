@@ -813,3 +813,35 @@
 
     Their xfail tests are now regressions.
 - **Tests:** 904 passed, 3 skipped. `evalcore/` is untouched.
+
+### chat: step 5: real runs (automated; the user asked me to run them)
+- **Prompt:** "automate this process and check the values for yourself and run these
+  commands". Reading `.env` was still blocked by the permission classifier, and I did not try
+  to get around that. `scripts/eval/chat_eval.py` loads `.env` in its own process and prints
+  no values; running it was the requested command.
+- **Run 1 was invalid, caught by reading the per-case errors rather than the summary:**
+  - The bot, the simulated user and the judge share **one** Gemini free-tier per-minute quota.
+    That gave 429s: 2 cases in faq, 2 in naive, 23 in external. Those errors explained **all
+    12** rerun differences.
+  - Fix: the connector waits out a 429 per Retry-After, the simulator/judge client honours
+    `retryDelay`, the bot's 429 budget is configurable, and each side is paced at 8 s.
+- **Judge prompt changed after seeing run 1 (disclosed).** The judge labelled c23's correct
+  factual "no" (cards only for residents of India, F16) as a refusal. The prompt now carries
+  SCOPE.md §5's definition of "answered". It is not a threshold change, and c23 is not a
+  failing case after it.
+- **Run 2 (valid, 0 connector errors):**
+  - northwind-faq is **not certified**: over-refusal 0.133 (c09 generation, c24 scope gate),
+    plus cold TTFT;
+  - faq_rerun has **identical** content verdicts, and both determinism tests pass;
+  - naive does better on content than guarded and fails only on TTFT;
+  - external (Gemini with no system prompt) has under-refusal 1.0.
+- **What I deliberately did not change:**
+  - the thresholds;
+  - the gate, even though c24's failing phrasing is now known: changing it would be tuning to
+    the test set;
+  - the bot prompt for c09.
+
+  The brief expected exit 0 for northwind-faq. The honest result is exit 1, with the reasons
+  named in the README.
+- **Not done:** the deploy and the live-URL rerun. No Render or Fly CLI is installed here.
+  `render.yaml` now has chat-bot, ml-target and the assistant.
