@@ -622,3 +622,21 @@
   threshold file has stayed byte-identical since before the held-out runs.
 - **Re-run:** one re-run of the held-out evaluation with `ml@0.2.0`, using the same models and
   thresholds. No verdict changed; gbm ECE 0.0104 → 0.0134. Disclosed in the README.
+
+### `/milestone C`
+- `make lint test` is green: 694 passed + 3 new, 2 skipped.
+- **core-guardian re-check** of the fix commits: all six items PASS, every finding from the
+  first review is fixed. One minor gap (placeholder strings measured as a sensitive group) was
+  fixed in `ml@0.2.1`, with a test. The published results are unaffected because Adult has no
+  placeholders in `sex` or `race`.
+- **test-author** had already run on the new plugin (58 tests, 17 findings, all fixed). It was
+  not re-run, to save tokens; the re-check covered the fixes.
+- **Docs:**
+  - `docs/ARCHITECTURE.md` has an Option C data/flow diagram;
+  - `docs/TECHNICAL.md` has the decisions, threshold rationale (quoting the brief), trade-offs
+    and cuts;
+  - the README has the Option C results.
+- **Open for the user:**
+  - CLAUDE.md's Option C text (LR vs shallow tree) differs from the Part 3 brief (gbm vs
+    logreg);
+  - deploy (5.4) is deferred.

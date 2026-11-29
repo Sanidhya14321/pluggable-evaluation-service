@@ -14,6 +14,7 @@ from plugins.ml import dataset, metrics
 
 MIN_GROUP = 30  # below this a group's rate is not measured (named in the reason)
 LOW_GROUP = 100  # below this the fairness verdict is flagged low-confidence
+MISSING_GROUP = {"", "?", "missing", "nan", "None"}  # placeholders are not a demographic group
 
 
 @dataclass
@@ -119,7 +120,8 @@ def _groups(cases, observations, ctx, *, need_positives: bool):
     attr = r.cfg.get("sensitive_attribute")
     if not attr:
         return Verdict.na("no sensitive attribute declared", ctx.ref_run())
-    known = r.data[attr].notna().to_numpy()
+    col = r.data[attr]
+    known = (col.notna() & ~col.astype(str).str.strip().isin(MISSING_GROUP)).to_numpy()
     missing = int((~known).sum())
     if missing:  # rows without a recorded group are not a group: left out, and said so
         r = Rows(r.cfg, r.data[known].reset_index(drop=True), r.p[known], r.y[known],

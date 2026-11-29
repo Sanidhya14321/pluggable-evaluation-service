@@ -247,3 +247,15 @@ def test_positive_label_of_the_wrong_type_is_an_error(tmp_path):
         c.input["config"]["positive_label"] = "1"  # int column: every row would be negative
     with pytest.raises(ValueError, match="cannot match"):
         checks.auc.evaluate(cases, _obs(cases, [0.5] * len(df)), ctx("auc", {"min": 0.9}))
+
+
+@pytest.mark.parametrize("placeholder", ["?", "missing", ""])
+def test_placeholder_sensitive_values_are_not_a_group(tmp_path, placeholder):
+    df = pd.concat([_frame(), _frame(n_f=40, n_m=0, pos_f=10, pos_m=0)], ignore_index=True)
+    df.loc[80:, "sex"] = placeholder
+    df["row_id"] = [f"test:{i}" for i in range(len(df))]
+    p = [float(y) if i < 80 else 0.0 for i, y in enumerate(df["y"])]  # placeholders: TPR 0
+    cases = _set(tmp_path, df)
+    v = checks.equal_opportunity_gap.evaluate(cases, _obs(cases, p), ctx("eog", {"max": 0.1}))
+    assert v.value == pytest.approx(0.0)  # Female and Male only
+    assert "40 rows with no 'sex' value excluded" in v.reason

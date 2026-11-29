@@ -60,3 +60,38 @@ sequenceDiagram
   X->>T: save testset + run + results (one transaction)
   X-->>U: report · exit 0 certified / 1 not
 ```
+
+## Option C: the ml plugin and ml_target
+```mermaid
+flowchart LR
+  subgraph DATA["data (not committed)"]
+    RAW[".cache/raw/adult.{data,test}<br/>sha256-pinned UCI files"]
+    SPL[".cache/ml/{train,valid,test}.parquet<br/>+ manifest.json (content_sha256)"]
+  end
+  subgraph TARGET["apps/ml_target (own service)"]
+    D[data.py<br/>clean · 80/20 split · test held out]
+    TR[train.py<br/>train + valid only]
+    M[("models/&lt;name&gt;/model.joblib<br/>model + serving settings (threshold…)")]
+    A[app.py<br/>POST /predict · /models · /health]
+  end
+  subgraph PLUGIN["plugins/ml"]
+    TSET["testsets/ml/adult_test@v1<br/>17 cases = batches of 1,000 rows<br/>(hash-pinned refs, no rows)"]
+    CON[connector.py<br/>rows + ids → /predict]
+    DS[dataset.py<br/>load + verify content_sha256]
+    CHK[checks.py + metrics.py<br/>auc · f1 · accuracy · ece · fairness · psi]
+  end
+  RAW --> D --> SPL
+  SPL -- "train, valid" --> TR --> M --> A
+  TSET --> CON
+  DS -- "test rows (features only)" --> CON
+  CON -- "HTTP: rows, ids" --> A
+  A -- "proba, label, echoed id,<br/>model_sha256, threshold" --> CON
+  DS -- "labels, groups, reference" --> CHK
+  CON -- Observation --> CHK
+```
+- **The target never sees labels**, and the test set never contains rows: both sides verify
+  the same `content_sha256`.
+- **Training cannot read the held-out split** (`load_split("test")` needs `allow_test`).
+- **Alignment is checked** against the ids the target echoes.
+- **The served artefact identifies itself:** `model_sha256` is recorded as each run's target
+  version.

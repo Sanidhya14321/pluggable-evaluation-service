@@ -318,3 +318,29 @@ held-out runs.
   - ε = 1e-4 smoothing;
   - drift is checked on all 12 columns except the target and id, including sex and race:
     population drift matters even for columns the model ignores.
+
+### Option C trade-offs and cuts
+- **Not built:**
+  - **`gbm_fair`** (optional; Fairlearn is not installed). Fairness is measured, not mitigated.
+  - **The optional LLM summary (5.3).** Every number is already in the reports and reasons, so
+    it would add API calls without adding information.
+  - **Deploy and live rerun (5.4).** Deferred by the user: local end to end first.
+- **One validation split serves four purposes** (search, early stopping, calibration,
+  threshold), as the brief specifies. Validation metrics are therefore optimistic and are used
+  only as diagnostics.
+- **Two passes over the held-out set.** The second used the same models and thresholds, and
+  happened only because the reviews found evaluator bugs in `ml@0.1.0`. No verdict changed. A
+  stricter protocol would freeze and review the evaluator before any held-out run.
+- **Selection-rate ratio is reported, not gated** (see "Option C thresholds"). Not declaring a
+  sensitive attribute removes the fairness gate (`adult_test_no_sensitive`). That is a review
+  decision, never a default.
+- **PSI magnitudes on slices are large because of ε smoothing.** Read the band, not the
+  number.
+- **CLAUDE.md's Option C text differs from the Part 3 brief.** CLAUDE.md says "calibrated LR =
+  should certify; shallow tree = should not". The brief specifies gbm (calibrated HGB) and
+  logreg, and lets the numbers decide. The brief was followed. CLAUDE.md has not been edited;
+  that is left to the user.
+- **`ml@0.2.1`** also treats placeholder group values (`""`, `?`, `missing`, `nan`, `None`) in the
+  sensitive column as missing, so they are excluded and counted, not measured as a group
+  (core-guardian re-check). The published reports were produced by `0.2.0`. They are
+  unaffected: `adult.test` has no such values in `sex` (Male 10,860, Female 5,421) or `race`.
