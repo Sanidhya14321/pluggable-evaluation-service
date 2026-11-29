@@ -9,7 +9,7 @@ work; Part 6 step 2) on commits 5155ffd/a2dbf5e, written in as reported. Notes a
 after the audit" are later facts. Machine checks: [verify_core](verification/core-local.txt),
 [verify_options](verification/options-local.txt).
 
-**Scorecard: ✅ 42 · 🟡 13 · ❌ 3** (counted from the rows; the audit agent's own summary line said 40/15/3, but its 🟡 list has 13 entries)
+**Scorecard now: ✅ 47 · 🟡 8 · ❌ 3** (counted from the rows). At the independent audit: ✅ 42 · 🟡 13 · ❌ 3 (the audit's own summary line said 40/15/3; its 🟡 list has 13).
 
 
 ### CORE — frozen test sets
@@ -88,20 +88,20 @@ after the audit" are later facts. Machine checks: [verify_core](verification/cor
 
 | ID | Requirement (from the brief) | Where it lives | Evidence | Status | Note |
 |---|---|---|---|---|---|
-| R33 | Problem framing and assumptions | docs/TECHNICAL.md:39-66 | read | 🟡 | no problem-framing section |
-| R34 | Which option(s) chosen and why | README.md:8-17 | read | 🟡 | says which options and in what order, not why |
+| R33 | Problem framing and assumptions | docs/TECHNICAL.md:3 Problem framing; :39 Assumptions | read: framing + assumptions sections | ✅ | fixed after the audit (e1145e4) |
+| R34 | Which option(s) chosen and why | docs/TECHNICAL.md:22 Why these options; README.md:8-17 | read | ✅ | fixed after the audit (e1145e4): rationale and order |
 | R35 | Data used (public or synthetic only) | README.md Data | read | ✅ |  |
 | R36 | Flow: test set → connector → checks → verdict → report | ARCHITECTURE.md:39-62 | read | ✅ |  |
 | R37 | Key design decisions and trade-offs | TECHNICAL.md:14-37 + per-option sections | read | ✅ |  |
-| R38 | What was cut to fit 72 hours, and why | TECHNICAL.md:67-71, :322-327 | read | ✅ | not framed around the 72 hours |
+| R38 | What was cut to fit 72 hours, and why | docs/TECHNICAL.md:99 What we cut, and why | read: 6 cuts, one reason each | ✅ | fixed after the audit (e1145e4) |
 
 ### DELIVERABLE 3 — architecture diagram
 
 | ID | Requirement (from the brief) | Where it lives | Evidence | Status | Note |
 |---|---|---|---|---|---|
-| R39 | Components: frontend, backend, data store, LLM, application under test | ARCHITECTURE.md:3-37 | read | 🟡 | no LLM provider component; frontend only as "api.py + web/" |
+| R39 | Components: frontend, backend, data store, LLM, application under test | docs/ARCHITECTURE.md:3 Components | mermaid: frontend, backend (core / plugins), data store, LLM, apps under test | ✅ | fixed after the audit (e1145e4) |
 | R40 | Where the core ends and the option begins | ARCHITECTURE.md:3-37 | read | ✅ |  |
-| R41 | The flow of one evaluation run | ARCHITECTURE.md:39-62 | read | ✅ |  |
+| R41 | The flow of one evaluation run | docs/ARCHITECTURE.md:41 numbered run flow; :39-62 | mermaid sequenceDiagram with autonumber | ✅ |  |
 
 ### DELIVERABLE 4 — AI_LOG.md
 
@@ -128,9 +128,9 @@ after the audit" are later facts. Machine checks: [verify_core](verification/cor
 | R50 | Live frontend and backend URLs | README.md:19-24 | _TBD_ | ❌ | no deploy yet |
 | R51 | How to run locally | README.md:45-69 | followed in a temp dir: echo target + evalcore run work | ✅ |  |
 | R52 | Example inputs/outputs including one certified and one not-certified run | docs/examples/ | certified 6e960298caae, 7162b2502117, 657f3ec24bb5; not certified 5e04924b0689, 924ba7827ca1, 543bc7e91bd8 | ✅ | rag naive 543bc7e91bd8 fails on latency only |
-| R53 | Setup instructions and API dependencies | README.md:340-346; .env.example | read | 🟡 | provider/keys/downloads not documented; README model claim vs Gemini runs (.env.example was simplified to the single LLM_* config after the audit) |
+| R53 | Setup instructions and API dependencies | README.md:348 One LLM config, key source, downloads; .env.example | read | ✅ | fixed after the audit (e1145e4); RAG model claim made exact |
 | R54 | How to run the tests | README.md:348-355; Makefile | make test / make lint green | ✅ |  |
-| R55 | Future features/optimisations | README.md:363-368 | read | 🟡 | stale first item "Options A, C and B." |
+| R55 | Future features/optimisations | README.md:383 Future work | read | ✅ | stale item removed after the audit (e1145e4) |
 | R56 | Repository shared with reviewers | github.com/Sanidhya14321/pluggable-evaluation-service | gh repo view: PUBLIC | 🟡 | local main far ahead of origin/main; reviewer access not verifiable |
 
 ### DEMO READINESS
