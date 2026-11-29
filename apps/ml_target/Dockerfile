@@ -22,6 +22,7 @@ RUN --mount=type=secret,id=hf_token \
      && python /srv/repo/scripts/data/fetch_adult.py --check; \
    else python /srv/repo/scripts/data/fetch_adult.py; fi \
    && python -m ml_target.data && python -m ml_target.train; fi
+COPY common ./common
 RUN python -c 'from pathlib import Path; from ml_target.app import load_models; assert {"gbm", "logreg"} <= load_models(Path("models")).keys()'
 
 FROM python:3.11-slim
