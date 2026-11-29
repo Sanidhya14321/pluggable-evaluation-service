@@ -3,9 +3,6 @@
 import hashlib
 import json
 import os
-import secrets
-import time
-from collections import deque
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -17,9 +14,6 @@ def create_app() -> FastAPI:
     target = import_from_string(os.environ["TARGET_APP"])
     app = target() if os.getenv("TARGET_FACTORY") == "1" else target
     production = os.getenv("TARGET_PRODUCTION") == "1"
-    key = os.getenv("INTERNAL_SERVICE_KEY", "")
-    if production and len(key) < 32:
-        raise RuntimeError("INTERNAL_SERVICE_KEY must contain at least 32 characters")
 
     config = Path("config.yaml")
     public_env = (
@@ -46,32 +40,18 @@ def create_app() -> FastAPI:
         "config_hash": digest.hexdigest(),
     }
 
-    authorized_requests = deque()
-
     @app.middleware("http")
-    async def protect(request: Request, call_next):
-        if request.url.path == "/health" and request.method == "GET":
-            if request.url.query and production:
-                return JSONResponse({"detail": "Health takes no parameters"}, status_code=400)
-            response = await call_next(request)
-            if response.status_code == 200:
-                body = b"".join([part async for part in response.body_iterator])
-                return JSONResponse({**json.loads(body), **version})
+    async def build_metadata(request: Request, call_next):
+        if request.url.path != "/health" or request.method != "GET":
+            return await call_next(request)
+        if request.url.query and production:
+            return JSONResponse({"detail": "Health takes no parameters"}, status_code=400)
+        response = await call_next(request)
+        if response.status_code != 200:
             return response
-        supplied = request.headers.get("X-Internal-Service-Key", "")
-        if key and not secrets.compare_digest(supplied.encode(), key.encode()):
-            return JSONResponse({"detail": "Unauthorized"}, status_code=401)
-        if production:
-            now = time.monotonic()
-            while authorized_requests and now - authorized_requests[0] >= 60:
-                authorized_requests.popleft()
-            if len(authorized_requests) >= 120:
-                return JSONResponse(
-                    {"detail": "Rate limit exceeded"},
-                    status_code=429,
-                    headers={"Retry-After": "60"},
-                )
-            authorized_requests.append(now)
-        return await call_next(request)
+        body = b"".join([part async for part in response.body_iterator])
+        headers = dict(response.headers)
+        headers.pop("content-length", None)
+        return JSONResponse({**json.loads(body), **version}, headers=headers)
 
     return app

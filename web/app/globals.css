@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+/* Dark mode follows the class next-themes puts on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* One palette, two themes. Status colours are paired fg/bg chosen for WCAG AA (>= 4.5:1) and are
+   never the only signal: every badge also has an icon and a text label. */
+:root {
+  --bg: #ffffff;
+  --fg: #0f172a;
+  --card: #f8fafc;
+  --muted: #f1f5f9;
+  --muted-fg: #475569;
+  --border: #cbd5e1;
+  --link: #1d4ed8;
+  --focus: #2563eb;
+  --pass-fg: #166534;
+  --pass-bg: #dcfce7;
+  --fail-fg: #991b1b;
+  --fail-bg: #fee2e2;
+  --error-fg: #9a3412;
+  --error-bg: #ffedd5;
+  --na-fg: #475569;
+  --na-bg: #f1f5f9;
+  --warn-fg: #854d0e;
+  --warn-bg: #fef9c3;
+  --gold-bg: #fef3c7;
+  --gold-border: #b45309;
+  --chart-1: #2563eb;
+  --chart-2: #0f766e;
+  --chart-threshold: #b91c1c;
+}
+
+.dark {
+  --bg: #0b1120;
+  --fg: #e2e8f0;
+  --card: #111827;
+  --muted: #1e293b;
+  --muted-fg: #94a3b8;
+  --border: #334155;
+  --link: #93c5fd;
+  --focus: #60a5fa;
+  --pass-fg: #86efac;
+  --pass-bg: #052e16;
+  --fail-fg: #fca5a5;
+  --fail-bg: #450a0a;
+  --error-fg: #fdba74;
+  --error-bg: #431407;
+  --na-fg: #cbd5e1;
+  --na-bg: #1e293b;
+  --warn-fg: #fde68a;
+  --warn-bg: #422006;
+  --gold-bg: #3a2a08;
+  --gold-border: #f59e0b;
+  --chart-1: #60a5fa;
+  --chart-2: #2dd4bf;
+  --chart-threshold: #f87171;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-fg: var(--muted-fg);
+  --color-border: var(--border);
+  --color-link: var(--link);
+  --color-focus: var(--focus);
+  --color-pass-fg: var(--pass-fg);
+  --color-pass-bg: var(--pass-bg);
+  --color-fail-fg: var(--fail-fg);
+  --color-fail-bg: var(--fail-bg);
+  --color-error-fg: var(--error-fg);
+  --color-error-bg: var(--error-bg);
+  --color-na-fg: var(--na-fg);
+  --color-na-bg: var(--na-bg);
+  --color-warn-fg: var(--warn-fg);
+  --color-warn-bg: var(--warn-bg);
+  --color-gold-bg: var(--gold-bg);
+  --color-gold-border: var(--gold-border);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Visible focus everywhere (WCAG 2.4.7 / 2.4.11). */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+a {
+  color: var(--link);
+  /* Links are never colour-only (WCAG 1.4.1): underlined unless styled as nav/buttons. */
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

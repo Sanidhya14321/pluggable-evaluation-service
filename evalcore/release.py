@@ -247,3 +247,34 @@ def release_dict(r: Release) -> dict[str, Any]:
         "created_at": r.created_at.isoformat(),
         "components": body["components"],
     }
+
+
+def release_view(engine: Engine, r: Release) -> dict[str, Any]:
+    """release_dict plus, per component, facts stored on its run: test-set checksum, run times,
+    and the failing checks (so a release page links straight to them: two clicks to a case)."""
+    out = release_dict(r)
+    ids = [c["run_id"] for c in out["components"] if c.get("run_id")]
+    with Session(engine) as s:
+        runs = {x.id: x for x in s.exec(select(Run).where(Run.id.in_(ids)))} if ids else {}
+    for c in out["components"]:
+        run = runs.get(c.get("run_id"))
+        if run is None:
+            c["run"], c["failing_checks"] = None, []
+            continue
+        checks = (
+            decide.Decision.model_validate_json(run.decision_json).checks
+            if run.decision_json
+            else []  # a run row with no decision yet (unfinished): no failing checks to name
+        )
+        c["run"] = {
+            "testset_checksum": run.testset_checksum,
+            "started_at": run.started_at.isoformat(),
+            "finished_at": run.finished_at.isoformat() if run.finished_at else None,
+            "llm_model": run.llm_model,
+        }
+        c["failing_checks"] = [
+            {"name": k.name, "status": k.status, "required": k.required}
+            for k in checks
+            if k.status in ("fail", "error")
+        ]
+    return out

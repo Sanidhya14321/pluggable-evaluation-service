@@ -5,6 +5,7 @@
 			wrap json
 			fields {
 				request>headers>X-Internal-Service-Key delete
+				request>headers>X-Service-Key delete
 				request>headers>Authorization delete
 				request>headers>Cookie delete
 				request>uri delete

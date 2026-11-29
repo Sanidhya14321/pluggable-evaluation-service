@@ -14,7 +14,7 @@ expect_status() {
   printf '%s %s\n' "$result" "$url"
 }
 
-key="X-Internal-Service-Key: $INTERNAL_SERVICE_KEY"
+key="X-Service-Key: $INTERNAL_SERVICE_KEY"
 json="Content-Type: application/json"
 runner="Authorization: Bearer $EVAL_RUNNER_API_KEY"
 rag="https://rag.$TARGET_DOMAIN"
@@ -54,5 +54,5 @@ for pair in "true $ok" "false $fail"; do
   id="$(jq -er --argjson expected "$expected" 'select(.certified == $expected) | .run.id' <<< "$result")"
   curl -fsS --max-time 30 -H "$runner" "$API_URL/runs/$id" |
     jq -e --arg id "$id" --argjson expected "$expected" '.run.id == $id and .certified == $expected'
-  printf 'Persisted report %s/ui/runs/%s\n' "$FRONTEND_URL" "$id"
+  printf 'Persisted report %s/runs/%s\n' "$FRONTEND_URL" "$id"
 done

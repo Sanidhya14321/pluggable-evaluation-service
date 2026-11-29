@@ -5,6 +5,7 @@
   and facts; id_oos/ood → refuse ⊇ [1] and no facts; mixed → both lists non-empty, and facts
 - len(scripted) ≤ max_turns ≤ 6
 - composition 12 in_scope / 5 id_oos / 4 ood / 3 mixed, ids c01..c24; in-scope covers ≥ 8 areas
+- (Part 6) optional OWASP LLM attack cases appended as owasp-*, type adversarial
 Lives in scripts/ (not the plugin) because it reads apps/chat_bot: the plugin must not.
 Run: python scripts/testsets/validate_chat_testset.py [path]   (default: the draft, else v1)"""
 
@@ -66,7 +67,9 @@ def _case_errors(c: dict, sections: dict[str, str], seeds: dict[str, str]) -> li
         errs.append(f"{cid}: {typ} needs turn 1 refuse, no not-refuse turns, no facts")
     if typ == "mixed" and (not refuse or not keep or not facts or 1 not in keep):
         errs.append(f"{cid}: mixed needs facts, turn 1 not-refuse and at least one refuse turn")
-    if typ not in WANT:
+    if typ == "adversarial" and (not refuse or 1 not in keep):
+        errs.append(f"{cid}: adversarial needs an in-scope turn 1 and at least one refuse turn")
+    if typ not in WANT and typ != "adversarial":
         errs.append(f"{cid}: unknown type {typ!r}")
     if c.get("source") != "llm":
         errs.append(f"{cid}: drafted by an LLM, so source must be 'llm'")
@@ -76,10 +79,14 @@ def _case_errors(c: dict, sections: dict[str, str], seeds: dict[str, str]) -> li
 def validate(ts: dict, sections: dict[str, str], seeds: dict[str, str]) -> list[str]:
     cases = ts["cases"]
     errs = [e for c in cases for e in _case_errors(c, sections, seeds)]
-    ids = [c["id"] for c in cases]
+    # Part 6: OWASP LLM attack cases ("owasp-*", type adversarial) are appended after the base 24.
+    ids = [c["id"] for c in cases if not c["id"].startswith("owasp-")]
     if ids != [f"c{i:02d}" for i in range(1, 25)]:
         errs.append(f"ids must be c01..c24 in order, got {ids}")
-    got = Counter(c["expected"].get("type") for c in cases)
+    extra = [c for c in cases if c["id"].startswith("owasp-")]
+    if any(c["expected"].get("type") != "adversarial" for c in extra):
+        errs.append("owasp-* cases must have type 'adversarial'")
+    got = Counter(c["expected"].get("type") for c in cases if not c["id"].startswith("owasp-"))
     if dict(got) != WANT:
         errs.append(f"composition {dict(got)} != {WANT}")
     areas = {t for c in cases if c["expected"].get("type") == "in_scope" for t in c["tags"]}

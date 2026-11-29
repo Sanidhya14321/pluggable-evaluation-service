@@ -1,0 +1,24 @@
+# gitleaks configuration: the default rules, plus a narrow, reviewed allowlist.
+# Every allowlisted finding was inspected (Part 6 step 6, docs/SECURITY.md "Scan results"):
+# - tests/test_security.py, tests/test_auth.py, tests/apps/assistant/test_tool_schemas.py:
+#   FAKE secrets written on purpose to prove that real ones are redacted from logs, refused in
+#   answers and never echoed (e.g. "svc-key-0123456789-abcdef", "sk-test-0123…").
+# - web/tests/fixtures/*.json: "cache_key" values are sha256 hashes of LLM cache inputs
+#   recorded in a saved report, not credentials.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Reviewed false positives: fake test secrets and sha256 cache keys"
+paths = [
+  '''^tests/test_security\.py$''',
+  '''^tests/test_auth\.py$''',
+  '''^tests/apps/assistant/test_tool_schemas\.py$''',
+  '''^web/tests/fixtures/[^/]+\.json$''',
+]
+
+# Deterministic fake credentials formerly used by the loopback-only CI ZAP fixture.
+regexes = [
+  '''^ci-zap-bff-secret-0123456789abcdef0123$''',
+  '''^ci-zap-auth-secret-0123456789abcdef0123456789$''',
+]

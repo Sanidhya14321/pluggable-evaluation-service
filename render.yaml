@@ -10,27 +10,37 @@ services:
     autoDeployTrigger: "off"
     healthCheckPath: /health
     envVars:
-      - key: EVAL_PRODUCTION
-        value: "1"
+      - key: EVAL_ENV
+        value: prod
       - key: EVAL_SEED
         value: "42"
+      - key: EVAL_PUBLIC_READ
+        value: "0"
+      - key: TRUST_PROXY
+        value: "1"
       - key: DATABASE_URL
         sync: false
-      - key: TARGET_ALLOWLIST
+      - key: EVAL_TARGET_ALLOWLIST
         sync: false
       - key: CORS_ORIGINS
         sync: false
-      - key: INTERNAL_SERVICE_KEY
+      - key: SERVICE_KEY
         sync: false
-      - key: EVAL_READER_API_KEY
+      - key: EVAL_JWT_SECRET
         sync: false
-      - key: EVAL_RUNNER_API_KEY
+      - key: EVAL_BFF_SECRET
+        sync: false
+      - key: EVAL_ADMINS
+        sync: false
+      - key: EVAL_REVIEWERS
         sync: false
       - key: LLM_BASE_URL
         sync: false
       - key: LLM_MODEL
         sync: false
       - key: LLM_API_KEY
+        sync: false
+      - key: LLM_DAILY_TOKEN_BUDGET
         sync: false
       - key: LLM_SEED
         value: ""

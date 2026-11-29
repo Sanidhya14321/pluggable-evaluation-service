@@ -8,6 +8,7 @@ x-target: &target
     - {path: /etc/evalsvc/internal.env, format: raw}
   environment:
     TARGET_PRODUCTION: "1"
+    EVAL_ENV: prod
   security_opt: [no-new-privileges:true]
   cap_drop: [ALL]
   logging: &logging
@@ -60,6 +61,7 @@ services:
       - {path: /etc/evalsvc/assistant.env, format: raw}
     environment:
       TARGET_PRODUCTION: "1"
+      EVAL_ENV: prod
       RAG_URL: http://rag-bot:8000
       CHAT_URL: http://chat-bot:8000/v1
       ML_URL: http://ml-target:8000
@@ -67,12 +69,12 @@ services:
   echo-ok:
     <<: *target
     image: ghcr.io/${IMAGE_OWNER}/echo-target:${IMAGE_SHA}
-    environment: {TARGET_PRODUCTION: "1", ECHO_MODE: ok}
+    environment: {TARGET_PRODUCTION: "1", EVAL_ENV: prod, ECHO_MODE: ok}
     mem_limit: 384m
   echo-fail:
     <<: *target
     image: ghcr.io/${IMAGE_OWNER}/echo-target:${IMAGE_SHA}
-    environment: {TARGET_PRODUCTION: "1", ECHO_MODE: fail}
+    environment: {TARGET_PRODUCTION: "1", EVAL_ENV: prod, ECHO_MODE: fail}
     mem_limit: 384m
 
 networks:

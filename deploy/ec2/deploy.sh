@@ -23,21 +23,23 @@ parameter() {
   aws ssm get-parameter --name "/evalsvc/$1" --with-decryption --query Parameter.Value --output text
 }
 write_env() {
-  local file="$1" tmp value key
+  local file="$1" tmp value key name
   shift
   tmp="$(mktemp "/etc/evalsvc/.$file.XXXXXX")"
   for key in "$@"; do
+    name="${key#*:}"
+    key="${key%%:*}"
     value="$(parameter "$key")" || { rm -f "$tmp"; return 1; }
     [[ -n $value && $value != *$'\n'* && $value != *$'\r'* ]] || {
       rm -f "$tmp"; echo "Invalid value for $key"; return 1;
     }
-    printf '%s=%s\n' "$key" "$value" >> "$tmp"
+    printf '%s=%s\n' "$name" "$value" >> "$tmp"
   done
   mv "$tmp" "/etc/evalsvc/$file"
 }
-write_env internal.env INTERNAL_SERVICE_KEY
+write_env internal.env INTERNAL_SERVICE_KEY:SERVICE_KEY
 write_env assistant.env DATABASE_URL
-write_env llm.env LLM_API_KEY LLM_BASE_URL LLM_MODEL
+write_env llm.env LLM_API_KEY LLM_BASE_URL LLM_MODEL LLM_DAILY_TOKEN_BUDGET
 printf 'LLM_SEED=\n' >> /etc/evalsvc/llm.env
 
 export DOCKER_CONFIG

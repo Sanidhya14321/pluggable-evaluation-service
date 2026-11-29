@@ -1,65 +1,153 @@
+# CI: tests, lint, security scans, end-to-end + accessibility, and an OWASP ZAP baseline.
+# Third-party actions are pinned to full commit SHAs (tag in the comment); Dependabot bumps them.
 name: CI
+
 on: [push, pull_request]
+
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   python:
+    name: Python (ruff, pytest, bandit, pip-audit)
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
-      - run: |
-          python -m pip install '.[dev,postgres,ml]' pip-audit bandit
-          for app in assistant echo_target ml_target rag_bot chat_bot; do
-            sed -E '/^(--extra-index-url|sentence-transformers|torch)/d' "apps/$app/requirements.txt" > "$RUNNER_TEMP/$app.txt"
-            python -m pip install -r "$RUNNER_TEMP/$app.txt"
-          done
-          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install 'sentence-transformers>=3.0,<4'
-          make ml-data PY=python
-      - run: ruff check . && ruff format --check .
-      - run: python -m pytest tests/test_architecture.py
-      - run: python -m pytest --ignore=tests/test_architecture.py
-      - run: pip-audit --skip-editable
-      - run: bandit -r evalcore plugins apps deploy/targets -ll
-      - name: Scan commit history for secrets
-        run: |
-          version=8.30.1
-          base="https://github.com/gitleaks/gitleaks/releases/download/v$version"
-          cd "$RUNNER_TEMP"
-          curl -fsSLO "$base/gitleaks_${version}_linux_x64.tar.gz"
-          curl -fsSLO "$base/gitleaks_${version}_checksums.txt"
-          awk '/linux_x64.tar.gz$/ {print}' "gitleaks_${version}_checksums.txt" | sha256sum --check --strict
-          tar xf "gitleaks_${version}_linux_x64.tar.gz" gitleaks
-          cd "$GITHUB_WORKSPACE"
-          "$RUNNER_TEMP/gitleaks" git --redact --log-opts="--all"
+      - name: Install (evalcore + every app)
+        run: make install
+      - name: Lint
+        run: make lint
+      - name: Tests
+        run: make test
+      - name: bandit (medium and high severity fail the build)
+        run: uvx bandit -q -r evalcore common plugins apps scripts deploy/targets deploy/neon -x tests -ll
+      - name: pip-audit (per service; reviewed exceptions in scripts/security/)
+        run: scripts/security/audit_python.sh
 
-  browser:
+  web:
+    name: Web (typecheck, eslint, vitest, npm audit, build, Playwright + axe)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: "24"
+          node-version: "22"
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - run: npm ci && npm audit --audit-level=moderate && npm run build
-        working-directory: web
-      - name: Start Postgres, API, and Echo
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: evalcore for the e2e stack (no ML/LLM extras needed)
+        working-directory: .
+        run: python -m pip install -e .
+      - run: npm ci
+      - name: npm audit (high and critical fail the build)
+        run: npm audit --audit-level=high
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: End-to-end + accessibility (seeded stack, no LLM)
+        run: npm run e2e
+        env:
+          E2E_PYTHON: python
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-report
+          path: web/playwright-report
+
+  secrets:
+    name: gitleaks (full history)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+  zap:
+    name: OWASP ZAP baseline (frontend + API)
+    runs-on: ubuntu-latest
+    needs: web
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Start the seeded stack
+        run: |
+          export EVAL_BFF_SECRET="$(openssl rand -hex 32)"
+          export AUTH_SECRET="$(openssl rand -hex 32)"
+          python -m pip install -e .
+          python scripts/e2e/seed.py --db .cache/zap/e2e.db --testsets .cache/zap/testsets
+          DATABASE_URL=sqlite:///.cache/zap/e2e.db EVAL_TESTSETS_DIR=.cache/zap/testsets \
+            nohup python -m uvicorn evalcore.api:create_app --factory --host 0.0.0.0 --port 8791 &
+          cd web && npm ci && npm run build
+          EVALCORE_URL=http://127.0.0.1:8791 nohup npx next start -H 0.0.0.0 --port 3791 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:3791/ >/dev/null && curl -sf http://127.0.0.1:8791/health >/dev/null && break; sleep 2; done
+      - name: ZAP baseline, frontend
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: http://127.0.0.1:3791
+          rules_file_name: .zap/web-rules.tsv
+          cmd_options: -m 3
+          allow_issue_writing: false
+          artifact_name: zap-frontend
+      - name: ZAP baseline, API
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: http://127.0.0.1:8791
+          rules_file_name: .zap/api-rules.tsv
+          cmd_options: -m 2
+          allow_issue_writing: false
+          artifact_name: zap-api
+
+  containers:
+    name: Postgres and API in Docker Compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and start the local stack
         run: |
           touch .env
-          docker compose -f deploy/docker-compose.yml up --build -d evalcore-api echo-target
-          curl --fail --retry 40 --retry-all-errors --retry-delay 2 http://localhost:8000/health
-      - run: npx playwright install --with-deps chromium && npx playwright test
-        working-directory: web
+          docker compose -f deploy/docker-compose.yml up -d --build evalcore-api echo-target
+          curl -fsS --retry 40 --retry-all-errors --retry-delay 2 http://localhost:8000/health
+      - name: Persist and read a real evaluation report
+        run: |
+          runner_key="$(docker compose -f deploy/docker-compose.yml exec -T evalcore-api \
+            evalcore keys create --name compose-ci --role runner | tail -n 1)"
+          echo "::add-mask::$runner_key"
+          result="$(curl -fsS -H "Authorization: Bearer $runner_key" -H 'Content-Type: application/json' -d             '{"plugin":"echo","set":"echo","target":"http://echo-target:8000"}'             http://localhost:8000/runs)"
+          id="$(jq -er 'select(.certified == true) | .run.id' <<< "$result")"
+          test "$(curl -fsS "http://localhost:8000/runs/$id" | jq -r '.run.id')" = "$id"
       - if: failure()
         run: docker compose -f deploy/docker-compose.yml logs --tail=100
       - if: always()

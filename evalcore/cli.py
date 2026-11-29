@@ -10,12 +10,14 @@ from typing import Annotated
 import httpx
 import typer
 
-from evalcore import db, registry, release, report, runner, testsets
+from evalcore import auth, db, registry, release, report, runner, testsets
 from evalcore.models import TargetConfig
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 ts_app = typer.Typer(no_args_is_help=True, help="List / show / review / publish / fork test sets.")
 app.add_typer(ts_app, name="testset")
+keys_app = typer.Typer(no_args_is_help=True, help="Create / list / revoke API keys (admin).")
+app.add_typer(keys_app, name="keys")
 
 EXIT_CERTIFIED, EXIT_NOT_CERTIFIED, EXIT_CONFIG_ERROR = 0, 1, 2
 
@@ -23,6 +25,21 @@ EXIT_CERTIFIED, EXIT_NOT_CERTIFIED, EXIT_CONFIG_ERROR = 0, 1, 2
 def _fail(msg: str) -> None:
     typer.secho(f"error: {msg}", fg="red", err=True)
     raise typer.Exit(EXIT_CONFIG_ERROR)
+
+
+def _cli_principal() -> auth.Principal:
+    """The CLI acts with the local OS user's access to the files and the database."""
+    return auth.Principal(f"cli:{getpass.getuser()}", "cli", frozenset(auth.ROLES))
+
+
+def _audit(engine, action: str, target: str, *, outcome: str = "ok", detail: dict | None = None):
+    auth.audit(engine, _cli_principal(), action, target, outcome=outcome, ip="local", detail=detail)
+
+
+def _audit_testset(action: str, name: str, **kw) -> None:
+    """Test-set commands touch files only; they are audited when a database is configured."""
+    if os.environ.get("DATABASE_URL"):
+        _audit(db.get_engine(), action, name, **kw)
 
 
 @app.command("run")
@@ -48,6 +65,12 @@ def run_cmd(
         )
     except runner.ConfigError as exc:
         _fail(str(exc))
+    _audit(
+        db.get_engine(db_url),
+        "run.create",
+        outcome.run.id,
+        detail={"plugin": plugin, "set": set_ref, "certified": outcome.run.certified},
+    )
     rep = report.build(outcome.run, outcome.results)
     if out:
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -107,6 +130,8 @@ def release_cmd(
     except release.ReleaseError as exc:
         _fail(str(exc))
     if base := os.getenv("EVAL_REMOTE_API"):
+        if seed is not None or db_url:
+            _fail("--seed and --db apply to local certification")
         try:
             response = httpx.post(
                 f"{base.rstrip('/')}/releases",
@@ -119,7 +144,14 @@ def release_cmd(
         except (httpx.HTTPError, KeyError, ValueError) as exc:
             _fail(f"remote certification failed ({type(exc).__name__})")
     else:
-        rec = release.run_release(db.get_engine(db_url), m, seed=seed, force=force_rerun)
+        engine = db.get_engine(db_url)
+        rec = release.run_release(engine, m, seed=seed, force=force_rerun)
+        _audit(
+            engine,
+            "release.create",
+            rec.id,
+            detail={"name": rec.name, "certified": rec.certified, "manifest": rec.manifest_hash},
+        )
         rel = release.release_dict(rec)
     if out:
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -207,6 +239,7 @@ def ts_review(
         ts = testsets.review(name, case, all_cases=all_after_reading, by=by or getpass.getuser())
     except testsets.TestSetError as exc:
         _fail(str(exc))
+    _audit_testset("review.approve", name, detail={"case_ids": case or "all", "by": by})
     left = sum(not testsets.is_reviewed(c) for c in ts.cases)
     typer.echo(f"{name}: {len(ts.cases) - left}/{len(ts.cases)} reviewed")
 
@@ -218,6 +251,7 @@ def ts_publish(name: str) -> None:
         ts = testsets.publish(name)
     except testsets.TestSetError as exc:
         _fail(str(exc))
+    _audit_testset("testset.published", f"{name}@v{ts.version}", detail={"checksum": ts.checksum})
     typer.echo(f"published {name}@v{ts.version}  sha256={ts.checksum}  cases={len(ts.cases)}")
 
 
@@ -228,7 +262,47 @@ def ts_fork(name: str) -> None:
         ts = testsets.fork(name)
     except testsets.TestSetError as exc:
         _fail(str(exc))
+    _audit_testset("testset.fork", name)
     typer.echo(f"forked {name}@v{ts.parent_version} → {testsets.default_root()}/{name}/draft.json")
+
+
+DbOpt = Annotated[str | None, typer.Option("--db", help="Overrides DATABASE_URL")]
+
+
+@keys_app.command("create")
+def keys_create(
+    name: Annotated[str, typer.Option(help="What the key is for, e.g. github-actions")],
+    role: Annotated[str, typer.Option(help="viewer | reviewer | runner | admin")],
+    db_url: DbOpt = None,
+) -> None:
+    """Create an API key. It is printed ONCE: store it as a secret (only its hash is kept)."""
+    if role not in auth.ROLES:
+        _fail(f"role must be one of {', '.join(auth.ROLES)}")
+    engine = db.get_engine(db_url)
+    key, rec = auth.create_key(engine, name=name, role=role, created_by=_cli_principal().subject)
+    _audit(engine, "key.create", rec.id, detail={"name": name, "role": role})
+    typer.echo(f"id {rec.id}  name {rec.name}  role {rec.role}")
+    typer.echo(key)
+
+
+@keys_app.command("list")
+def keys_list(db_url: DbOpt = None) -> None:
+    """List keys (never the key or its hash)."""
+    for k in auth.list_keys(db.get_engine(db_url)):
+        state = f"revoked {k['revoked_at']}" if k["revoked_at"] else "active"
+        typer.echo(
+            f"{k['id']}  {k['name']:<20} {k['role']:<8} {state}  last used {k['last_used_at']}"
+        )
+
+
+@keys_app.command("revoke")
+def keys_revoke(key_id: str, db_url: DbOpt = None) -> None:
+    """Revoke a key: it stops working immediately."""
+    engine = db.get_engine(db_url)
+    if not auth.revoke_key(engine, key_id):
+        _fail(f"no active key {key_id}")
+    _audit(engine, "key.revoke", key_id)
+    typer.echo(f"revoked {key_id}")
 
 
 if __name__ == "__main__":

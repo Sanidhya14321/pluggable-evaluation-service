@@ -1028,3 +1028,167 @@
 - **Also caught:** my first regression test for the reuse fix passed vacuously
   (`monkeypatch.undo()` also undid the fixture), and lint scanned another session's worktree
   under `.claude/` (now excluded).
+## Part 6: UI and security hardening
+
+### sec: step 1: threat model (docs/SECURITY.md)
+- **Prompt:** the Part 6 brief, step 1: map the system against the OWASP Top 10 (current
+  edition) and the OWASP LLM Top 10, with applies / where / current state / planned control.
+  At minimum cover access control, SSRF, injection, output handling, misconfiguration,
+  sensitive data, components, unbounded consumption and logging.
+- **Built:** `docs/SECURITY.md`, made of a trust-boundary diagram, a code-verified "what the
+  code does today" section, two tables (A01–A10 for 2025, LLM01–LLM10 for 2025), the controls
+  by step, and the assumptions.
+- **What the AI got wrong, and how it was caught:**
+  - The first draft said redirects were "followed by httpx defaults". httpx defaults to
+    `follow_redirects=False`, and no connector enables it. Caught by checking the httpx
+    signature and grepping before committing. The table now says redirects are blocked by
+    accident, not by design.
+  - The brief assumes reviewers act through the API ("anyone who can reach the API can mark
+    cases reviewed"). In the code, review and publish are CLI-only and there is no endpoint.
+    The real gap is that `reviewed_by` is self-asserted free text. Recorded as it is, not as
+    the brief framed it.
+  - Found while mapping, and not in the brief: assistant session ids are
+    `sha256(conversation)`. They are guessable, and read/delete needs no auth (an IDOR). The
+    playground's `innerHTML` leaves `tid` unescaped. rag_bot echoes upstream LLM error text in
+    its 502/503 bodies.
+
+### ui: step 2: the frontend (web/, Next.js)
+- **Prompt:** the Part 6 brief, step 2: a Next.js App Router app (TypeScript strict), with
+  - Tailwind and Radix,
+  - TanStack Query,
+  - an openapi-typescript client,
+  - Recharts,
+  - zod at the edge,
+  - seven pages,
+  - plugin views with a generic fallback,
+  - accessibility, responsiveness and a performance budget.
+- **Built:**
+  - **Core additions (app-agnostic):** `CheckSummary.threshold`, optional `Verdict.data`
+    (stored in `Result.data_json` through an additive migration), `release_view`,
+    `check_view`, and read-only catalog and draft endpoints.
+  - **ML plugin:** fills `data` with its reliability, group and PSI tables.
+  - **Builtin latency/TTFT checks:** carry their samples.
+  - **`web/`:** all seven pages, 34 vitest tests, and an eslint rule against HTML sinks.
+- **What the AI got wrong, and how it was caught:**
+  - **The worktree came from a stale base.** It was cut 25 commits behind main
+    (`evalcore/release.py` was missing). Caught when a file read failed; rebased before any
+    Step 2 code.
+  - **App vocabulary in core.** My docstring in `testsets.py` used the word "refusal". The
+    architecture test caught it.
+  - **"Threshold not recorded" was untrue for pass/fail gates.** Core returned `None` both
+    for "no numeric bound" and for "run predates recording". Caught by reading the run-page
+    screenshot (`consistent_model`). Fixed with `{}` versus `null`, plus a test.
+  - **A first "mobile" check proved nothing.** Headless Chrome on macOS has a 500px minimum
+    window, so `--window-size=375` screenshots were crops of a 500px layout. Caught by
+    measuring `innerWidth` with a probe page. Re-measured with Playwright at a true 375px:
+    all 14 pages fit.
+  - **The real mobile bug.** Grids with only `md:`/`lg:` columns use an implicit `auto`
+    column at small widths, which grows to the longest URL. Fixed with a base `grid-cols-1`
+    and `minmax(0,…)` columns.
+  - **Seeding first ran from the wrong place.** Its ML runs errored, because the dataset path
+    resolves against the code's repo root (the worktree, with no `.cache`). The runner
+    reported every check as `error`, as it should, and the seed was redone with the data
+    linked.
+  - **The JS budget is not met on chart pages.** They are ~335 KB because of Recharts; the
+    base is ~201 KB, mostly framework. Recorded as a deviation in TECHNICAL.md, not claimed
+    as met.
+- **Found, not caused:**
+  - `testsets.names()` missed nested sets, so API startup mirrored only `echo`. Fixed.
+  - `tests/apps/rag_bot/test_multi_corpus.py::test_real_chunks_use_slug_ids_and_breadcrumbs`
+    requires the locally fetched GitLab pages (`GL-001`), although its docstring says it
+    holds "either way". It fails in any clean checkout. Not fixed here.
+- **core-guardian review of the core diff:** it confirmed the core stays app-agnostic, the
+  honesty rules hold, `publish()` is unchanged and reuse hashes are unaffected. It found
+  what I had missed, all fixed in a follow-up commit with tests:
+  - **F1 (High): path traversal.** My new read-only endpoint
+    `GET /testsets/{name:path}/draft` read any `draft.json` on disk through `..` or absolute
+    names, because `testsets._dir` joined user input unchecked. Names are now validated and
+    confined to the root, and invalid names answer 404 "no such draft" (no path oracle). I
+    had reasoned about write endpoints (A01) and not about traversal on a read one.
+  - **F2: display data could change a status.** Latency samples were unbounded, so a run of
+    about 3,300 or more observations would push `Verdict.data` over its cap and turn a pass
+    into an error. Now capped at 1,000 evenly spaced order statistics, labelled
+    `downsampled`, with the true `n`.
+  - **F3: misleading threshold on case-level checks.** The threshold put the per-case bound
+    next to `min_pass_rate`, and the UI drew both on the pass-rate axis. It is now
+    `{min_pass_rate, per_case: {...}}`, and only the rate floor is drawn.
+  - **F4/F5:** the connector gate recorded `threshold=None` ("not recorded"); now `{}`.
+    The fallback level was inconsistent for checks that never ran; now one value.
+  - **F6:** `add_missing_columns` tolerates a replica that added the column first. One
+    tampered set no longer turns the whole catalog into a 500; that version is listed with
+    its error.
+  - **F7:** `release_view` tolerates a run with no decision yet.
+- **Verified:**
+  - On a snapshot of the real DB with a release reusing 6 real runs, all 19 failing checks
+    on the release page open (click 1), and all 10 case-level ones reach a failing case
+    (click 2).
+  - Every check page of the 6 runs renders, and every N/A check shows its reason.
+  - The review queue disables Publish with the core's exact reason.
+
+### sec: steps 3–6 (one session at the user's request: "complete all the next steps in a single go")
+- **Prompt:** the Part 6 brief, steps 3 (auth), 4 (hardening), 5 (LLM controls) and 6
+  (verify). Plan mode was skipped for steps 3–4 because the user asked for everything in one
+  go; each step was still committed on its own.
+- **Built:**
+  - evalcore auth: roles, a BFF → JWT exchange, hashed revocable API keys, an audit table,
+    and review / edit / reject / fork / publish over HTTP.
+  - `common/`: SSRF guard, request bounds, headers, CORS, rate limits, token budget, generic
+    errors, startup secret checks, redacting JSON logs, leak checks.
+  - The frontend: Auth.js sign-in, real review actions, a nonce CSP, and a guarded
+    playground proxy.
+  - Tool argument schemas; OWASP attack cases as drafts.
+  - CI (pinned actions), Dependabot, pip-audit, bandit, gitleaks, Playwright + axe, ZAP,
+    Lighthouse.
+- **What the AI got wrong, and how it was caught:**
+  - **A crash path.** `BUDGET.charge()` crashed on a malformed provider body
+    (`{"choices": [None]}`), which would have turned a clean `LLMError` into an
+    `AttributeError`. Caught by an existing rag_bot test
+    (`test_malformed_body_is_an_llm_error_not_a_crash`).
+  - **Two middleware bugs:**
+    - Streamed over-limit bodies returned 400, not 413: FastAPI swallowed the exception
+      raised inside `receive`. Caught by a new test.
+    - Crashes lost their request id, because Starlette's catch-all runs outside the
+      middleware. Caught by a new test. Both fixed in the Guard.
+  - **A redaction gap.** `Authorization: Bearer <token>` redacted only the word "Bearer".
+    Caught by a redaction test.
+  - **Two false leak alarms.** The first leak check used the whole chat system prompt, which
+    contains the FAQ, and the refusal stem/CAN_HELP text, which every refusal repeats. So
+    refusals were flagged as leaks. Caught by three existing chat tests. Fixed by comparing
+    against the instruction text only, minus the bot's own templates.
+  - **A conflicting bound.** The new 4,000-character bound broke a deliberate Part 5 property
+    (control-character padding does not count). Caught by
+    `test_control_characters_do_not_count…`. The bound now counts visible characters.
+  - **Accessibility bugs (caught by axe and Lighthouse):**
+    - WCAG 2.5.3 label/name mismatches on the review buttons;
+    - Recharts charts focusable inside `aria-hidden` (needed `inert`);
+    - links distinguishable by colour only;
+    - wrong heading order on the run page;
+    - a missing favicon.
+    The `aria-hidden` one hid for one run because the chart loaded after axe ran. Waiting for
+    network idle made it fail every time, which showed it was real.
+  - **A UX bug.** After publish, the queue page 404s (the draft is gone), so the success
+    message vanished. Caught by the e2e test; publishing now redirects to `/testsets` with
+    the new version announced.
+  - **ZAP findings:**
+    - CSP `style-src 'unsafe-inline'` on the frontend: fixed with a nonce for `<style>` and
+      `style-src-attr` for attributes;
+    - COEP/CORP missing: fixed;
+    - the CSRF-token warning on the Server Action forms: documented as a false positive.
+  - **Tooling mistakes:**
+    - The first pip-audit run combined every service's requirements, which conflicted on
+      numpy; it now audits per service.
+    - A gitleaks first pass flagged fake secrets in my own tests; allowlisted by path with
+      the reason.
+- **Decided, not hidden:**
+  - pip-audit flags `transformers` / `sentence-transformers` (rag_bot, chat_bot). They are
+    reviewed exceptions until 2027-03-01, because the only model is pinned and offline.
+    Upgrading changes embeddings, so it is your call.
+  - The OWASP cases await human review.
+- **Fixed on the way:** the clean-checkout failure in `test_multi_corpus` (it needed the
+  gitignored GitLab pages) now skips its GitLab-only assertion. The full suite is green in
+  CI conditions (1245 passed, 0 failed).
+- **Verified:**
+  - 1245 pytest pass; 35 vitest; 15/15 Playwright e2e with axe on 11 pages in two themes;
+  - ZAP 0 FAIL / 0 WARN on both services;
+  - Lighthouse 100/100/100 on three pages, mobile and desktop;
+  - npm audit 0; bandit 0 medium/high; gitleaks 0 after review.

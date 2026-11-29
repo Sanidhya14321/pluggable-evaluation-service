@@ -77,7 +77,7 @@ async function show(tid, el) {
   if (t.slots) html += `<dt>Profile slots</dt><dd><code>${esc(JSON.stringify(t.slots.extracted))}</code>`
     + (t.slots.corrections?.length ? `<br>corrections: <code>${esc(JSON.stringify(t.slots.corrections))}</code>` : "") + `</dd>`;
   html += `<dt>Composer</dt><dd>${esc(t.composer?.mode)} ${esc(t.composer?.reason || "")}</dd>`
-    + `<dt>Trace</dt><dd><a href="/traces/${tid}" target="_blank">${tid}</a> · <a href="/sessions/${sid}" target="_blank">session</a></dd></dl>`;
+    + `<dt>Trace</dt><dd><a href="/traces/${encodeURIComponent(tid)}" target="_blank" rel="noopener noreferrer">${esc(tid)}</a> · <a href="/sessions/${encodeURIComponent(sid)}" target="_blank" rel="noopener noreferrer">session</a></dd></dl>`;
   why.innerHTML = html;
 }
 

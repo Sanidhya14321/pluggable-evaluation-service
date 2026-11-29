@@ -54,6 +54,6 @@ jobs:
           if [[ -s release-result.json ]]; then
             id="$(jq -er '.id' release-result.json)"
             status="$(jq -er 'if .certified then "Certified" else "Not certified" end' release-result.json)"
-            printf '[%s release report](%s/ui/releases/%s)\n' "$status" "$FRONTEND_URL" "$id" >> "$GITHUB_STEP_SUMMARY"
+            printf '[%s release report](%s/releases/%s)\n' "$status" "$FRONTEND_URL" "$id" >> "$GITHUB_STEP_SUMMARY"
           fi
           exit "$rc"

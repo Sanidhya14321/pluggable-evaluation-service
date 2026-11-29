@@ -4,12 +4,13 @@ SQLite locally; Postgres when DATABASE_URL points at one (postgres:// URLs are n
 
 import json
 import os
-from datetime import UTC, datetime
+from datetime import datetime
 
-from sqlalchemy import Engine, UniqueConstraint, text
+from sqlalchemy import DDL, Engine, UniqueConstraint, inspect, text
 from sqlalchemy.engine import make_url
 from sqlmodel import Field, Session, SQLModel, create_engine, select
 
+from common.ssrf import is_prod
 from evalcore.models import TestSet
 
 DEFAULT_URL = "sqlite:///evalcore.db"
@@ -75,6 +76,38 @@ class Result(SQLModel, table=True):
     ci_high: float | None = None
     low_confidence: bool = False
     raw_json: str | None = None  # the full Observation this verdict was made from (case level)
+    data_json: str | None = None  # Verdict.data: structured evidence for the report UI
+
+
+class ApiKey(SQLModel, table=True):
+    """A machine credential. Only sha256(salt + secret) is stored; the key is shown once."""
+
+    __tablename__ = "api_key"
+    id: str = Field(primary_key=True)
+    name: str
+    role: str
+    salt: str
+    hash: str
+    created_by: str
+    created_at: datetime
+    revoked_at: datetime | None = None
+    last_used_at: datetime | None = None
+
+
+class AuditEvent(SQLModel, table=True):
+    """Who did what, when, from where: reviews, publishes, forks, runs, releases, keys,
+    sign-ins and denied attempts. Never holds secrets or case content."""
+
+    __tablename__ = "audit_event"
+    id: int | None = Field(default=None, primary_key=True)
+    at: datetime = Field(index=True)
+    actor: str = Field(index=True)
+    actor_kind: str
+    action: str = Field(index=True)
+    target: str
+    outcome: str = "ok"
+    ip: str | None = None
+    detail_json: str = "{}"
 
 
 def normalize_url(url: str) -> str:
@@ -84,29 +117,14 @@ def normalize_url(url: str) -> str:
     return url
 
 
-class AuditEvent(SQLModel, table=True):
-    id: int | None = Field(default=None, primary_key=True)
-    occurred_at: datetime
-    actor: str
-    action: str
-    subject: str
-
-
-def audit(engine: Engine, actor: str, action: str, subject: str) -> None:
-    with Session(engine) as session:
-        session.add(
-            AuditEvent(occurred_at=datetime.now(UTC), actor=actor, action=action, subject=subject)
-        )
-        session.commit()
-
-
 def get_engine(url: str | None = None, *, migrate: bool = False) -> Engine:
     """Engine for DATABASE_URL (default local SQLite); creates tables if missing."""
     url = normalize_url(url or os.environ.get("DATABASE_URL", DEFAULT_URL))
     kwargs = {"connect_args": {"check_same_thread": False}} if url.startswith("sqlite") else {}
     engine = create_engine(url, **kwargs)
-    if not (migrate or os.getenv("EVAL_PRODUCTION") == "1"):
+    if not (migrate or is_prod()):
         SQLModel.metadata.create_all(engine)
+        add_missing_columns(engine)
         return engine
     parsed = make_url(url)
     if parsed.get_backend_name() != "postgresql" or parsed.query.get("sslmode") not in {
@@ -139,7 +157,39 @@ def get_engine(url: str | None = None, *, migrate: bool = False) -> Engine:
             != 1
         ):
             raise RuntimeError("Run the production schema migration before deploying evalcore")
+    if migrate:
+        add_missing_columns(engine, schema="evalcore")
     return engine
+
+
+def add_missing_columns(engine: Engine, schema: str | None = None) -> list[str]:
+    """Additive migration: create_all never alters an existing table, so nullable columns
+    added to a model later are added here. Never drops, renames or retypes anything."""
+    insp, added = inspect(engine), []
+    for table in SQLModel.metadata.sorted_tables:
+        if not insp.has_table(table.name, schema=schema):
+            continue
+        have = {c["name"] for c in insp.get_columns(table.name, schema=schema)}
+        for col in table.columns:
+            if col.name in have:
+                continue
+            if not col.nullable:
+                raise RuntimeError(f"{table.name}.{col.name} is NOT NULL: needs a real migration")
+            # identifiers and type come from our own model metadata, never from input
+            ddl = col.type.compile(dialect=engine.dialect)
+            prefix = f'"{schema}".' if schema else ""
+            stmt = f'ALTER TABLE {prefix}"{table.name}" ADD COLUMN "{col.name}" {ddl}'
+            try:
+                with engine.begin() as conn:
+                    conn.execute(DDL(stmt))
+            except Exception:  # another replica may have added it first: re-check, else raise
+                if col.name not in {
+                    c["name"] for c in inspect(engine).get_columns(table.name, schema=schema)
+                }:
+                    raise
+                continue
+            added.append(f"{table.name}.{col.name}")
+    return added
 
 
 class ChecksumConflict(RuntimeError):

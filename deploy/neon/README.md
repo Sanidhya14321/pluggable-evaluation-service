@@ -36,6 +36,6 @@ For smoke verification in Neon SQL Editor, use the run IDs printed by `scripts/s
 
 ```sql
 SELECT id, certified, target_version FROM evalcore.run ORDER BY started_at DESC LIMIT 10;
-SELECT action, subject, occurred_at FROM evalcore.auditevent ORDER BY occurred_at DESC LIMIT 10;
+SELECT action, target, at FROM evalcore.audit_event ORDER BY at DESC LIMIT 10;
 SELECT count(*) FROM assistant.assistant_traces;
 ```

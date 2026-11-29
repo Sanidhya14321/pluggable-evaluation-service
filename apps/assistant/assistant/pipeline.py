@@ -96,7 +96,7 @@ class Assistant:
         msgs = conversation(messages)
         explicit, state = self.sessions.resolve(msgs, session_id)
         latest = msgs[-1]["content"]
-        state["turns"].append({"role": "user", "content": latest})
+        state["turns"].append({"role": "user", "content": guard.redact(latest)})  # LLM02
         notes: dict = {}
         stop, why = guard.check(latest, self.max_chars)
         if stop:

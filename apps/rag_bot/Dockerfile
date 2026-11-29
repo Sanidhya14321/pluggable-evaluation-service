@@ -34,6 +34,7 @@ WORKDIR /srv/repo/apps/rag_bot
 COPY --from=build /opt/venv /opt/venv
 COPY --from=build /opt/assets /opt/assets
 COPY --from=build --chown=10001:10001 /srv/repo/apps/rag_bot ./
+COPY common ./common
 COPY deploy/targets/serve.py ./container_serve.py
 COPY --from=build /srv/repo/data /srv/repo/data
 USER app

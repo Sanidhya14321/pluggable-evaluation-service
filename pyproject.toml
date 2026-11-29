@@ -17,6 +17,7 @@ dependencies = [
   "httpx>=0.27",
   "typer>=0.12",
   "jinja2>=3.1",
+  "pyjwt>=2.10,<3",
 ]
 
 [project.optional-dependencies]
@@ -36,7 +37,7 @@ chat = "plugins.chat.plugin:plugin"
 assistant = "plugins.assistant.plugin:plugin"
 
 [tool.setuptools.packages.find]
-include = ["evalcore*", "plugins*"]
+include = ["evalcore*", "plugins*", "common*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -52,6 +53,8 @@ extend-exclude = ["*.md", "**/*.md", ".claude"]  # .claude/worktrees: other sess
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.per-file-ignores]
+# FastAPI resolves Depends()/Header() defaults per request: the idiom B008 warns about
+"evalcore/api.py" = ["B008"]
 # a data table of verbatim policy sentences: wrapping them would break the verbatim check
 "scripts/testsets/draft_real_testset.py" = ["E501"]
 "scripts/testsets/draft_assistant_journeys.py" = ["E501"]  # utterances are data

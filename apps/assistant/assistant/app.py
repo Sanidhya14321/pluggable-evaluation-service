@@ -25,26 +25,47 @@ from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field, field_validator
 
-from assistant import config
+from assistant import config, guard
+from assistant.compose import COMPOSER_SYSTEM
 from assistant.llm import LLMClient, LLMNotConfigured
+from assistant.memory import SUMMARY_SYSTEM
 from assistant.pipeline import Assistant, BadRequest
-from assistant.router import Router
+from assistant.router import ROUTER_SYSTEM, Router
 from assistant.session import SessionStore
+from assistant.slots import EXTRACT_SYSTEM
 from assistant.tools import Tools
 from assistant.trace import TraceStore, make_engine
+from common import leaks
+from common.bounds import OpenAIParams, check_messages
+from common.security import configure_logging, harden
+from common.ssrf import is_prod
 
+# The assistant's own instructions: an answer must never repeat them (OWASP LLM07).
+PROMPTS = [
+    leaks.instructions_only(p, guard.REFUSAL, guard.INJECTION_REPLY, guard.CAN_DO)
+    for p in (ROUTER_SYSTEM, COMPOSER_SYSTEM, SUMMARY_SYSTEM, EXTRACT_SYSTEM)
+]
 log = logging.getLogger("assistant")
 MODEL = "northwind-assistant"
 WORDS_PER_CHUNK = 3
 
 
-class ChatRequest(BaseModel):
-    model_config = ConfigDict(extra="allow")
-    model: str
+class ChatRequest(OpenAIParams):
+    """Known OpenAI parameters are accepted (OpenAIParams); any other field is rejected."""
+
+    model: str = Field(max_length=100)
     messages: list[dict] = Field(min_length=1)
     stream: bool = False
+    temperature: float | None = Field(default=None, ge=0, le=2)
+    seed: int | None = None
+    max_tokens: int | None = Field(default=None, ge=1, le=32768)
+
+    @field_validator("messages")
+    @classmethod
+    def _bounded(cls, v: list[dict]) -> list[dict]:
+        return check_messages(v)
 
 
 def chunks(text: str) -> list[str]:
@@ -131,12 +152,14 @@ def create_app(
     def health():
         return {"status": "ok", "llm": llm.public() if llm else None, "services": cfg["services"]}
 
-    @app.get("/ui/playground", response_class=HTMLResponse)
-    def playground():
-        """Chat with the assistant and see, per turn, the route, tool calls, citations and the
-        model estimate, linked to the trace (assistant-specific, so it lives here, not in
-        evalcore's app-agnostic UI)."""
-        return HTMLResponse((Path(__file__).parent / "playground.html").read_text())
+    if not is_prod():  # dev only: in prod the frontend's /playground (authenticated) replaces it
+
+        @app.get("/ui/playground", response_class=HTMLResponse)
+        def playground():
+            """Chat with the assistant and see, per turn, the route, tool calls, citations and
+            the model estimate, linked to the trace (assistant-specific, so it lives here, not
+            in evalcore's app-agnostic UI)."""
+            return HTMLResponse((Path(__file__).parent / "playground.html").read_text())
 
     @app.get("/v1/models")
     def models():
@@ -171,6 +194,9 @@ def create_app(
         except BadRequest as exc:
             body = {"error": {"message": str(exc), "type": "invalid_request_error"}}
             return JSONResponse(body, status_code=400)
+        if why := leaks.leak(turn.text, system_prompts=PROMPTS, secrets=leaks.env_secrets()):
+            log.warning("output leak check blocked a reply (trace %s): %s", turn.trace_id, why)
+            turn.text = guard.REFUSAL
         cid, created = completion_id(req.messages), int(time.time())
         headers = {"X-Trace-Id": turn.trace_id, "X-Session-Id": turn.session_id}
         log.info("turn route=%s trace=%s", turn.trace["route"]["tool"], turn.trace_id)
@@ -189,7 +215,14 @@ def create_app(
         }
         return JSONResponse(body, headers=headers)
 
-    return app
+    return harden(
+        app,
+        service="assistant",
+        llm_paths={"/v1/chat/completions"},
+        required_secrets=["LLM_API_KEY", "LLM_DAILY_TOKEN_BUDGET"],
+        html_inline_script_paths={"/ui/playground"},
+    )
 
 
+configure_logging("assistant")
 app = create_app()

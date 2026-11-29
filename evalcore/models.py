@@ -2,6 +2,7 @@
 
 Persistence lives in evalcore/db.py."""
 
+import json
 import math
 from typing import Any, Literal
 
@@ -9,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Status = Literal["pass", "fail", "na", "error"]
 STATUSES: tuple[str, ...] = ("pass", "fail", "na", "error")
+DATA_MAX_BYTES = 64_000  # structured evidence is for display; the raw observation is stored apart
 
 # Case fields that record *who reviewed*, not *what is tested*: excluded from the checksum.
 REVIEW_FIELDS = frozenset({"reviewed", "reviewed_by", "reviewed_hash"})
@@ -69,7 +71,10 @@ class Observation(BaseModel):
 class Verdict(BaseModel):
     """Outcome of one check on one case (level=case) or on a whole run (level=run).
 
-    Four states only. `na` and `error` never carry a value: NA is never 0."""
+    Four states only. `na` and `error` never carry a value: NA is never 0.
+
+    `data` is optional structured evidence for the report UI (e.g. the table a reason was
+    written from). It restates what the check measured; it never changes the status."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -79,6 +84,7 @@ class Verdict(BaseModel):
     value: float | None = None
     ci: tuple[float, float] | None = None
     low_confidence: bool = False
+    data: dict[str, Any] | None = None
 
     @model_validator(mode="after")
     def _no_value_without_measurement(self) -> "Verdict":
@@ -88,6 +94,15 @@ class Verdict(BaseModel):
         nums += list(self.ci or ())
         if any(not math.isfinite(x) for x in nums):
             raise ValueError("verdict value/ci must be finite (got NaN or inf)")
+        if self.data is not None:
+            if self.status in ("na", "error"):
+                raise ValueError(f"a '{self.status}' verdict cannot carry data (nothing measured)")
+            try:
+                size = len(json.dumps(self.data, allow_nan=False))
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"verdict data must be finite, JSON-serialisable: {exc}") from exc
+            if size > DATA_MAX_BYTES:
+                raise ValueError(f"verdict data is {size:,} bytes (max {DATA_MAX_BYTES:,})")
         return self
 
     @classmethod

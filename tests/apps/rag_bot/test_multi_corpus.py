@@ -50,7 +50,15 @@ def test_real_chunks_use_slug_ids_and_breadcrumbs(real_chunks):
     assert any(c.chunk_id == "GH-009#a-definitions-p1" for c in tos)
     c = next(c for c in tos if c.chunk_id == "GH-009#a-definitions-p1")
     assert c.text.startswith("GitHub: GitHub Terms of Service > A. Definitions")  # source label
-    travel = next(c for c in real_chunks if c.doc_id == "GL-001")
+
+
+def test_gitlab_chunks_use_their_source_label(real_chunks):
+    """GitLab pages exist only when fetched locally (scripts/data/fetch_real_corpus.py), so this
+    property is checked when they are there; a clean checkout (CI) skips it, as the module
+    docstring promises ("properties that hold either way")."""
+    travel = next((c for c in real_chunks if c.doc_id == "GL-001"), None)
+    if travel is None:
+        pytest.skip("GitLab pages not fetched (gitignored); run scripts/data/fetch_real_corpus.py")
     assert travel.text.startswith("GitLab: Global Travel and Expense Policy > ")  # source label
 
 

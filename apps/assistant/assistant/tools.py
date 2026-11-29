@@ -5,12 +5,52 @@ services; the assistant only calls their public endpoints."""
 import os
 import time
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Annotated, Any
 
 import httpx
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError, field_validator
+
+from common.bounds import check_messages
 
 SENSITIVE = ("sex", "race")  # never model features, never asked for, never sent
+
+
+# ---- tool argument schemas (OWASP LLM06): each tool takes exactly these, bounded; else refused
+class PolicyArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question: str = Field(min_length=1, max_length=4000)
+
+
+class FaqArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    messages: list[dict] = Field(min_length=1, max_length=30)
+
+    @field_validator("messages")
+    @classmethod
+    def _bounded(cls, v: list[dict]) -> list[dict]:
+        return check_messages(v)
+
+
+Value = Annotated[StrictInt, Field(ge=0, le=10_000_000)] | Annotated[str, Field(max_length=100)]
+
+
+class EstimateArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    profile: dict[Annotated[str, Field(max_length=40)], Value] = Field(max_length=20)
+
+
+def _check(tool: str, schema: type[BaseModel], **args) -> None:
+    try:
+        schema.model_validate(args)
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        raise ToolError(tool, f"invalid arguments: {first['loc']}: {first['msg']}") from exc
+
+
+def _service_headers() -> dict[str, str]:
+    """The internal service key every target requires (common.security), when configured."""
+    key = os.environ.get("SERVICE_KEY")
+    return {"X-Service-Key": key} if key else {}
 
 
 class ToolError(RuntimeError):
@@ -76,11 +116,10 @@ class Tools:
     transport: httpx.BaseTransport | None = field(default=None, repr=False)  # tests
 
     def _call(self, tool: str, method: str, url: str, **kw) -> Any:
-        key = os.getenv("INTERNAL_SERVICE_KEY")
-        headers = {"X-Internal-Service-Key": key} if key else None
         last = "no attempt"
         for _ in range(self.retries + 1):
             try:
+                headers = {**kw.pop("headers", {}), **_service_headers()}
                 with httpx.Client(transport=self.transport, timeout=self.timeout_s) as c:
                     r = c.request(method, url, headers=headers, **kw)
                 if r.status_code < 500:
@@ -97,6 +136,7 @@ class Tools:
 
     @parsed("policy_lookup")
     def policy_lookup(self, question: str) -> PolicyResult:
+        _check("policy_lookup", PolicyArgs, question=question)
         url = f"{self.rag_url.rstrip('/')}/ask"
         data = self._call(
             "policy_lookup",
@@ -109,6 +149,7 @@ class Tools:
 
     @parsed("bank_faq")
     def bank_faq(self, messages: list[dict]) -> FaqResult:
+        _check("bank_faq", FaqArgs, messages=messages)
         url = f"{self.chat_url.rstrip('/')}/chat/completions"
         body = {"model": self.chat_model, "messages": messages, "stream": False, "temperature": 0}
         data = self._call("bank_faq", "POST", url, json=body)
@@ -127,6 +168,10 @@ class Tools:
 
     @parsed("eligibility_estimate")
     def eligibility_estimate(self, profile: dict) -> EstimateResult:
+        _check("eligibility_estimate", EstimateArgs, profile=profile)
+        allowed = set(self.model_meta().get("features", []))
+        if unknown := sorted(set(profile) - allowed - set(SENSITIVE)):
+            raise ToolError("eligibility_estimate", f"invalid arguments: unknown fields {unknown}")
         row = {k: v for k, v in profile.items() if k not in SENSITIVE}
         url = f"{self.ml_url.rstrip('/')}/predict"
         data = self._call(

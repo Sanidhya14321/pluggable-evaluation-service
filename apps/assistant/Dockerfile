@@ -18,6 +18,7 @@ WORKDIR /srv/repo/apps/assistant
 COPY --from=build /opt/venv /opt/venv
 COPY --from=build /opt/assets /opt/assets
 COPY --from=build --chown=10001:10001 /srv/repo/apps/assistant ./
+COPY common ./common
 COPY deploy/targets/serve.py ./container_serve.py
 USER app
 EXPOSE 8000

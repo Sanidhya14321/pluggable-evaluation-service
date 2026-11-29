@@ -18,7 +18,7 @@ import numpy as np
 from sqlalchemy import Engine
 from sqlmodel import Session
 
-from evalcore import db, decide, llm, registry, security, stats, testsets
+from evalcore import db, decide, llm, registry, stats, testsets
 from evalcore.db import Result, Run
 from evalcore.models import Case, Observation, TargetConfig, TestSet, Verdict
 from evalcore.plugin_api import BUILTIN_METRICS, Check, CheckContext, Plugin
@@ -57,6 +57,7 @@ def _result(run_id: str, name: str, level: str, case_id: str | None, v: Verdict,
         ci_high=v.ci[1] if v.ci else None,
         low_confidence=v.low_confidence,
         raw_json=obs.model_dump_json() if obs is not None else None,
+        data_json=json.dumps(v.data) if v.data is not None else None,
     )
 
 
@@ -111,7 +112,29 @@ def _builtin_verdict(name: str, observations: list[Observation], ctx: CheckConte
     _, ci = ctx.bootstrap(lambda a: np.percentile(a, p), xs)
     unit = field.removesuffix("_ms")
     reason = f"{unit} p50={pct[50]:.1f}ms p95={pct[95]:.1f}ms over n={len(xs)}"
-    return ctx.threshold(pct[p], reason, ctx.ref_run(), ci=ci, n=len(xs))
+    v = ctx.threshold(pct[p], reason, ctx.ref_run(), ci=ci, n=len(xs))
+    return v.model_copy(update={"data": {"distribution": _distribution(xs, pct)}})
+
+
+MAX_SAMPLES = 1000  # keeps Verdict.data far below its cap: display data never changes a status
+
+
+def _distribution(xs: list[float], pct: dict) -> dict[str, Any]:
+    """Sorted samples for display; above MAX_SAMPLES, evenly spaced order statistics
+    (labelled), so the chart keeps its shape. p50/p95 are always from every sample."""
+    ys = sorted(xs)
+    shown = ys
+    if len(ys) > MAX_SAMPLES:
+        idx = np.linspace(0, len(ys) - 1, MAX_SAMPLES).round().astype(int)
+        shown = [ys[i] for i in idx]
+    return {
+        "unit": "ms",
+        "p50": pct[50],
+        "p95": pct[95],
+        "n": len(ys),
+        "downsampled": len(shown) < len(ys),
+        "samples": shown,
+    }
 
 
 # --------------------------------------------------------------------------- run
@@ -243,7 +266,6 @@ def execute(
 ) -> RunOutcome:
     """Resolve plugin + published set + thresholds, run, persist. Used by the CLI and API."""
     try:
-        target = security.authorize_target(target)
         plug = registry.get_plugin(plugin)
         name, version = testsets.parse_ref(set_ref)
         ts = testsets.load_published(name, version)
@@ -259,6 +281,9 @@ def execute(
         ValueError,
     ) as e:
         raise ConfigError(str(e)) from e
+    key = os.environ.get("EVAL_TARGET_SERVICE_KEY") or os.environ.get("SERVICE_KEY")
+    if key:  # targets require it (common/security)
+        target = target.model_copy(update={"headers": {**target.headers, "X-Service-Key": key}})
     outcome = run(ts, plug, target, th, seed=seed)
     save(engine, outcome)
     return outcome

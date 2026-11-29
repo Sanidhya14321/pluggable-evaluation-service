@@ -62,6 +62,18 @@ def _ci(ci) -> str:
     return f"CI {ci[0]:.3f}–{ci[1]:.3f}"
 
 
+def _with(v: Verdict, **data) -> Verdict:
+    """Attach the table a reason was written from (shown by the report UI, never re-scored)."""
+    return v.model_copy(update={"data": data}) if v.status in ("pass", "fail") else v
+
+
+PSI_BANDS = [{"name": n, "below": None if np.isinf(lim) else lim} for lim, n in metrics.BANDS]
+
+
+def _psi_rows(table) -> list[dict]:
+    return [{"feature": c, "psi": v, "band": metrics.band(v)} for c, v in table]
+
+
 def _perf(cases, observations, ctx, name: str, fn) -> Verdict:
     r = rows(cases, observations)
     data = np.column_stack([r.p, r.y, r.yhat])
@@ -106,12 +118,16 @@ def ece(cases, observations, ctx) -> Verdict:
     r = rows(cases, observations)
     data = np.column_stack([r.p, r.y])
     value, ci = ctx.bootstrap(lambda a: metrics.ece(a[:, 0], a[:, 1]), data)
-    curve = "; ".join(f"{mp:.3f}→{my:.3f} ({k})" for mp, my, k in metrics.reliability(r.p, r.y))
+    bins = metrics.reliability(r.p, r.y)
+    curve = "; ".join(f"{mp:.3f}→{my:.3f} ({k})" for mp, my, k in bins)
+    brier = metrics.brier(r.p, r.y)
     reason = (
         f"ECE {value:.4f} ({_ci(ci)}), 15 equal-frequency bins; Brier "
-        f"{metrics.brier(r.p, r.y):.4f}. Reliability, mean predicted→observed (n): {curve}"
+        f"{brier:.4f}. Reliability, mean predicted→observed (n): {curve}"
     )
-    return ctx.threshold(value, reason, ctx.ref_run(), ci=ci, n=len(r.y))
+    v = ctx.threshold(value, reason, ctx.ref_run(), ci=ci, n=len(r.y))
+    rel = [{"predicted": float(mp), "observed": float(my), "n": int(k)} for mp, my, k in bins]
+    return _with(v, reliability=rel, brier=float(brier))
 
 
 def _groups(cases, observations, ctx, *, need_positives: bool):
@@ -147,6 +163,10 @@ def _groups(cases, observations, ctx, *, need_positives: bool):
     return r, attr, g, {k: table[k] for k in keep}, named
 
 
+def _group_rows(table: dict) -> list[dict]:
+    return [{"group": k, **t} for k, t in table.items()]
+
+
 def _flag_small(v: Verdict, table: dict) -> Verdict:
     if any(t["n"] < LOW_GROUP for t in table.values()):
         return v.model_copy(update={"low_confidence": True})
@@ -171,7 +191,7 @@ def equal_opportunity_gap(cases, observations, ctx) -> Verdict:
     reason = f"equal_opportunity_gap {gap:.3f} ({_ci(ci)}) by '{attr}': TPR {rates}"
     reason += f"; {named}" if named else ""
     v = ctx.threshold(gap, reason, ctx.ref_run(), ci=ci, n=sum(len(s) for s in strata))
-    return _flag_small(v, table)
+    return _with(_flag_small(v, table), attribute=attr, groups=_group_rows(table), excluded=named)
 
 
 @check(name="selection_rate_ratio", level="run")
@@ -195,7 +215,7 @@ def selection_rate_ratio(cases, observations, ctx) -> Verdict:
     reason = f"selection_rate_ratio {ratio:.3f} ({_ci(ci)}) by '{attr}': predicted-positive {shown}"
     reason += f"; {named}" if named else ""
     v = ctx.threshold(ratio, reason, ctx.ref_run(), ci=ci, n=len(r.y))
-    return _flag_small(v, table)
+    return _with(_flag_small(v, table), attribute=attr, groups=_group_rows(table), excluded=named)
 
 
 def _psi_table(ref, cur, cols) -> list[tuple[str, float]]:
@@ -229,7 +249,8 @@ def max_psi(cases, observations, ctx) -> Verdict:
         f"max_psi {top:.3f} ({metrics.band(top)}) over {len(cols)} features, "
         f"{len(r.data):,} eval vs {len(ref):,} reference rows: {_fmt(table)}"
     )
-    return ctx.threshold(table[0][1], reason, ctx.ref_run(), n=len(r.data))
+    v = ctx.threshold(table[0][1], reason, ctx.ref_run(), n=len(r.data))
+    return _with(v, features=_psi_rows(table), bands=PSI_BANDS)
 
 
 @check(name="psi_slices", level="run")
@@ -240,18 +261,21 @@ def psi_slices(cases, observations, ctx) -> Verdict:
     slices = r.cfg.get("drift_slices") or []
     if not slices:
         return Verdict.na("no drift slices declared", ctx.ref_run())
-    parts, worst = [], []
+    parts, worst, shown = [], [], []
     for s in slices:
         sub = r.data[dataset.slice_mask(r.data, s).to_numpy()]
         if len(sub) == 0:
             parts.append(f"slice {s['name']}: empty")
+            shown.append({"slice": s["name"], "n": 0, "features": []})
             continue
         table = _psi_table(ref, sub, cols)
         worst.append(table[0][1])
         parts.append(f"slice {s['name']} (n={len(sub):,}): {_fmt(table, 3)}")
+        shown.append({"slice": s["name"], "n": len(sub), "features": _psi_rows(table)})
     if not worst:
         return Verdict.na("every declared drift slice is empty: " + "; ".join(parts), ctx.ref_run())
-    return ctx.threshold(max(worst), "psi on " + "; ".join(parts), ctx.ref_run(), n=len(r.data))
+    v = ctx.threshold(max(worst), "psi on " + "; ".join(parts), ctx.ref_run(), n=len(r.data))
+    return _with(v, slices=shown, bands=PSI_BANDS)
 
 
 @check(name="predictions_valid", level="case")

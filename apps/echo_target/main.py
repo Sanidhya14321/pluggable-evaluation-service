@@ -8,6 +8,8 @@ import os
 from fastapi import FastAPI
 from fastapi.responses import PlainTextResponse
 
+from common.security import configure_logging, harden
+
 app = FastAPI(title="echo-target")
 VERSION = os.environ.get("ECHO_VERSION", "1.0.0")
 
@@ -41,3 +43,7 @@ async def slow():
 @app.get("/fail", response_class=PlainTextResponse)
 def fail():
     return PlainTextResponse("fail: simulated server error", status_code=500)
+
+
+configure_logging("echo_target")
+harden(app, service="echo_target")

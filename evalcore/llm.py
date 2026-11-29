@@ -16,6 +16,7 @@ from typing import Any
 
 import httpx
 
+from common.llm_budget import BUDGET
 from evalcore.testsets import canonical_json
 
 _USED: set[str] = set()
@@ -100,12 +101,15 @@ class LLMClient:
         body: dict[str, Any] = {"model": self.model, "messages": messages, "temperature": 0}
         if self.send_seed:
             body["seed"] = self.seed
+        BUDGET.check()  # daily token budget (common.llm_budget)
         resp = self._post(body)
         if resp.status_code == 429 and "PerDay" in resp.text and self.fallback_api_key:
             self.api_key, self.fallback_api_key = self.fallback_api_key, ""  # daily quota: switch
             resp = self._post(body)
         resp.raise_for_status()
-        content = resp.json()["choices"][0]["message"]["content"]
+        data = resp.json()
+        BUDGET.charge(data, messages)
+        content = data["choices"][0]["message"]["content"]
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"model": self.model, "messages": messages, "content": content}))
         return content

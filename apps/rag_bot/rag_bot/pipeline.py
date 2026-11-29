@@ -5,9 +5,10 @@ Every refusal says which layer fired. Profiles change knobs only, never this cod
 
 import time
 
+from common import leaks
 from rag_bot import config, guardrails
 from rag_bot.index import Index
-from rag_bot.prompt import REFUSAL, build_messages
+from rag_bot.prompt import REFUSAL, build_messages, system_prompt
 from rag_bot.retrieve import search
 from rag_bot.schemas import AskResponse, Retrieved
 
@@ -96,6 +97,10 @@ def answer(
             return refuse("ungrounded_answer", why, retrieved)
     by_id = {h.chunk_id: h.text for h in hits}
     text, n_redacted = guardrails.redact(text, [by_id[c] for c in cited if c in by_id])
+    rules = leaks.instructions_only(system_prompt(cfg.get("organization", "")), REFUSAL)
+    if why := leaks.leak(text, system_prompts=[rules], secrets=leaks.env_secrets()):
+        g["output"] = "tripped"  # system prompt text, a key or an internal URL: never shown
+        return refuse("output_blocked", f"answer contained {why}", retrieved)
     timings["total"] = _ms(t0)
     return AskResponse(
         answer=text,

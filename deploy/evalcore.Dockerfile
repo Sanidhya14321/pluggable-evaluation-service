@@ -3,6 +3,7 @@ ENV PATH=/opt/venv/bin:$PATH
 ENV OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 WORKDIR /app
 COPY pyproject.toml README.md ./
+COPY common ./common
 COPY evalcore ./evalcore
 COPY plugins ./plugins
 RUN python -m venv /opt/venv && pip install --no-cache-dir ".[postgres,ml]"
@@ -22,11 +23,12 @@ WORKDIR /app
 RUN useradd --create-home --uid 10001 app && chown app /app
 COPY --from=build /opt/venv /opt/venv
 COPY --from=build /app/.cache/ml /app/.cache/ml
+COPY common ./common
 COPY evalcore ./evalcore
 COPY plugins ./plugins
 COPY web/templates ./web/templates
 COPY configs ./configs
-COPY testsets ./testsets
+COPY --chown=10001:10001 testsets ./testsets
 COPY deploy/neon/migrate.py ./deploy/neon/migrate.py
 USER app
 EXPOSE 8000
