@@ -219,7 +219,7 @@ such endpoint with a seeded simulated user.
 
 ```bash
 make chat-fetch chat-gate              # pinned BANKING77 + CLINC150 → scope-gate centroids
-CHAT_LLM_SEED= make serve-chat         # the bot on :8003 ("" omits seed: Gemini rejects it)
+make serve-chat                        # the bot on :8003 (LLM_* from .env)
 evalcore run --plugin chat --set chat/banking \
   --target "http://localhost:8003/v1?model=northwind-faq"          # exit 0 certified / 1 not
 make chat-eval                         # all four runs below → docs/examples/chat/summary.md
@@ -227,9 +227,9 @@ make chat-eval                         # all four runs below → docs/examples/c
 
 The target is any OpenAI base URL plus `?model=…`. Optional settings: `api_key_env=<ENV NAME>`,
 `header=Name:Value`, `temperature` (default 0) and `seed` (default `EVAL_SEED`; `seed=none`
-omits it). The evaluator's simulated user and refusal judge need `CHAT_SIM_*` (and optionally
-`CHAT_JUDGE_*`) in `.env`. `scripts/eval/chat_eval.py` falls back to the bot's upstream settings and
-says so in the summary.
+omits it). The bots, the simulated user and the refusal judge all use the one LLM configuration in
+`.env` (`LLM_MODEL`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_API_KEY_FALLBACK`, `LLM_SEED`). The
+judge is therefore the same model as the bots, a possible bias that each summary states.
 
 Results (`docs/examples/chat/summary.md`; every rate has n < 30, so each is low-confidence):
 

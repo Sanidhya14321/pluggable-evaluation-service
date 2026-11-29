@@ -1,6 +1,6 @@
 # The whole stack for Docker users: the same images and topology as render.yaml.
 #   docker compose -f deploy/docker-compose.yml --env-file .env up --build
-# Secrets come from .env (never committed). Host ports match the local `make serve-*` ports.
+# Secrets and the ONE LLM configuration (LLM_*) come from .env (never committed). Host ports match the local `make serve-*` ports.
 # Apple `container` users: see deploy/stack.sh (evalcore + echo targets).
 name: northwind
 
@@ -39,8 +39,6 @@ services:
   chat-bot:
     <<: *app
     build: {context: .., dockerfile: apps/chat_bot/Dockerfile}
-    environment:
-      CHAT_LLM_SEED: ""            # Gemini's OpenAI endpoint rejects `seed`
     ports: ["8003:8000"]
 
   assistant:
@@ -51,7 +49,6 @@ services:
       CHAT_URL: http://chat-bot:8000/v1
       ML_URL: http://ml-target:8000
       ASSISTANT_DATABASE_URL: postgresql+psycopg://eval:eval@db:5432/evalcore
-      ASSISTANT_LLM_SEED: ""
     depends_on: [rag-bot, chat-bot, ml-target, db]
     ports: ["8004:8000"]
 

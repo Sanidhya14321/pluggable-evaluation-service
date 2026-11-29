@@ -67,7 +67,7 @@ class LLMClient:
         d = defaults or {}
         model, base = _env("MODEL"), _env("BASE_URL")
         if not model or not base:
-            raise LLMNotConfigured("set CHAT_LLM_MODEL (pinned snapshot) and CHAT_LLM_BASE_URL")
+            raise LLMNotConfigured("set LLM_MODEL (pinned snapshot) and LLM_BASE_URL")
         return cls(
             model=model,
             base_url=base.rstrip("/"),
@@ -236,7 +236,11 @@ def _quota(r: httpx.Response) -> str:
 
 
 def _env(name: str, default: str | None = None) -> str | None:
-    return os.environ.get(f"CHAT_LLM_{name}", os.environ.get(f"RAG_LLM_{name}", default))
+    """CHAT_LLM_ / RAG_LLM_ (optional overrides), else the application-wide LLM_<name>."""
+    for prefix in ("CHAT_LLM_", "RAG_LLM_", "LLM_"):
+        if (v := os.environ.get(prefix + name)) is not None:
+            return v
+    return default
 
 
 def _seed(raw: str) -> int | None:

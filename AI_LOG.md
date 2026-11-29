@@ -987,3 +987,19 @@
     quota). The bots switch to it on a daily-quota 429, and the eval scripts give it to the
     evaluator from the start.
   - The assistant eval and the release runs are still to be done once the key is in `.env`.
+
+### One LLM configuration (the user's request)
+- **Prompt:** "do not exceed the number of keys… keep a single API base URL… and then a
+  fallback API key… the model would be the same, that is 3.5 flash lite."
+- **Done:** every client (the three bots, the simulated user, the judge, and the core client)
+  now resolves `LLM_MODEL`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_API_KEY_FALLBACK` and
+  `LLM_SEED`.
+  - Each uses the main key and switches to the fallback when the daily quota is gone.
+  - `.env.example` now holds just those five LLM settings, and `render.yaml` has one `llm`
+    env group.
+  - Per-service prefixes remain only as optional overrides.
+- **What the AI got wrong first:** my earlier step made the evaluator start on the fallback
+  key, a separate rule the user didn't ask for. I dropped it for the single rule. I also wrote
+  inline comments on `.env.example` value lines, which the services' `.env` loader would have
+  read as part of the value; I caught that before committing and moved the comments onto their
+  own lines.

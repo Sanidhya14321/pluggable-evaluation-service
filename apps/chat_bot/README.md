@@ -6,7 +6,7 @@ An OpenAI-compatible endpoint (`/v1/chat/completions` with streaming, `/v1/model
 
 ```bash
 make chat-gate                      # fetch BANKING77/CLINC150 (pinned) + build scope-gate centroids
-CHAT_LLM_SEED= CHAT_LLM_MIN_INTERVAL_S=4.2 make serve-chat   # :8003 (Gemini free tier settings)
+make serve-chat                         # :8003 (the one LLM_* config from .env)
 python - <<'PY'
 from openai import OpenAI
 c = OpenAI(base_url="http://127.0.0.1:8003/v1", api_key="unused")

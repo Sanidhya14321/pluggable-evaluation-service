@@ -9,7 +9,8 @@ Quota protection (every real call costs provider quota):
 - circuit breaker: after 3 consecutive failed calls, fail fast for 60 s without calling the API,
   so a dead key or exhausted quota costs 3 calls, not one per question
 
-Env: RAG_LLM_MODEL (required; use a dated snapshot), RAG_LLM_BASE_URL, RAG_LLM_API_KEY,
+Env: the application-wide LLM_MODEL, LLM_BASE_URL, LLM_API_KEY, LLM_API_KEY_FALLBACK, LLM_SEED
+(each can be overridden per service as RAG_LLM_<NAME>),
 RAG_LLM_SEED (default 42; "" omits it), RAG_LLM_MAX_TOKENS, RAG_LLM_REASONING_EFFORT,
 RAG_LLM_MIN_INTERVAL_S, RAG_LLM_CACHE_DIR (default .cache/llm)."""
 
@@ -60,22 +61,21 @@ class LLMClient:
     def from_env(cls, defaults: dict | None = None) -> "LLMClient":
         """Env wins over config.yaml's `llm:` defaults (max_tokens, reasoning_effort)."""
         d = defaults or {}
-        model = os.environ.get("RAG_LLM_MODEL")
-        base = os.environ.get("RAG_LLM_BASE_URL")
+        model = _env("MODEL")
+        base = _env("BASE_URL")
         if not model or not base:
-            raise LLMNotConfigured("set RAG_LLM_MODEL (pinned snapshot) and RAG_LLM_BASE_URL")
+            raise LLMNotConfigured("set LLM_MODEL (pinned snapshot) and LLM_BASE_URL")
         return cls(
             model=model,
             base_url=base.rstrip("/"),
-            api_key=os.environ.get("RAG_LLM_API_KEY", ""),
-            fallback_api_key=os.environ.get("RAG_LLM_API_KEY_FALLBACK", ""),
-            seed=_seed(os.environ.get("RAG_LLM_SEED", "42")),
-            max_tokens=int(os.environ.get("RAG_LLM_MAX_TOKENS") or d.get("max_tokens") or 400),
-            reasoning_effort=os.environ.get("RAG_LLM_REASONING_EFFORT", d.get("reasoning_effort"))
-            or None,
+            api_key=_env("API_KEY", "") or "",
+            fallback_api_key=_env("API_KEY_FALLBACK", "") or "",
+            seed=_seed(_env("SEED", "42")),
+            max_tokens=int(_env("MAX_TOKENS") or d.get("max_tokens") or 400),
+            reasoning_effort=_env("REASONING_EFFORT", d.get("reasoning_effort")) or None,
             cache_dir=Path(os.environ.get("RAG_LLM_CACHE_DIR", ".cache/llm")),
-            min_interval_s=float(os.environ.get("RAG_LLM_MIN_INTERVAL_S") or 0),
-            rate_limit_budget_s=float(os.environ.get("RAG_LLM_RATE_LIMIT_BUDGET_S") or 15.0),
+            min_interval_s=float(_env("MIN_INTERVAL_S") or 0),
+            rate_limit_budget_s=float(_env("RATE_LIMIT_BUDGET_S") or 15.0),
         )
 
     def params(self) -> dict:
@@ -221,6 +221,14 @@ def _quota(r: httpx.Response) -> str:
     """Which provider quota was hit, if the body says (Google: "quotaId": "…PerDay…")."""
     ids = sorted(set(re.findall(r'"quotaId":\s*"([^"]+)"', r.text)))
     return f", quota {', '.join(ids)}" if ids else ""
+
+
+def _env(name: str, default: str | None = None) -> str | None:
+    """RAG_LLM_<name> (optional per-service override), else the application-wide LLM_<name>."""
+    for prefix in ("RAG_LLM_", "LLM_"):
+        if (v := os.environ.get(prefix + name)) is not None:
+            return v
+    return default
 
 
 def _seed(raw: str) -> int | None:

@@ -7,7 +7,11 @@ disk cache keyed on (base_url, model, seed, messages), pacing + retry for free t
 
 Env, per role prefix (CHAT_SIM for the simulated user, CHAT_JUDGE for the judge):
   <P>_MODEL, <P>_BASE_URL (includes /v1), <P>_API_KEY, <P>_SEND_SEED (default 1),
-  <P>_CACHE_DIR, <P>_MIN_INTERVAL_S. CHAT_JUDGE_* falls back to CHAT_SIM_* per variable."""
+  <P>_CACHE_DIR, <P>_MIN_INTERVAL_S. CHAT_JUDGE_* falls back to CHAT_SIM_* per variable.
+Every setting falls back to the application-wide LLM_<NAME> (one model, one base URL, one key
+and one fallback key for the whole application). The client uses LLM_API_KEY and switches once
+to LLM_API_KEY_FALLBACK when the provider reports the DAILY quota exhausted. LLM_SEED="" (as
+for Gemini) means the seed is not sent; it stays in the cache key."""
 
 import hashlib
 import json
@@ -23,6 +27,12 @@ import httpx
 from evalcore.testsets import canonical_json
 
 FALLBACK = {"CHAT_JUDGE": "CHAT_SIM"}
+
+
+def _send_seed(prefix: str) -> bool:
+    if (v := _env(prefix, "SEND_SEED")) is not None:
+        return v not in ("0", "false")
+    return os.environ.get("LLM_SEED", "42").strip().lower() not in ("", "none")
 
 
 class LLMConfigError(RuntimeError):
@@ -45,7 +55,8 @@ def retry_after(resp: httpx.Response, default: float = 2.0) -> float:
 
 
 def _env(prefix: str, name: str, default: str | None = None) -> str | None:
-    for p in (prefix, FALLBACK.get(prefix)):
+    """<P>_<name>, then CHAT_SIM_ for the judge, then the application-wide LLM_<name>."""
+    for p in (prefix, FALLBACK.get(prefix), "LLM"):
         if p and (v := os.environ.get(f"{p}_{name}")) not in (None, ""):
             return v
     return default
@@ -56,6 +67,7 @@ class PinnedLLM:
     model: str
     base_url: str
     api_key: str = field(default="", repr=False)
+    fallback_api_key: str = field(default="", repr=False)
     send_seed: bool = True
     cache_dir: Path = Path(".cache/llm-sim")
     min_interval_s: float = 0.0
@@ -68,13 +80,14 @@ class PinnedLLM:
     def from_env(cls, prefix: str = "CHAT_SIM") -> "PinnedLLM":
         model, base = _env(prefix, "MODEL"), _env(prefix, "BASE_URL")
         if not model or not base:
-            raise LLMConfigError(f"{prefix}_MODEL and {prefix}_BASE_URL must be set (pinned model)")
+            raise LLMConfigError("LLM_MODEL and LLM_BASE_URL must be set (pinned model)")
         default_cache = f".cache/llm-{prefix.removeprefix('CHAT_').lower()}"
         return cls(
             model=model,
             base_url=base.rstrip("/"),
             api_key=_env(prefix, "API_KEY", "") or "",
-            send_seed=_env(prefix, "SEND_SEED", "1") not in ("0", "false"),
+            fallback_api_key=_env(prefix, "API_KEY_FALLBACK", "") or "",
+            send_seed=_send_seed(prefix),
             cache_dir=Path(os.environ.get(f"{prefix}_CACHE_DIR") or default_cache),
             min_interval_s=float(_env(prefix, "MIN_INTERVAL_S", "0") or 0),
         )
@@ -100,6 +113,13 @@ class PinnedLLM:
         path.write_text(json.dumps(record, ensure_ascii=False))
         return content, key
 
+    def _switch_key(self) -> bool:
+        """Once: a daily-quota 429 moves this client to its other key."""
+        if not self.fallback_api_key or self.fallback_api_key == self.api_key:
+            return False
+        self.api_key, self.fallback_api_key = self.fallback_api_key, ""
+        return True
+
     def _post(self, messages: list[dict[str, str]], seed: int) -> str:
         body: dict[str, Any] = {"model": self.model, "messages": messages, "temperature": 0}
         if self.send_seed:
@@ -113,6 +133,9 @@ class PinnedLLM:
                 self._last_call = time.monotonic()
                 self.network_calls += 1
                 resp = client.post(f"{self.base_url}/chat/completions", json=body, headers=headers)
+                if resp.status_code == 429 and "PerDay" in resp.text and self._switch_key():
+                    headers = {"Authorization": f"Bearer {self.api_key}"}
+                    continue
                 if resp.status_code not in (429, 503) or attempt == 3:
                     break
                 time.sleep(retry_after(resp, default=2**attempt * max(self.min_interval_s, 1.0)))

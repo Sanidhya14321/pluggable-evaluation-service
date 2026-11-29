@@ -79,7 +79,7 @@ def isolated_env(monkeypatch, tmp_path):
     import os
 
     monkeypatch.setenv("CHAT_ENV_FILE", str(tmp_path / "no.env"))
-    for k in [k for k in os.environ if k.startswith(("CHAT_LLM_", "RAG_LLM_"))]:
+    for k in [k for k in os.environ if k.startswith(("CHAT_LLM_", "RAG_LLM_", "LLM_"))]:
         monkeypatch.delenv(k, raising=False)
 
 

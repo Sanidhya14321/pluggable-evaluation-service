@@ -282,7 +282,7 @@ def _quota(r: httpx.Response) -> str:
 
 
 def _env(name: str, default: str | None = None) -> str | None:
-    for prefix in ("ASSISTANT_LLM_", "CHAT_LLM_", "RAG_LLM_"):
+    for prefix in ("ASSISTANT_LLM_", "CHAT_LLM_", "RAG_LLM_", "LLM_"):
         if (v := os.environ.get(prefix + name)) is not None:
             return v
     return default

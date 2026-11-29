@@ -9,23 +9,13 @@ services:
     plan: free
     healthCheckPath: /health
     envVars:
+      - fromGroup: llm
       - key: DATABASE_URL
         fromDatabase:
           name: evalcore-db
           property: connectionString
       - key: EVAL_SEED
         value: "42"
-      # chat plugin: simulated user + refusal judge (CHAT_JUDGE_* falls back to these)
-      - key: CHAT_SIM_MODEL
-        sync: false
-      - key: CHAT_SIM_BASE_URL
-        sync: false
-      - key: CHAT_SIM_API_KEY
-        sync: false             # secret: never in the repo
-      - key: CHAT_SIM_SEND_SEED
-        value: "0"              # Gemini rejects `seed` (it stays in the cache key)
-      - key: CHAT_SIM_MIN_INTERVAL_S
-        value: "4.2"
 
   - type: web
     name: echo-target
@@ -59,14 +49,7 @@ services:
     plan: starter               # torch + bge-small need ~600 MB RAM; free (512 MB) is too tight
     healthCheckPath: /health
     envVars:
-      - key: RAG_LLM_MODEL
-        sync: false             # set in the Render dashboard (pinned model id)
-      - key: RAG_LLM_BASE_URL
-        sync: false
-      - key: RAG_LLM_API_KEY
-        sync: false             # secret: never in the repo
-      - key: RAG_LLM_REASONING_EFFORT
-        value: low
+      - fromGroup: llm
 
   - type: web
     name: ml-target
@@ -84,16 +67,7 @@ services:
     plan: starter               # torch + bge-small need ~600 MB RAM; free (512 MB) is too tight
     healthCheckPath: /health
     envVars:
-      - key: CHAT_LLM_MODEL
-        sync: false             # set in the Render dashboard (pinned model id)
-      - key: CHAT_LLM_BASE_URL
-        sync: false
-      - key: CHAT_LLM_API_KEY
-        sync: false             # secret: never in the repo
-      - key: CHAT_LLM_SEED
-        value: ""               # Gemini's OpenAI endpoint rejects `seed`; "" omits it
-      - key: CHAT_LLM_MIN_INTERVAL_S
-        value: "4.2"            # free-tier pacing
+      - fromGroup: llm
 
   - type: web
     name: assistant
@@ -103,6 +77,7 @@ services:
     plan: free
     healthCheckPath: /health
     envVars:
+      - fromGroup: llm
       - key: RAG_URL
         fromService: {type: web, name: rag-bot, property: hostport}
       - key: CHAT_URL
@@ -111,14 +86,24 @@ services:
         fromService: {type: web, name: ml-target, property: hostport}
       - key: ASSISTANT_DATABASE_URL
         fromDatabase: {name: evalcore-db, property: connectionString}
-      - key: ASSISTANT_LLM_MODEL
+
+envVarGroups:
+  # ONE LLM configuration for the whole application (see .env.example). Fill the two keys in
+  # the Render dashboard (Env Groups → llm); nothing secret is in this file.
+  - name: llm
+    envVars:
+      - key: LLM_MODEL
+        value: gemini-3.5-flash-lite
+      - key: LLM_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai
+      - key: LLM_API_KEY
         sync: false
-      - key: ASSISTANT_LLM_BASE_URL
+      - key: LLM_API_KEY_FALLBACK
         sync: false
-      - key: ASSISTANT_LLM_API_KEY
-        sync: false             # secret: never in the repo
-      - key: ASSISTANT_LLM_SEED
-        value: ""
+      - key: LLM_SEED
+        value: ""               # Gemini rejects `seed`
+      - key: LLM_MIN_INTERVAL_S
+        value: "4.2"            # free-tier pacing
 
 databases:
   - name: evalcore-db

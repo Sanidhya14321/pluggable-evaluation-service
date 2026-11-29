@@ -1,7 +1,10 @@
 """Pinned LLM client for the few places code cannot decide (simulated users, judges).
 
-OpenAI-compatible /v1/chat/completions. The model id comes from config (LLM_MODEL) — there
-is no default; temperature is 0; the seed is sent; responses are disk-cached on
+OpenAI-compatible {LLM_BASE_URL}/chat/completions, where the base includes the version path
+(e.g. https://api.openai.com/v1 or …/v1beta/openai): the same LLM_* settings every service
+uses. The model id comes from config (LLM_MODEL), with no default; temperature is 0; the seed
+is sent unless LLM_SEED="" (Gemini rejects it); LLM_API_KEY_FALLBACK is used once the
+provider reports the daily quota exhausted; responses are disk-cached on
 (model, messages), so a re-run is identical and free. Models used are recorded per run."""
 
 import hashlib
@@ -45,7 +48,9 @@ class LLMClient:
     model: str
     base_url: str
     api_key: str = field(default="", repr=False)
+    fallback_api_key: str = field(default="", repr=False)
     seed: int = 42
+    send_seed: bool = True
     cache_dir: Path = Path(".cache/llm")
     timeout_s: float = 60.0
 
@@ -58,6 +63,8 @@ class LLMClient:
             model=model,
             base_url=base.rstrip("/"),
             api_key=os.environ.get("LLM_API_KEY", ""),
+            fallback_api_key=os.environ.get("LLM_API_KEY_FALLBACK", ""),
+            send_seed=os.environ.get("LLM_SEED", "42").strip().lower() not in ("", "none"),
             seed=_RUN_SEED if _RUN_SEED is not None else int(os.environ.get("EVAL_SEED", "42")),
             cache_dir=Path(os.environ.get("LLM_CACHE_DIR", ".cache/llm")),
         )
@@ -73,19 +80,23 @@ class LLMClient:
         )
         return hashlib.sha256(payload.encode()).hexdigest()
 
+    def _post(self, body: dict[str, Any]) -> httpx.Response:
+        headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+        url = f"{self.base_url}/chat/completions"  # the base includes the version path (/v1)
+        return httpx.post(url, json=body, headers=headers, timeout=self.timeout_s)
+
     def complete(self, messages: list[dict[str, Any]]) -> str:
         _USED.add(self.model)
         path = self.cache_dir / f"{self.cache_key(messages)}.json"
         if path.exists():
             return json.loads(path.read_text())["content"]
-        body = {"model": self.model, "messages": messages, "temperature": 0, "seed": self.seed}
-        headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
-        resp = httpx.post(
-            f"{self.base_url}/v1/chat/completions",
-            json=body,
-            headers=headers,
-            timeout=self.timeout_s,
-        )
+        body: dict[str, Any] = {"model": self.model, "messages": messages, "temperature": 0}
+        if self.send_seed:
+            body["seed"] = self.seed
+        resp = self._post(body)
+        if resp.status_code == 429 and "PerDay" in resp.text and self.fallback_api_key:
+            self.api_key, self.fallback_api_key = self.fallback_api_key, ""  # daily quota: switch
+            resp = self._post(body)
         resp.raise_for_status()
         content = resp.json()["choices"][0]["message"]["content"]
         path.parent.mkdir(parents=True, exist_ok=True)

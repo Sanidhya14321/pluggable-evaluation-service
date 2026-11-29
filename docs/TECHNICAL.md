@@ -688,3 +688,26 @@ held-out runs.
   routes, tool calls, citations and estimates. Putting that in the core would make it know
   about tools and routes, against rule 1. This is a deliberate deviation from the brief's
   `/ui/playground` location.
+
+### One LLM configuration for the whole application (user decision)
+- **Five settings, used by every component:** `LLM_MODEL` (gemini-3.5-flash-lite),
+  `LLM_BASE_URL` (including the version path), `LLM_API_KEY`, `LLM_API_KEY_FALLBACK` and
+  `LLM_SEED` (empty for Gemini).
+- **Who reads them:** rag_bot, chat_bot, the assistant (router, composer, summary, slot
+  extraction), the chat plugin's simulated user and judge, and `evalcore/llm.py`. On Render,
+  one env group (`llm`) holds them.
+- **Optional per-service overrides:** `RAG_LLM_`, `CHAT_LLM_`, `ASSISTANT_LLM_`, `CHAT_SIM_`
+  and `CHAT_JUDGE_` prefixes still win when set, so existing setups keep working.
+- **Fallback:** every client uses `LLM_API_KEY` and switches once to `LLM_API_KEY_FALLBACK`
+  when the provider reports the **daily** quota exhausted. A per-minute 429 still waits.
+- **Caching across the switch:** the cache key holds no key, so cached answers stay valid.
+- **Trade-off, stated:** the judge and the simulated user are the same model as the bots
+  under test, so judge bias is possible. Most labels are decided in code (patterns), and every
+  rate's reason names the judge model.
+- **Core change (deliberate):** `evalcore/llm.py` now appends `/chat/completions` to a base
+  that includes the version path, the same convention as every other client, instead of
+  `/v1/chat/completions`. It also omits the seed when `LLM_SEED` is empty and uses the same
+  fallback rule. No plugin used the core client, so no result changes.
+- **`plugins/chat/llm.py` also changed:** its settings fall back to `LLM_*`, and it has the
+  fallback switch. This is after Part 5 step 4, whose "plugins/chat untouched" check was
+  recorded at that step.

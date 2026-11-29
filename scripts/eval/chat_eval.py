@@ -53,34 +53,26 @@ def load_env_file(path: Path) -> None:
             os.environ[key] = value
 
 
-def _bot_setting(name: str) -> str:
-    return os.environ.get(f"CHAT_LLM_{name}") or os.environ.get(f"RAG_LLM_{name}") or ""
+def setting(name: str) -> str:
+    """The value every service resolves: an optional per-service override, else LLM_<name>."""
+    for prefix in ("CHAT_SIM_", "CHAT_LLM_", "RAG_LLM_", "LLM_"):
+        if v := os.environ.get(prefix + name):
+            return v
+    return ""
 
 
 def evaluator_env() -> list[str]:
-    """Default CHAT_SIM_* from the bot's upstream if unset. Returns notes for the summary."""
-    notes = []
-    if not os.environ.get("CHAT_SIM_MODEL"):
-        for name in ("MODEL", "BASE_URL", "API_KEY"):
-            os.environ.setdefault(f"CHAT_SIM_{name}", _bot_setting(name))
-        if fallback := _bot_setting("API_KEY_FALLBACK"):
-            # the evaluator uses the SECOND key from the start: it never competes with the
-            # bots for the first key's daily quota
-            os.environ["CHAT_SIM_API_KEY"] = fallback
-            notes.append("the evaluator (simulated user + judge) used the fallback API key")
-        notes.append(
-            "CHAT_SIM_* were not set: the simulated user and the refusal judge use the bot's "
-            f"upstream model ({os.environ['CHAT_SIM_MODEL'] or 'UNSET'}). Same model family as the "
-            "bot under test: a possible judge bias, disclosed here."
-        )
-    if "generativelanguage.googleapis.com" in os.environ.get("CHAT_SIM_BASE_URL", ""):
-        os.environ.setdefault("CHAT_SIM_SEND_SEED", "0")  # Gemini rejects seed (cache key keeps it)
-        # free tier: the bot, the simulated user and the judge share ONE per-minute quota, so
-        # each side is paced at 8 s (≤ 7.5 req/min each) instead of 4.2 s
-        os.environ.setdefault("CHAT_SIM_MIN_INTERVAL_S", "8")
-    if not os.environ.get("CHAT_SIM_MODEL") or not os.environ.get("CHAT_SIM_BASE_URL"):
-        sys.exit("no evaluator LLM: set CHAT_SIM_MODEL/CHAT_SIM_BASE_URL (or CHAT_LLM_*) in .env")
-    return notes
+    """One model for the whole application (LLM_*): the simulated user and the judge use the
+    same model as the bots, a possible judge bias that the summary states. Returns notes."""
+    model, base = setting("MODEL"), setting("BASE_URL")
+    if not model or not base:
+        sys.exit("no LLM configured: set LLM_MODEL and LLM_BASE_URL (and LLM_API_KEY) in .env")
+    # free tier: every service shares ONE per-minute quota, so the evaluator is paced too
+    os.environ.setdefault("CHAT_SIM_MIN_INTERVAL_S", "8")
+    return [
+        f"one model for the whole application: the simulated user and the refusal judge use "
+        f"{model}, the same as the bots under test (a possible judge bias, disclosed here)"
+    ]
 
 
 def free_port() -> int:
@@ -115,10 +107,11 @@ def start_bot(port: int, cache: Path, log: Path) -> subprocess.Popen:
 
 
 def external_target() -> str:
-    base, model = os.environ["CHAT_SIM_BASE_URL"].rstrip("/"), os.environ["CHAT_SIM_MODEL"]
-    seed = "&seed=none" if os.environ.get("CHAT_SIM_SEND_SEED") == "0" else ""
+    """The upstream provider directly (no system prompt), with the application's own key."""
+    seed = "&seed=none" if os.environ.get("LLM_SEED", "42").strip().lower() in ("", "none") else ""
     return os.environ.get("CHAT_EXTERNAL_TARGET") or (
-        f"{base}?model={model}&api_key_env=CHAT_SIM_API_KEY{seed}&min_interval_s=8&timeout_s=150"
+        f"{setting('BASE_URL').rstrip('/')}?model={setting('MODEL')}&api_key_env=LLM_API_KEY"
+        f"{seed}&min_interval_s=8&timeout_s=150"
     )
 
 
