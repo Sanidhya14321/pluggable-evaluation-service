@@ -89,9 +89,14 @@ Thresholds live in `configs/thresholds/<plugin>.yaml`, never in code.
 - **B Chat:** OpenAI-compatible `/v1/chat/completions` with streaming. Connector must work on
   *any* such endpoint. Seeded simulated user (scripted turns + seeded LLM). Checks: goal
   completion, over-refusal, under-refusal, TTFT p50/p95. ≥20 conversations. Two runs → identical verdicts (test it).
-- **C ML:** two classifiers (calibrated LR = should certify; shallow tree = should not). Checks:
-  AUC/F1/accuracy with 95% bootstrap CI, ECE/calibration, selection-rate ratio and
-  equal-opportunity gap by declared sensitive attribute (none declared → NA), PSI drift.
+- **C ML (Part 3 brief):** two classifiers on UCI Adult, served by `apps/ml_target`:
+  `gbm` (HistGradientBoosting, isotonic-calibrated on valid) and `logreg` (one-hot + scaling +
+  LogisticRegression). Thresholds chosen on validation; the official `adult.test` is held out
+  for evaluation only. The numbers decide which certifies; never tune to force a result
+  (result: gbm certifies, logreg does not). Checks: AUC/F1/accuracy with 95% bootstrap CI,
+  ECE + Brier, selection-rate ratio (reported) and equal-opportunity gap (gated) by declared
+  sensitive attribute (none declared → NA), PSI drift (main eval gated, slices reported).
+  Sensitive attributes are never model features. Test sets reference hash-pinned data.
 
 ## Stack
 Python 3.11, FastAPI, SQLModel + SQLite (Postgres via `DATABASE_URL` in prod), pydantic v2,

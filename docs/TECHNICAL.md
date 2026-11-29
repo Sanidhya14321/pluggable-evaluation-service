@@ -338,8 +338,8 @@ held-out runs.
   number.
 - **CLAUDE.md's Option C text differs from the Part 3 brief.** CLAUDE.md says "calibrated LR =
   should certify; shallow tree = should not". The brief specifies gbm (calibrated HGB) and
-  logreg, and lets the numbers decide. The brief was followed. CLAUDE.md has not been edited;
-  that is left to the user.
+  logreg, and lets the numbers decide. The brief was followed, and CLAUDE.md was updated to
+  match at the user's request (2026-11-29).
 - **`ml@0.2.1`** also treats placeholder group values (`""`, `?`, `missing`, `nan`, `None`) in the
   sensitive column as missing, so they are excluded and counted, not measured as a group
   (core-guardian re-check). The published reports were produced by `0.2.0`. They are
