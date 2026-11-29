@@ -119,3 +119,19 @@ def test_core_client_uses_the_same_base_url_convention_and_omits_seed(
     assert sent[0][0] == f"{GEMINI}/chat/completions" and "seed" not in sent[0][1]
     assert [h["Authorization"] for _, _, h in sent] == ["Bearer k1", "Bearer k2"]
     assert json.loads((next(tmp_path.iterdir())).read_text())["content"] == "hi"
+
+
+def test_plugin_llm_models_are_recorded_on_the_run(shared_env, tmp_path):
+    """R32: a plugin's judge/simulator model id reaches Run.llm_model (and the report header),
+    also when the answer comes from the cache."""
+    from evalcore import llm
+    from plugins.chat.llm import PinnedLLM
+
+    c = PinnedLLM.from_env("CHAT_JUDGE")
+    c.cache_dir = tmp_path
+    key = c.cache_key([{"role": "user", "content": "q"}], 1)
+    (tmp_path / f"{key}.json").write_text(json.dumps({"content": "cached"}))
+    llm.start_run(42)
+    assert c.complete([{"role": "user", "content": "q"}], 1)[0] == "cached"
+    assert llm.used_models() == ["gemini-3.5-flash-lite"]
+    llm.end_run()

@@ -1,0 +1,98 @@
+[
+  {
+    "req": "R18",
+    "claim": "rag/policies has \u2265 30 cases (36), \u2265 8 unanswerable (10)",
+    "status": "PASS",
+    "evidence": "testsets/rag/policies/v1.json"
+  },
+  {
+    "req": "R18",
+    "claim": "every rag/policies case is human-reviewed",
+    "status": "PASS",
+    "evidence": "rag/policies@v1 checksum 2af6e587402d"
+  },
+  {
+    "req": "R16/R17",
+    "claim": "precision@k, recall, MRR and refusal checks in the run (context_precision_at_k, context_recall, mrr, refusal_accuracy, refusal_correct)",
+    "status": "PASS",
+    "evidence": "run 657f3ec24bb5 (docs/examples/rag/after-review/baseline.json)"
+  },
+  {
+    "req": "R19",
+    "claim": "a failure reason names the retrieved doc AND the doc holding the answer",
+    "status": "PASS",
+    "evidence": "run 543bc7e91bd8 q24: rank-aware precision 0.00 (precision@2 0.00); retrieved 1 chunk from Company Events and Team Budget Policy (PO\u2026"
+  },
+  {
+    "req": "R24",
+    "claim": "chat/banking has \u2265 20 conversations (24), all reviewed",
+    "status": "PASS",
+    "evidence": "testsets/chat/banking/v1.json"
+  },
+  {
+    "req": "R23",
+    "claim": "goal completion, over/under-refusal, TTFT p50/p95 present",
+    "status": "PASS",
+    "evidence": "run e80a3cd3a4f9 (docs/examples/chat/faq.json)"
+  },
+  {
+    "req": "R24",
+    "claim": "determinism test passes (in-process + recorded reruns)",
+    "status": "PASS",
+    "evidence": "tests/plugins/chat/test_determinism.py: ..                                                                       [100%]"
+  },
+  {
+    "req": "R21",
+    "claim": "an example run against a second, external endpoint exists",
+    "status": "PASS",
+    "evidence": "docs/examples/chat/external.json (Gemini directly, zero plugin changes)"
+  },
+  {
+    "req": "R25",
+    "claim": "two models evaluated (gbm, logreg)",
+    "status": "PASS",
+    "evidence": "runs 7162b2502117, 924ba7827ca1"
+  },
+  {
+    "req": "R26",
+    "claim": "auc / f1 / accuracy each with a 95% CI",
+    "status": "PASS",
+    "evidence": "auc 0.926 [0.9214593792034753, 0.929818966843917]; f1 0.718 [0.7064735206289997, 0.7294662226014765]; accuracy 0.869 [0.8635833179780111, 0.8738406731773233]"
+  },
+  {
+    "req": "R27",
+    "claim": "calibration: ECE and Brier reported",
+    "status": "PASS",
+    "evidence": "ECE 0.0134 (CI 0.010\u20130.018), 15 equal-frequency bins; Brier 0.0888. Reliability, mean pred\u2026"
+  },
+  {
+    "req": "R28",
+    "claim": "fairness metrics measured on adult_test (sex declared)",
+    "status": "PASS",
+    "evidence": "selection_rate_ratio fail 0.351; equal_opportunity_gap pass 0.055"
+  },
+  {
+    "req": "R28",
+    "claim": "fairness NA with value null on adult_test_no_sensitive",
+    "status": "PASS",
+    "evidence": "run 679e83a66ee5: no sensitive attribute declared"
+  },
+  {
+    "req": "R29",
+    "claim": "PSI with bands; the drifted slice is flagged",
+    "status": "PASS",
+    "evidence": "max_psi: max_psi 0.004 (stable) over 12 features, 16,281 eval vs 26,0\u2026; psi_slices fail"
+  },
+  {
+    "req": "R32",
+    "claim": "the judge model id is named in the chat report's check reasons",
+    "status": "PASS",
+    "evidence": "docs/examples/chat/faq.json goal_completion_rate reason"
+  },
+  {
+    "req": "R32",
+    "claim": "the judge model id is on the Run record / report header",
+    "status": "PENDING",
+    "evidence": "run.llm_model = None \u2014 recorded runs predate evalcore.llm.record_used; PENDING the rerun with the new key"
+  }
+]

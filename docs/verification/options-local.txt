@@ -1,0 +1,18 @@
+PASS     R18      rag/policies has ≥ 30 cases (36), ≥ 8 unanswerable (10)                                                                                  testsets/rag/policies/v1.json
+PASS     R18      every rag/policies case is human-reviewed                                                                                                rag/policies@v1 checksum 2af6e587402d
+PASS     R16/R17  precision@k, recall, MRR and refusal checks in the run (context_precision_at_k, context_recall, mrr, refusal_accuracy, refusal_correct)  run 657f3ec24bb5 (docs/examples/rag/after-review/baseline.json)
+PASS     R19      a failure reason names the retrieved doc AND the doc holding the answer                                                                  run 543bc7e91bd8 q24: rank-aware precision 0.00 (precision@2 0.00); retrieved 1 chunk from Company Events and Team Budget Policy (PO…
+PASS     R24      chat/banking has ≥ 20 conversations (24), all reviewed                                                                                   testsets/chat/banking/v1.json
+PASS     R23      goal completion, over/under-refusal, TTFT p50/p95 present                                                                                run e80a3cd3a4f9 (docs/examples/chat/faq.json)
+PASS     R24      determinism test passes (in-process + recorded reruns)                                                                                   tests/plugins/chat/test_determinism.py: ..                                                                       [100%]
+PASS     R21      an example run against a second, external endpoint exists                                                                                docs/examples/chat/external.json (Gemini directly, zero plugin changes)
+PASS     R25      two models evaluated (gbm, logreg)                                                                                                       runs 7162b2502117, 924ba7827ca1
+PASS     R26      auc / f1 / accuracy each with a 95% CI                                                                                                   auc 0.926 [0.9214593792034753, 0.929818966843917]; f1 0.718 [0.7064735206289997, 0.7294662226014765]; accuracy 0.869 [0.8635833179780111, 0.8738406731773233]
+PASS     R27      calibration: ECE and Brier reported                                                                                                      ECE 0.0134 (CI 0.010–0.018), 15 equal-frequency bins; Brier 0.0888. Reliability, mean pred…
+PASS     R28      fairness metrics measured on adult_test (sex declared)                                                                                   selection_rate_ratio fail 0.351; equal_opportunity_gap pass 0.055
+PASS     R28      fairness NA with value null on adult_test_no_sensitive                                                                                   run 679e83a66ee5: no sensitive attribute declared
+PASS     R29      PSI with bands; the drifted slice is flagged                                                                                             max_psi: max_psi 0.004 (stable) over 12 features, 16,281 eval vs 26,0…; psi_slices fail
+PASS     R32      the judge model id is named in the chat report's check reasons                                                                           docs/examples/chat/faq.json goal_completion_rate reason
+PENDING  R32      the judge model id is on the Run record / report header                                                                                  run.llm_model = None — recorded runs predate evalcore.llm.record_used; PENDING the rerun with the new key
+
+16 rows: 15 PASS, 1 PENDING, 0 FAIL

@@ -35,6 +35,13 @@ def end_run() -> None:
     _RUN_SEED = None
 
 
+def record_used(model: str) -> None:
+    """For LLM clients that live in a plugin (e.g. a judge on a provider this client can't
+    reach): record the pinned model id so the Run, and the report header, name it (rule 9)."""
+    if model:
+        _USED.add(model)
+
+
 def used_models() -> list[str]:
     return sorted(_USED)
 

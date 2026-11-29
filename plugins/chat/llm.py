@@ -24,6 +24,7 @@ from typing import Any
 
 import httpx
 
+from evalcore import llm as core_llm
 from evalcore.testsets import canonical_json
 
 FALLBACK = {"CHAT_JUDGE": "CHAT_SIM"}
@@ -102,7 +103,9 @@ class PinnedLLM:
         return hashlib.sha256(canonical_json(payload).encode()).hexdigest()
 
     def complete(self, messages: list[dict[str, str]], seed: int) -> tuple[str, str]:
-        """(content, cache_key). A cache hit makes no network call."""
+        """(content, cache_key). A cache hit makes no network call. The pinned model id is
+        recorded on the Run either way (it decided the result, cached or not)."""
+        core_llm.record_used(self.model)
         key = self.cache_key(messages, seed)
         path = self.cache_dir / f"{key}.json"
         if path.exists():

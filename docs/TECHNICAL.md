@@ -711,3 +711,8 @@ held-out runs.
 - **`plugins/chat/llm.py` also changed:** its settings fall back to `LLM_*`, and it has the
   fallback switch. This is after Part 5 step 4, whose "plugins/chat untouched" check was
   recorded at that step.
+- **`evalcore.llm.record_used(model)`** (Part 6, a small generic core API): plugin-owned LLM
+  clients, such as the chat plugin's judge and simulated user on a provider the core client
+  doesn't call, record their pinned model id. `Run.llm_model` and the report header then name
+  it (rule 9 and R32), cached answer or not. Runs recorded before this change show
+  `llm_model = None`, and their judge model is named only in the check reasons.
