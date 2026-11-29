@@ -194,11 +194,7 @@ def llm_ids() -> None:
         "the judge model id is on the Run record / report header",
         True if recorded else None,
         f"run.llm_model = {recorded!r}"
-        + (
-            ""
-            if recorded
-            else " — recorded runs predate evalcore.llm.record_used; PENDING the rerun with the new key"
-        ),
+        + ("" if recorded else " (recorded runs predate evalcore.llm.record_used; rerun needed)"),
     )
 
 
@@ -218,7 +214,8 @@ def main() -> None:
         out = Path(sys.argv[sys.argv.index("--json") + 1])
         out.write_text(
             json.dumps(
-                [dict(zip(("req", "claim", "status", "evidence"), r)) for r in ROWS], indent=2
+                [dict(zip(("req", "claim", "status", "evidence"), r, strict=True)) for r in ROWS],
+                indent=2,
             )
         )
     sys.exit(1 if fails else 0)
