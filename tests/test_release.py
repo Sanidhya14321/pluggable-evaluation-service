@@ -233,3 +233,25 @@ def test_a_run_with_error_results_is_never_reused(env, monkeypatch):
     assert not broken["certified"]
     again = body(release.run_release(eng, manifest(env, [comp("g", "good")])))["components"][0]
     assert not again["reused"]  # the outage run is not frozen into later releases
+
+
+def test_reuse_never_falls_back_to_an_older_run_when_the_latest_errored(env, monkeypatch):
+    """Regression (Part 6 release run): the latest run errored, and reuse fell back to an OLDER
+    clean run made under other settings. Only the latest matching run may be reused."""
+    from tests import fakes
+
+    eng = db.get_engine()
+    real_get = release.registry.get_plugin
+    old = body(release.run_release(eng, manifest(env, [comp("g", "good")])))["components"][0]
+    assert old["certified"] and old["run_id"]
+    broken_plugin = fakes.make(fail_ids={"a"})
+    monkeypatch.setattr(release.registry, "get_plugin", lambda name: broken_plugin)
+    monkeypatch.setattr(release.runner.registry, "get_plugin", lambda name: broken_plugin)
+    broken = body(release.run_release(eng, manifest(env, [comp("g", "good")]), force=True))
+    assert not broken["components"][0]["certified"] and broken["components"][0]["run_id"]
+    monkeypatch.setattr(release.registry, "get_plugin", real_get)  # restore ONLY these two
+    monkeypatch.setattr(release.runner.registry, "get_plugin", real_get)
+    again = body(release.run_release(eng, manifest(env, [comp("g", "good")])))["components"][0]
+    assert again["run_id"] is not None and again["certified"]  # a real new run, not an error row
+    assert not again["reused"]
+    assert again["run_id"] not in (old["run_id"], broken["components"][0]["run_id"])

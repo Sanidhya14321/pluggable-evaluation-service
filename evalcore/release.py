@@ -135,13 +135,13 @@ def find_reusable(engine: Engine, c: Component, checksum: str, config_hash: str)
             )
             .order_by(Run.started_at.desc(), Run.id.desc())  # type: ignore[attr-defined]
         )
-        for run in s.exec(stmt):
-            errored = s.exec(
-                select(Result.id).where(Result.run_id == run.id, Result.status == "error")
-            ).first()
-            if errored is None:  # a run spoiled by an outage is never reused
-                return run
-        return None
+        latest = s.exec(stmt).first()  # only the LATEST matching run is a candidate:
+        if latest is None:  # falling back to an older one could revive a run made under
+            return None  # settings that the latest run has since replaced
+        errored = s.exec(
+            select(Result.id).where(Result.run_id == latest.id, Result.status == "error")
+        ).first()
+        return None if errored is not None else latest  # a spoiled run is rerun, never reused
 
 
 def _component(engine: Engine, c: Component, seed: int, force: bool) -> dict[str, Any]:

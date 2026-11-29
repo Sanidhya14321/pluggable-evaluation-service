@@ -87,7 +87,7 @@ def main() -> None:
                 "rag_bot.app:app",
                 "apps/rag_bot",
                 PORTS["rag"],
-                {**common, "RAG_LLM_MIN_INTERVAL_S": RAG_PACE, "RAG_LLM_RATE_LIMIT_BUDGET_S": "60"},
+                {**common, "RAG_LLM_MIN_INTERVAL_S": RAG_PACE, "RAG_LLM_RATE_LIMIT_BUDGET_S": "15"},
                 logs / "rel_rag.log",
             )
         )
@@ -151,7 +151,9 @@ def main() -> None:
         codes = {
             # force: never reuse a run made under other settings (e.g. an aborted attempt);
             # the core release then reuses THESE runs (same checksum + version + config)
-            "full": release("full", "releases/local-full.yaml", force=True),
+            # not forced: each component reuses its latest clean run with the same key, and a
+            # component whose latest run errored is rerun (release.find_reusable)
+            "full": release("full", "releases/local-full.yaml", force="--force" in sys.argv),
             "core": release("core", "releases/local-core.yaml"),
         }
     finally:

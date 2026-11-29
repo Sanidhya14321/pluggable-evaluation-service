@@ -46,7 +46,7 @@ filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-extend-exclude = ["*.md", "**/*.md"]
+extend-exclude = ["*.md", "**/*.md", ".claude"]  # .claude/worktrees: other sessions' scratch trees
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
