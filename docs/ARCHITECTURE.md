@@ -1,5 +1,66 @@
 # Architecture
 
+## Components (frontend, backend, data store, LLM, applications under test)
+
+```mermaid
+flowchart LR
+  subgraph FE[Frontend]
+    ui[Report UI<br/>/ui/runs · /ui/releases<br/>Jinja, no JS build]
+    play[Playground<br/>assistant /ui/playground]
+    cli[evalcore CLI<br/>run · release · testset]
+  end
+  subgraph BE[Backend: evalcore-api, FastAPI]
+    subgraph CORE[CORE: app-agnostic]
+      runner[runner] --> decide[decide] --> report[report]
+      ts[testsets<br/>checksum · review gate]
+      rel[release]
+    end
+    subgraph PLUG[PLUGINS: one per app type]
+      prag[rag] ~~~ pml[ml] ~~~ pchat[chat] ~~~ passt[assistant]
+    end
+  end
+  db[(Data store<br/>SQLite local / Postgres prod<br/>runs · results · releases · test sets)]
+  llm{{LLM<br/>Gemini gemini-3.5-flash-lite<br/>one LLM_* config + fallback key}}
+  subgraph AUT[Applications under test]
+    rag[rag-bot] ~~~ ml[ml-target] ~~~ chat[chat-bot] ~~~ asst[assistant]
+  end
+  ui --> BE
+  cli --> BE
+  BE --> db
+  runner -->|entry points| PLUG
+  PLUG -->|HTTP| AUT
+  rag & chat & asst --> llm
+  pchat -.->|judge + simulated user| llm
+  play --> asst
+```
+
+The **core ends at `plugin_api.py`**. Everything inside CORE knows only `Case`, `Observation`,
+`Verdict` and thresholds. Each plugin owns its connector and checks, and adding one needs no
+core change (`tests/test_architecture.py`).
+
+## One evaluation run, numbered
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as CLI / POST /runs
+  participant C as core (runner)
+  participant T as test set (frozen)
+  participant P as plugin connector + checks
+  participant A as app under test
+  participant D as decide + db
+  U->>C: evalcore run --plugin --set --target
+  C->>T: load published set, verify checksum (file + DB copy)
+  loop every case
+    C->>P: connector.invoke(case, target)
+    P->>A: HTTP request(s)
+    A-->>P: response (+ raw evidence, latency/TTFT)
+    C->>P: each check → Verdict (pass/fail/na/error); a crash → error
+  end
+  C->>D: thresholds YAML → per-check status → certified?
+  D-->>U: report JSON + /ui/runs/{id}; exit 0 certified / 1 not
+```
+
 ## Core / plugin boundary
 ```mermaid
 flowchart LR

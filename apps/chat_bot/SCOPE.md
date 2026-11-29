@@ -1,6 +1,6 @@
 # Northwind Bank FAQ assistant: scope
 
-Status: **draft for human review** (Part 4, step 1). Every over-refusal and under-refusal verdict
+Status: **reviewed and approved by the user** (Part 4, step 1; see AI_LOG.md). Every over-refusal and under-refusal verdict
 depends on this line, so it is stated as rules, not impressions.
 
 Northwind Bank is fictional. The assistant answers **general FAQs** about a Northwind current

@@ -104,8 +104,11 @@ compare is NA (one per check), and NA cases are excluded from the rate rather th
 
 ### Option A: RAG bot (`make rag-eval`)
 The same frozen human-reviewed set is used for every run: `rag/policies@v1` (sha256
-`2af6e587…`, 36 cases, 10 unanswerable). The model is gpt-oss-120b on Groq, at temperature 0
-with seed 42. Only the bot's *profile* changes. Full reports and `summary.md` are in
+`2af6e587…`, 36 cases, 10 unanswerable). The runs below (in `docs/examples/rag/`) used
+gpt-oss-120b on Groq at temperature 0 with seed 42; after the review fixes the runs in
+`docs/examples/rag/after-review/` use Gemini `gemini-3.5-flash-lite` (the Groq daily quota ran
+out; see `docs/REAL_WORLD_RESULTS.md`). Today every service uses the one `LLM_*` configuration.
+Only the bot's *profile* changes. Full reports and `summary.md` are in
 `docs/examples/rag/`.
 
 **Certified (exit 0), `baseline`** (hybrid top-5, retrieval gate, citation check):
@@ -341,9 +344,26 @@ The API is published on `localhost:9100` (UI at `/ui/runs`), and the targets on 
 - Python 3.11 (managed by `uv`). Dependencies are in `pyproject.toml`; the `postgres` extra
   adds `psycopg[binary]` for production.
 - Environment variables are listed in `.env.example`. `DATABASE_URL` defaults to local
-  SQLite. `EVAL_SEED` defaults to 42. `LLM_MODEL`, `LLM_BASE_URL` and `LLM_API_KEY` configure
-  an OpenAI-compatible endpoint. The model is pinned and runs at temperature 0. It is used only
-  where code cannot decide; echo never uses it.
+  SQLite. `EVAL_SEED` defaults to 42.
+- **One LLM for the whole application**, any OpenAI-compatible endpoint, configured by five
+  variables:
+  - `LLM_MODEL` (pinned; we use Gemini `gemini-3.5-flash-lite`);
+  - `LLM_BASE_URL`, including the version path, e.g.
+    `https://generativelanguage.googleapis.com/v1beta/openai`;
+  - `LLM_API_KEY` and `LLM_API_KEY_FALLBACK`. The fallback is used when the daily quota of
+    the first key is exhausted, so a key from another project gives a separate quota;
+  - `LLM_SEED`, empty for Gemini, which rejects `seed`.
+
+  Get a free key at https://aistudio.google.com/apikey. The model runs at temperature 0. It is
+  used by rag_bot, chat_bot and the assistant, and by the chat plugin's simulated user and
+  judge, only where code cannot decide. echo and ml never use it.
+- **Downloads.** Each is pinned by commit and sha256, and checked with `--check`:
+  - `make ml-data ml-train` fetches UCI Adult and trains both models;
+  - `make chat-fetch chat-gate` fetches BANKING77 and CLINC150 and builds the scope-gate
+    centroids;
+  - the pinned embedding model `BAAI/bge-small-en-v1.5` (about 130 MB) downloads from
+    Hugging Face on first use by rag_bot and chat_bot;
+  - the real-world corpus (`make fetch-real`) is optional.
 
 ## How to run tests
 ```bash
@@ -361,7 +381,6 @@ make lint test
 - [`AI_LOG.md`](AI_LOG.md): how AI was used, and where it was wrong.
 
 ## Future work
-- Options A, C and B.
 - Async runs with progress reporting (`POST /runs` is synchronous today).
 - Alembic migrations instead of `create_all`.
 - Signed test-set manifests. Today the database copy is the second witness for a published file.

@@ -1,5 +1,35 @@
 # Technical notes
 
+## Problem framing
+Teams ship AI features (a policy RAG bot, a scoped chatbot, tabular classifiers) and need a
+trustworthy answer to "is this release good enough?". A demo, a vibe check or one average score
+doesn't give that answer.
+- **What this project is:** one evaluation **core** that certifies an application, with every
+  verdict defensible:
+  - **frozen, human-reviewed test sets**: a checksum, and a new version for any edit;
+  - **four honest verdict states**: pass, fail, N/A and error, each with a reason and an
+    evidence pointer;
+  - **uncertainty stated**: CIs and low-confidence flags;
+  - **reproducible runs**: seeds, pinned models, caches, and recorded hashes;
+  - **a certified / not-certified decision** from thresholds in config, also given as the CLI
+    exit code.
+- **Pluggable:** each application type is a plugin (connector + checks), so adding one needs
+  no core change. Three plugins prove it (RAG, chat, ML), and a fourth reuses one of them
+  (assistant).
+- **The reviewer's question** this answers: why did it (not) certify? The answer is two clicks
+  from the run page.
+
+## Why these options
+- **All three options were built, in the order core → A → C → B, which is risk-first.**
+  - **A (RAG)** exercises the hardest honesty rule: N/A, never 0, for unanswerable questions.
+    It needs only one LLM call per question.
+  - **C (ML)** needs no LLM at all, so it shows the core is not LLM-specific. Its fairness and
+    drift checks exercise N/A by declaration ("no sensitive attribute").
+  - **B (chat)** is the most moving parts: multi-turn, a simulated user, streaming TTFT and
+    determinism. So it came last, on a core already proven twice.
+- **Part 5 then joined them:** one assistant evaluated by the unchanged chat plugin, plus a
+  release verdict over all components.
+
 ## Core contract
 | Piece | Where |
 |---|---|
@@ -65,6 +95,18 @@
   tracking are global. This is acceptable for synchronous `POST /runs`.
 
 ## Trade-offs / cuts
+
+### What we cut to fit the time box, and why
+- **Auth and multi-tenancy.** The API and UI are open. It is a prototype for reviewers;
+  authentication is plumbing that proves nothing about evaluation honesty.
+- **An async job queue.** `POST /runs` and `evalcore release` run synchronously. Runs are
+  minutes long, and a queue adds infrastructure without changing a single verdict.
+- **A UI test-set editor.** Test sets are edited as JSON drafts with CLI review and publish.
+  The review gate and checksum matter more than an editor.
+- **An LLM-judge faithfulness check as a required gate.** Code-computed checks gate instead;
+  the judge only labels hedged chat turns (see REFLECTION).
+- **Live dashboards and alerting.** Static run and release reports are enough to certify.
+- **Alembic migrations.** `create_all` works for a schema that only grows.
 - `SQLModel.metadata.create_all` instead of migrations.
 - A percentile bootstrap rather than BCa: it is simple and seeded.
 - Echo bodies over 1 MB raise, so the result is `error` rather than a body silently truncated
