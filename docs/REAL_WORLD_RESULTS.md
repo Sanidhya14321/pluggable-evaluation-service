@@ -234,11 +234,14 @@ The same test set (`rag/real_policies@2`), the same evaluator and thresholds, an
 **Synthetic corpus on the fixed bot** (`docs/examples/rag/after-review/`, same model):
 - **Baseline: CERTIFIED** (exit 0). Every check passes: precision 0.981, recall 1, MRR 0.981,
   0 wrong answers, 0 over-refusals, p95 4,678 ms.
-- **The naive run is pending.** It hit the Gemini free tier's rate limit (probably the daily
-  limit) after about 330 calls today. The circuit breaker stopped it after 4 real calls instead
-  of 33. Resume it with:
-  `python scripts/rag_eval.py --corpus synthetic --out docs/examples/rag/after-review --resume`
-  This re-runs only naive and keeps the baseline (no calls repeated).
+- **Naive: NOT CERTIFIED (exit 1), but only on latency.** p95 was 9.2 s against the 6 s gate.
+  The run was resumed with `--resume` after the free-tier quota reset, keeping the baseline, with
+  0 connector errors. On every quality gate naive *passes*: recall 0.942, MRR 0.962, 1/25 wrong
+  answers (0.04, under 0.05) and 1/26 over-refused. Its p95 was about twice the baseline's under
+  the same 4.2 s pacing, which most likely comes from provider rate-limit waits during that run.
+  The client does not log 429 waits, so this is not verified. **So on Gemini the synthetic set
+  does not separate naive from baseline on quality.** The "not certified" result is real, but
+  it is about latency.
 - **⚠ Naive is marginal on this model.** In the first post-fix run, which used the earlier
   prompt, synthetic naive *certified*: 1/25 wrong answers = 0.04, under the 0.05 gate. On Groq's
   gpt-oss it had failed with 2/26. So naive's "should not certify" role on the synthetic corpus
