@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Checksum } from "@/components/client-bits";
+import { StatusBadge } from "@/components/honesty";
 import { EmptyState } from "@/components/states";
 import { Card, Muted, PageHeader } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
@@ -57,8 +58,19 @@ export default async function TestSets() {
                               v{v.version}
                               {i === 0 ? <span className="ml-2 text-xs text-muted-fg">latest</span> : null}
                             </td>
-                            <td className="py-1 pr-4">{v.checksum ? <Checksum value={v.checksum} /> : <Muted>none</Muted>}</td>
-                            <td className="py-1 pr-4">{v.cases}</td>
+                            <td className="py-1 pr-4">
+                              {v.error ? (
+                                <span className="inline-flex items-center gap-2 text-error-fg">
+                                  <StatusBadge status="error" />
+                                  <span className="text-xs break-words">{v.error}</span>
+                                </span>
+                              ) : v.checksum ? (
+                                <Checksum value={v.checksum} />
+                              ) : (
+                                <Muted>none</Muted>
+                              )}
+                            </td>
+                            <td className="py-1 pr-4">{v.cases ?? <Muted>—</Muted>}</td>
                             <td className="py-1 whitespace-nowrap">{fmtTime(v.published_at)}</td>
                           </tr>
                         ))}

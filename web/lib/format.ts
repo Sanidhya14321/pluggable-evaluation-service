@@ -20,11 +20,16 @@ export function fmtCi(ci: [number, number], name = ""): string {
 /** The threshold as written in the config, e.g. "≥ 0.85", "≤ 500 ms", "pass rate ≥ 100%". */
 export function fmtThreshold(t: Threshold, name = ""): string | null {
   if (!t) return null;
+  const bounds = (b: { min?: number | undefined; max?: number | undefined } | undefined) =>
+    [
+      ...(b?.min !== undefined ? [`≥ ${fmtValue(b.min, name)}`] : []),
+      ...(b?.max !== undefined ? [`≤ ${fmtValue(b.max, name)}`] : []),
+    ].join(" and ");
   const parts: string[] = [];
-  if (t.min !== undefined) parts.push(`≥ ${fmtValue(t.min, name)}`);
-  if (t.max !== undefined) parts.push(`≤ ${fmtValue(t.max, name)}`);
+  if (bounds(t)) parts.push(bounds(t));
   if (t.min_pass_rate !== undefined) parts.push(`pass rate ≥ ${Math.round(t.min_pass_rate * 100)}%`);
-  return parts.length ? parts.join(" and ") : null;
+  if (bounds(t.per_case)) parts.push(`(each case ${bounds(t.per_case)})`);
+  return parts.length ? parts.join(" ") : null;
 }
 
 export function shortHash(h: string, n = 12): string {

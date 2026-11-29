@@ -125,15 +125,20 @@ class CheckSummary(BaseModel):
     low_confidence: bool = False
     # The threshold in force when this decision was made ({min, max, min_pass_rate}); None on
     # decisions recorded before it was stored. The report shows it, it never recomputes it.
-    threshold: dict[str, float] | None = None
+    threshold: dict[str, Any] | None = None
 
 
-def threshold_of(cfg: dict[str, Any], level: str) -> dict[str, float]:
-    """{} means "recorded: no numeric bound" (the check's own pass/fail decides); None on a
-    CheckSummary means the decision predates recording thresholds."""
-    out = {k: float(cfg[k]) for k in ("min", "max", "min_pass_rate") if k in cfg}
-    if level == "case":
-        out.setdefault("min_pass_rate", 1.0)  # the default applied by summarize_case_level
+def threshold_of(cfg: dict[str, Any], level: str) -> dict[str, Any]:
+    """The threshold, saying which value each bound applies to.
+    Run level: {min?, max?} on the check's value. Case level: {min_pass_rate} on the summary
+    value (a pass rate) plus {per_case: {min?, max?}} applied to each case's own value.
+    {} = recorded, no numeric bound; None on a CheckSummary = decided before recording."""
+    bounds = {k: float(cfg[k]) for k in ("min", "max") if k in cfg}
+    if level != "case":
+        return bounds
+    out: dict[str, Any] = {"min_pass_rate": float(cfg.get("min_pass_rate", 1.0))}
+    if bounds:
+        out["per_case"] = bounds
     return out
 
 
@@ -228,19 +233,21 @@ def decide(
                 n=len(conn),
                 counts=_counts(conn),
                 reason=f"connector failed on {len(conn)} case(s)",
+                threshold={},  # a pass/fail gate: any connector failure blocks
             )
         )
     for name in sorted(set(levels) | set(thresholds)):
         cfg, rows = thresholds.get(name, {}), by_check.get(name, [])
+        level = levels.get(name, "?")  # "?": configured but never ran (no level known)
         if not rows:
             summaries.append(
                 CheckSummary(
                     name=name,
-                    level=levels.get(name, "?"),
+                    level=level,
                     required=cfg.get("required", True),
                     status="fail",
                     reason="configured check produced no results (renamed or removed?)",
-                    threshold=threshold_of(cfg, levels.get(name, "run")),
+                    threshold=threshold_of(cfg, level),
                 )
             )
         elif levels.get(name) == "run":

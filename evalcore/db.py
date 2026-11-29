@@ -110,8 +110,13 @@ def add_missing_columns(engine: Engine) -> list[str]:
             # identifiers and type come from our own model metadata, never from input
             ddl = col.type.compile(dialect=engine.dialect)
             stmt = f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {ddl}'  # nosec B608
-            with engine.begin() as conn:
-                conn.execute(DDL(stmt))
+            try:
+                with engine.begin() as conn:
+                    conn.execute(DDL(stmt))
+            except Exception:  # another replica may have added it first: re-check, else raise
+                if col.name not in {c["name"] for c in inspect(engine).get_columns(table.name)}:
+                    raise
+                continue
             added.append(f"{table.name}.{col.name}")
     return added
 

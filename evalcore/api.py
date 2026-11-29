@@ -103,7 +103,12 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         for name in testsets.names():
             versions = []
             for v in testsets.published_versions(name):
-                ts = testsets.load_published(name, v)
+                try:
+                    ts = testsets.load_published(name, v)
+                except testsets.TestSetError as exc:  # a tampered file: shown, not hidden
+                    versions.append({"version": v, "checksum": None, "published_at": None,
+                                     "cases": None, "plugin": None, "error": str(exc)})  # fmt: skip
+                    continue
                 versions.append(
                     {
                         "version": v,
@@ -111,6 +116,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                         "published_at": ts.published_at,
                         "cases": len(ts.cases),
                         "plugin": ts.plugin,
+                        "error": None,
                     }
                 )
             draft = None
@@ -122,9 +128,12 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     @app.get("/testsets/{name:path}/draft")
     def testset_draft(name: str) -> dict:
-        if not testsets.has_draft(name):
-            raise HTTPException(404, f"{name} has no draft")
-        return testsets.draft_view(name)
+        try:
+            if testsets.has_draft(name):
+                return testsets.draft_view(name)
+        except testsets.TestSetError:
+            pass  # invalid or out-of-root name: same answer as "no draft" (no path oracle)
+        raise HTTPException(404, "no such draft")
 
     @app.post("/runs", status_code=201)
     def create_run(req: RunRequest) -> dict:

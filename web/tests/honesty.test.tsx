@@ -68,6 +68,13 @@ describe("formatting only", () => {
     expect(fmtThreshold({ max: 500 }, "latency_p95_ms")).toBe("≤ 500 ms");
     expect(fmtThreshold({ min_pass_rate: 1 })).toBe("pass rate ≥ 100%");
     expect(fmtThreshold({ min: 0.8, max: 1 })).toBe("≥ 0.8 and ≤ 1");
+    expect(fmtThreshold({ min_pass_rate: 1, per_case: { min: 0.6 } })).toBe("pass rate ≥ 100% (each case ≥ 0.6)");
+  });
+
+  it("a per-case bound is never drawn on the pass-rate axis", () => {
+    render(<CiBar value={0.96} ci={[0.88, 1]} threshold={{ min_pass_rate: 1, per_case: { min: 0.6 } }} name="mrr" />);
+    expect(screen.getByRole("img")).toHaveAccessibleName("value 0.96, 95% CI 0.88 – 1, threshold pass rate ≥ 100% (each case ≥ 0.6)");
+    expect(document.querySelectorAll('[role="img"] > div.w-0\\.5')).toHaveLength(1);
   });
 
   it("failures sort first, N/A last", () => {

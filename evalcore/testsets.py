@@ -68,8 +68,19 @@ def verify(ts: TestSet) -> None:
 
 
 # --------------------------------------------------------------------------- io
+_NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$")
+
+
 def _dir(name: str, root: Path | None) -> Path:
-    return (root or default_root()) / name
+    """The set's directory, confined to root: names come from users (CLI, API paths), so
+    absolute paths, '..' segments and anything resolving outside root are refused."""
+    base = root or default_root()
+    if not _NAME.match(name) or ".." in name.split("/"):
+        raise TestSetError(f"invalid test set name {name!r}")
+    path = base / name
+    if not path.resolve().is_relative_to(base.resolve()):
+        raise TestSetError(f"invalid test set name {name!r}: outside the test-set root")
+    return path
 
 
 def _write(path: Path, ts: TestSet) -> None:

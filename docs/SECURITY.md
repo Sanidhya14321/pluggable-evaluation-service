@@ -153,6 +153,13 @@ Checked in the code on 2026-11-30:
 - **A01:** review and publish are still not over HTTP. The new endpoints are read-only:
   `/testsets/catalog` and `/testsets/{name}/draft`. A test asserts that POSTs to review,
   publish or draft are 404/405. The review queue UI is read-only until S3.
+- **A01 path traversal (found by core-guardian in the S2 diff, fixed):**
+  - `GET /testsets/{name:path}/draft` could read a `draft.json` anywhere on disk through
+    `..` or absolute names.
+  - `testsets._dir` now validates names against `^[A-Za-z0-9_][A-Za-z0-9_.-]*(/…)*$`,
+    rejects `..` and requires the resolved path to stay under the root.
+  - Invalid names get the same 404 as a missing draft.
+  - Tests cover absolute, `..`, percent-encoded and mixed paths.
 - **A05 XSS and LLM05:**
   - The new frontend renders answers, chunks, transcripts and JSON as React text only.
   - eslint fails the build on `dangerouslySetInnerHTML`, `innerHTML`/`outerHTML` and

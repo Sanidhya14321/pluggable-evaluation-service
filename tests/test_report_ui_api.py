@@ -172,3 +172,68 @@ def test_latency_check_carries_its_distribution(client, tmp_path):
     assert len(dist["samples"]) == 2 and dist["p95"] == pytest.approx(chk["value"])
     assert chk["threshold"] == {"max": 1000000.0}
     assert "mean" not in dist  # latency is p50/p95 only (rule 5)
+
+
+# --------------------------------------------------------------------------- review fixes
+@pytest.mark.parametrize("bad", ["/tmp/x", "../x", "a/../../x", "a/./../..", "", "a//b"])
+def test_set_names_cannot_leave_the_root(ts_root, bad):
+    with pytest.raises(testsets.TestSetError, match="invalid test set name"):
+        testsets.has_draft(bad, ts_root)
+
+
+def test_nested_names_still_work(ts_root):
+    testsets.save_draft(TestSet(name="rag/policies", plugin="p", cases=[Case(id="a")]), ts_root)
+    assert testsets.has_draft("rag/policies", ts_root)
+
+
+def test_draft_endpoint_refuses_path_traversal(client, tmp_path):
+    outside = tmp_path / "outside"
+    testsets.save_draft(TestSet(name="x", plugin="p", cases=[Case(id="a")]), outside)
+    target = str(outside / "x").lstrip("/")
+    assert (outside / "x" / "draft.json").exists()
+    for path in (
+        f"/testsets/{target}/draft",
+        "/testsets/%2F" + target.replace("/", "%2F") + "/draft",
+        "/testsets/" + "..%2F" * 12 + target + "/draft",
+        "/testsets/grp/..%2F..%2Fx/draft",
+    ):
+        res = client.get(path)
+        assert res.status_code == 404 and res.json() == {"detail": "no such draft"}, path
+
+
+def test_catalog_survives_a_tampered_version(client, ts_root):
+    path = ts_root / "grp" / "s" / "v1.json"
+    path.chmod(0o644)
+    path.write_text(path.read_text().replace('"x": -5', '"x": -6'))
+    (entry,) = client.get("/testsets/catalog").json()
+    (v1,) = entry["versions"]
+    assert v1["checksum"] is None and "immutable" in v1["error"]
+
+
+def test_case_level_threshold_says_which_value_each_bound_applies_to():
+    cfg = {"c": {"min": 0.6, "min_pass_rate": 0.9}}
+    d = decide.decide([_Row("pass", 0.9)], cfg, {"c": "case"}, seed=42)
+    assert d.checks[0].threshold == {"min_pass_rate": 0.9, "per_case": {"min": 0.6}}
+
+
+def test_connector_failures_are_a_recorded_gate():
+    row = _Row("error")
+    row.check_name = decide.CONNECTOR_CHECK
+    d = decide.decide([row], {}, {}, seed=42)
+    assert d.checks[0].name == decide.CONNECTOR_CHECK and d.checks[0].threshold == {}
+
+
+def test_many_latency_samples_never_turn_a_pass_into_error():
+    """Display data must not change a status: 4,000 samples are downsampled, labelled."""
+    from evalcore import runner
+    from evalcore.models import Observation
+    from evalcore.plugin_api import CheckContext
+
+    obs = [Observation(output=None, latency_ms=float(i % 97) + 0.123456) for i in range(4000)]
+    ctx = CheckContext("r", "latency_p95_ms", {"max": 1000}, 42)
+    v = Verdict.model_validate(runner._builtin_verdict("latency_p95_ms", obs, ctx).model_dump())
+    dist = v.data["distribution"]
+    assert v.status == "pass"
+    assert dist["n"] == 4000 and dist["downsampled"] and len(dist["samples"]) == 1000
+    assert dist["samples"][0] == min(o.latency_ms for o in obs)
+    assert dist["samples"][-1] == max(o.latency_ms for o in obs)

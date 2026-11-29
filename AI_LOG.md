@@ -1072,6 +1072,27 @@
   - `tests/apps/rag_bot/test_multi_corpus.py::test_real_chunks_use_slug_ids_and_breadcrumbs`
     requires the locally fetched GitLab pages (`GL-001`), although its docstring says it
     holds "either way". It fails in any clean checkout. Not fixed here.
+- **core-guardian review of the core diff:** it confirmed the core stays app-agnostic, the
+  honesty rules hold, `publish()` is unchanged and reuse hashes are unaffected. It found
+  what I had missed, all fixed in a follow-up commit with tests:
+  - **F1 (High): path traversal.** My new read-only endpoint
+    `GET /testsets/{name:path}/draft` read any `draft.json` on disk through `..` or absolute
+    names, because `testsets._dir` joined user input unchecked. Names are now validated and
+    confined to the root, and invalid names answer 404 "no such draft" (no path oracle). I
+    had reasoned about write endpoints (A01) and not about traversal on a read one.
+  - **F2: display data could change a status.** Latency samples were unbounded, so a run of
+    about 3,300 or more observations would push `Verdict.data` over its cap and turn a pass
+    into an error. Now capped at 1,000 evenly spaced order statistics, labelled
+    `downsampled`, with the true `n`.
+  - **F3: misleading threshold on case-level checks.** The threshold put the per-case bound
+    next to `min_pass_rate`, and the UI drew both on the pass-rate axis. It is now
+    `{min_pass_rate, per_case: {...}}`, and only the rate floor is drawn.
+  - **F4/F5:** the connector gate recorded `threshold=None` ("not recorded"); now `{}`.
+    The fallback level was inconsistent for checks that never ran; now one value.
+  - **F6:** `add_missing_columns` tolerates a replica that added the column first. One
+    tampered set no longer turns the whole catalog into a 500; that version is listed with
+    its error.
+  - **F7:** `release_view` tolerates a run with no decision yet.
 - **Verified:**
   - On a snapshot of the real DB with a release reusing 6 real runs, all 19 failing checks
     on the release page open (click 1), and all 10 case-level ones reach a failing case

@@ -12,9 +12,16 @@ const num = z.number().nullable();
 const CI = z.tuple([z.number(), z.number()]).nullable();
 const json = z.record(z.string(), z.unknown());
 
-export const Threshold = z
-  .object({ min: z.number().optional(), max: z.number().optional(), min_pass_rate: z.number().optional() })
-  .nullable();
+const Bounds = z.object({ min: z.number().optional(), max: z.number().optional() });
+/**
+ * Run level: {min?, max?} on the check's value. Case level: {min_pass_rate} on the pass rate,
+ * plus per_case {min?, max?} applied to each case's own value (never drawn on the rate axis).
+ * {} = a pass/fail gate with no numeric bound; null = not recorded (older runs).
+ */
+export const Threshold = Bounds.extend({
+  min_pass_rate: z.number().optional(),
+  per_case: Bounds.optional(),
+}).nullable();
 export type Threshold = z.infer<typeof Threshold>;
 
 export const ResultRow = z.object({
@@ -161,8 +168,9 @@ export const CatalogEntry = z.object({
       version: z.number(),
       checksum: z.string().nullable(),
       published_at: z.string().nullable(),
-      cases: z.number(),
-      plugin: z.string(),
+      cases: z.number().nullable(),
+      plugin: z.string().nullable(),
+      error: z.string().nullable().optional(), // a published file that fails verification
     }),
   ),
   draft: z
@@ -202,6 +210,8 @@ export type Draft = z.infer<typeof Draft>;
 
 // ---------------------------------------------------------------- plugin evidence (Verdict.data)
 export const Distribution = z.object({
+  n: z.number().optional(),
+  downsampled: z.boolean().optional(),
   unit: z.string(),
   p50: z.number(),
   p95: z.number(),

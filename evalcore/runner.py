@@ -113,8 +113,28 @@ def _builtin_verdict(name: str, observations: list[Observation], ctx: CheckConte
     unit = field.removesuffix("_ms")
     reason = f"{unit} p50={pct[50]:.1f}ms p95={pct[95]:.1f}ms over n={len(xs)}"
     v = ctx.threshold(pct[p], reason, ctx.ref_run(), ci=ci, n=len(xs))
-    samples = {"unit": "ms", "p50": pct[50], "p95": pct[95], "samples": sorted(xs)}
-    return v.model_copy(update={"data": {"distribution": samples}})
+    return v.model_copy(update={"data": {"distribution": _distribution(xs, pct)}})
+
+
+MAX_SAMPLES = 1000  # keeps Verdict.data far below its cap: display data never changes a status
+
+
+def _distribution(xs: list[float], pct: dict) -> dict[str, Any]:
+    """Sorted samples for display; above MAX_SAMPLES, evenly spaced order statistics
+    (labelled), so the chart keeps its shape. p50/p95 are always from every sample."""
+    ys = sorted(xs)
+    shown = ys
+    if len(ys) > MAX_SAMPLES:
+        idx = np.linspace(0, len(ys) - 1, MAX_SAMPLES).round().astype(int)
+        shown = [ys[i] for i in idx]
+    return {
+        "unit": "ms",
+        "p50": pct[50],
+        "p95": pct[95],
+        "n": len(ys),
+        "downsampled": len(shown) < len(ys),
+        "samples": shown,
+    }
 
 
 # --------------------------------------------------------------------------- run

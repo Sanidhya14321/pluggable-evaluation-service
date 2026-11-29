@@ -10,12 +10,12 @@ import type { PluginViews } from "../types";
 export function DistributionEvidence({ check }: Parameters<NonNullable<PluginViews["CheckEvidence"]>>[0]) {
   const d = Distribution.safeParse(check.data?.distribution);
   if (!d.success) return null;
-  const { samples, p50, p95, unit } = d.data;
+  const { samples, p50, p95, unit, n = samples.length, downsampled = false } = d.data;
   const name = check.name;
   return (
     <ChartFigure
-      title={`${name}: every sample, sorted`}
-      summary={`p50 ${fmtValue(p50, "_ms")}, p95 ${fmtValue(p95, "_ms")} over ${samples.length} samples` +
+      title={downsampled ? `${name}: ${samples.length} of ${n} samples, evenly spaced` : `${name}: every sample, sorted`}
+      summary={`p50 ${fmtValue(p50, "_ms")}, p95 ${fmtValue(p95, "_ms")} over all ${n} samples` +
         (check.threshold?.max !== undefined ? `; threshold ≤ ${fmtValue(check.threshold.max, "_ms")}` : "")}
       chart={<SamplesChart samples={samples} p50={p50} p95={p95} unit={unit} threshold={check.threshold?.max} />}
       head={["#", `value (${unit})`]}

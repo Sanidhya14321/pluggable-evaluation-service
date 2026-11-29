@@ -261,7 +261,11 @@ def release_view(engine: Engine, r: Release) -> dict[str, Any]:
         if run is None:
             c["run"], c["failing_checks"] = None, []
             continue
-        decision = decide.Decision.model_validate_json(run.decision_json or "{}")
+        checks = (
+            decide.Decision.model_validate_json(run.decision_json).checks
+            if run.decision_json
+            else []  # a run row with no decision yet (unfinished): no failing checks to name
+        )
         c["run"] = {
             "testset_checksum": run.testset_checksum,
             "started_at": run.started_at.isoformat(),
@@ -270,7 +274,7 @@ def release_view(engine: Engine, r: Release) -> dict[str, Any]:
         }
         c["failing_checks"] = [
             {"name": k.name, "status": k.status, "required": k.required}
-            for k in decision.checks
+            for k in checks
             if k.status in ("fail", "error")
         ]
     return out
