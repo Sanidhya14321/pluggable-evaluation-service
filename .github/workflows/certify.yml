@@ -1,0 +1,59 @@
+name: Certify live release
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Expected Git SHA for all deployed services (optional)
+        type: string
+  workflow_call:
+    inputs:
+      sha:
+        type: string
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    concurrency:
+      group: evalsvc-certification
+      cancel-in-progress: false
+    env:
+      API_URL: ${{ vars.API_URL }}
+      FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+      TARGET_DOMAIN: ${{ vars.TARGET_DOMAIN }}
+      EXPECTED_SHA: ${{ inputs.sha }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.11"
+      - run: python -m pip install .
+      - name: Verify the live stack before certifying
+        run: |
+          bash scripts/warmup.sh "$EXPECTED_SHA"
+          sha="$(curl -fsS --max-time 15 "https://echo-ok.${TARGET_DOMAIN}/health" | jq -er '.git_sha')"
+          [[ $sha =~ ^[a-f0-9]{40}$ ]]
+          bash scripts/warmup.sh "$sha"
+          printf 'TARGET_SHA=%s\n' "$sha" >> "$GITHUB_ENV"
+      - name: Certify and link the persisted release report
+        env:
+          EVAL_REMOTE_API: ${{ vars.API_URL }}
+          EVAL_RUNNER_API_KEY: ${{ secrets.EVAL_RUNNER_API_KEY }}
+        run: |
+          export ECHO_TARGET="https://echo-ok.$TARGET_DOMAIN"
+          export RAG_TARGET="https://rag.$TARGET_DOMAIN"
+          export ML_TARGET="https://ml.$TARGET_DOMAIN"
+          export CHAT_TARGET="https://chat.$TARGET_DOMAIN"
+          export ASSISTANT_TARGET="https://assistant.$TARGET_DOMAIN"
+          rc=0
+          evalcore release --manifest releases/release.yaml --force-rerun --out release-result.json || rc=$?
+          if [[ -s release-result.json ]]; then
+            id="$(jq -er '.id' release-result.json)"
+            status="$(jq -er 'if .certified then "Certified" else "Not certified" end' release-result.json)"
+            printf '[%s release report](%s/ui/releases/%s)\n' "$status" "$FRONTEND_URL" "$id" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$rc"

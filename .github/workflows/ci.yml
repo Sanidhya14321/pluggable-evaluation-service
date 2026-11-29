@@ -1,0 +1,66 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.11"
+      - run: |
+          python -m pip install '.[dev,postgres,ml]' pip-audit bandit
+          for app in assistant echo_target ml_target rag_bot chat_bot; do
+            sed -E '/^(--extra-index-url|sentence-transformers|torch)/d' "apps/$app/requirements.txt" > "$RUNNER_TEMP/$app.txt"
+            python -m pip install -r "$RUNNER_TEMP/$app.txt"
+          done
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'sentence-transformers>=3.0,<4'
+          make ml-data PY=python
+      - run: ruff check . && ruff format --check .
+      - run: python -m pytest tests/test_architecture.py
+      - run: python -m pytest --ignore=tests/test_architecture.py
+      - run: pip-audit --skip-editable
+      - run: bandit -r evalcore plugins apps deploy/targets -ll
+      - name: Scan commit history for secrets
+        run: |
+          version=8.30.1
+          base="https://github.com/gitleaks/gitleaks/releases/download/v$version"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$base/gitleaks_${version}_linux_x64.tar.gz"
+          curl -fsSLO "$base/gitleaks_${version}_checksums.txt"
+          awk '/linux_x64.tar.gz$/ {print}' "gitleaks_${version}_checksums.txt" | sha256sum --check --strict
+          tar xf "gitleaks_${version}_linux_x64.tar.gz" gitleaks
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/gitleaks" git --redact --log-opts="--all"
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci && npm audit --audit-level=moderate && npm run build
+        working-directory: web
+      - name: Start Postgres, API, and Echo
+        run: |
+          touch .env
+          docker compose -f deploy/docker-compose.yml up --build -d evalcore-api echo-target
+          curl --fail --retry 40 --retry-all-errors --retry-delay 2 http://localhost:8000/health
+      - run: npx playwright install --with-deps chromium && npx playwright test
+        working-directory: web
+      - if: failure()
+        run: docker compose -f deploy/docker-compose.yml logs --tail=100
+      - if: always()
+        run: docker compose -f deploy/docker-compose.yml down --volumes

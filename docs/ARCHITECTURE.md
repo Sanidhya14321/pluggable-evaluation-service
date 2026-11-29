@@ -208,3 +208,16 @@ flowchart TD
   run --> agg[certified = every REQUIRED component certified<br/>optional ones never block]
   agg --> rec[(Release record)] --> ui[/ui/releases/id → /ui/runs/run → check → case/]
 ```
+
+## Deployment topology
+
+Vercel signs reviewers in with GitHub OAuth and proxies reports to Render with a read-only
+service key. The same frontend uses a server-side route to reach the Assistant. Render's
+runner API uses a separate key and allows evaluation traffic only to the six configured
+HTTPS target origins. Caddy routes those origins to containers on one EC2 instance.
+The VM uses Session Manager for access. GitHub Actions builds SHA-tagged images and deploys
+through SSM after assuming an AWS role through OIDC.
+
+Neon has an `evalcore` schema for test sets, audit events, runs, results and releases, and an
+`assistant` schema for conversation sessions and traces. Review
+[the deployment runbook](../deploy/README.md) for the topology diagram and startup order.

@@ -80,7 +80,7 @@ after the audit" are later facts. Machine checks: [verify_core](verification/cor
 
 | ID | Requirement (from the brief) | Where it lives | Evidence | Status | Note |
 |---|---|---|---|---|---|
-| R30 | End-to-end system running on the internet, not only locally | render.yaml, deploy/ | none | ❌ | not deployed yet (user deploying to Render) |
+| R30 | End-to-end system running on the internet, not only locally | render.yaml, deploy/ | none | ❌ | Deployment configuration checked locally; public stack and smoke tests pending |
 | R31 | At least one LLM used for options A and B | rag_bot, chat_bot, chat judge/sim | run 657f3ec24bb5 raw response.model = gemini-3.5-flash-lite; chat reasons name the judge model | ✅ | README mentioned Groq gpt-oss; committed runs use Gemini |
 | R32 | Scores computed in code where possible; any LLM judge has a pinned model version named in the report | rag/ml scored in code; chat judge only for hedged turns; evalcore.llm.record_used | test_refusal.py; `test_plugin_llm_models_are_recorded_on_the_run`; runs 30418e9cb31d, 2e30a21b5165, 687e4fb55dbd have run.llm_model = gemini-3.5-flash-lite (shown in the report header) | ✅ | fixed after the audit (0539f89) and evidenced by the Part 6 release runs; the model id is an alias, not a dated snapshot (disclosed) |
 
@@ -125,7 +125,7 @@ after the audit" are later facts. Machine checks: [verify_core](verification/cor
 | ID | Requirement (from the brief) | Where it lives | Evidence | Status | Note |
 |---|---|---|---|---|---|
 | R49 | Which option(s) chosen | README.md:8-17 | read | ✅ |  |
-| R50 | Live frontend and backend URLs | README.md:19-24 | _TBD_ | ❌ | no deploy yet |
+| R50 | Live frontend and backend URLs | README.md and deploy/README.md | _pending_ | ❌ | Production URLs and reviewer verification pending |
 | R51 | How to run locally | README.md:45-69 | followed in a temp dir: echo target + evalcore run work | ✅ |  |
 | R52 | Example inputs/outputs including one certified and one not-certified run | docs/examples/ | runs: certified 6e960298caae, 7162b2502117, 657f3ec24bb5; not certified 5e04924b0689, 924ba7827ca1, 543bc7e91bd8. Releases: certified 'core' and not-certified 'full' (docs/examples/release/) | ✅ | the release pair added in Part 6 |
 | R53 | Setup instructions and API dependencies | README.md:348 One LLM config, key source, downloads; .env.example | read | ✅ | fixed after the audit (e1145e4); RAG model claim made exact |

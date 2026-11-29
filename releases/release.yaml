@@ -1,0 +1,7 @@
+name: northwind-live
+components:
+  - {name: echo, plugin: echo, set: echo, target: "${ECHO_TARGET}", target_version: "${TARGET_SHA}", required: true}
+  - {name: rag, plugin: rag, set: rag/policies, target: "${RAG_TARGET}?profile=baseline", target_version: "${TARGET_SHA}", required: true}
+  - {name: ml, plugin: ml, set: ml/adult_test, target: "${ML_TARGET}?model=gbm", target_version: "${TARGET_SHA}", required: true}
+  - {name: chat, plugin: chat, set: chat/banking, target: "${CHAT_TARGET}/v1?model=northwind-faq&seed=none&timeout_s=300", target_version: "${TARGET_SHA}", required: true}
+  - {name: assistant, plugin: assistant, set: assistant/journeys, target: "${ASSISTANT_TARGET}/v1?model=northwind-assistant&seed=none&timeout_s=300", target_version: "${TARGET_SHA}", required: true}

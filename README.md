@@ -16,12 +16,20 @@ All three options, built in order **core → A (RAG) → C (ML) → B (Chat)**.
 | C · Tabular classifiers (UCI Adult) | `plugins/ml` | `apps/ml_target` | ✅ built locally: gbm certifies, logreg doesn't (deploy pending) |
 | B · Scoped chatbot | `plugins/chat` | `apps/chat_bot` | ✅ built and run: **not certified** (over-refusal 0.133, cold TTFT); deterministic reruns; any-endpoint run done (deploy pending) |
 
-## Live URLs
-| Service | URL |
+## Deployment endpoints
+
+Live provisioning is pending. Replace the placeholders with verified URLs after the smoke run.
+
+| Service | Address |
 |---|---|
-| evalcore API + report UI | _TBD after Render deploy_ (`/ui/runs`, `/docs`) |
-| echo-target (healthy) | _TBD_ |
-| echo-target-faulty (`ECHO_FAULT=1`) | _TBD_ |
+| Reviewer frontend and playground | Vercel production origin |
+| evalcore API | Render service origin |
+| RAG | `https://rag.<domain>` |
+| Chat | `https://chat.<domain>` |
+| ML | `https://ml.<domain>` |
+| Assistant | `https://assistant.<domain>` |
+| Echo OK | `https://echo-ok.<domain>` |
+| Echo Fail | `https://echo-fail.<domain>` |
 
 ## Honesty rules the core enforces
 - **Four verdict states:** `pass | fail | na | error`. Each verdict has a reason and an evidence
@@ -371,33 +379,26 @@ What the not-certified components show (0 errors in every run, so these are real
 - **Attribution:** see `data/real/README.md` and `data/banking/README.md`.
 
 ## Local container stack (Apple `container`)
-These are the same images and topology as Render: Postgres, `evalcore-api`, `echo-target` and
-`echo-target-faulty`.
+The local stack builds the core and Echo images and starts Postgres.
+
 ```bash
-make stack-up      # build both images, start all four containers (Postgres seeded with echo@v1)
-make stack-test    # run both evaluations from inside the API container: exit 0 healthy, 1 faulty
+make stack-up
+make stack-test    # expected exit codes: 0 for healthy Echo, 1 for faulty Echo
 make stack-down
 ```
-The API is published on `localhost:9100` (UI at `/ui/runs`), and the targets on `9101` and `9102`.
-`stack-test` runs container to container, as on Render, so it does not need host port forwarding.
 
-## Deploy (Render)
-1. Push this repo to GitHub.
-2. Render dashboard → **New → Blueprint**, then pick the repo. `render.yaml` creates:
-   - `evalcore-api`: Docker, from `deploy/evalcore.Dockerfile`. `DATABASE_URL` is wired to the database.
-   - `echo-target` and `echo-target-faulty`: Docker, from `apps/echo_target/Dockerfile`. The
-     faulty one sets `ECHO_FAULT=1`.
-   - `evalcore-db`: Postgres. `postgres://` URLs are normalised to `postgresql+psycopg://`.
-3. On first boot, `evalcore-api` copies every published `testsets/*/v*.json` from the image
-   into the empty database.
-4. Run against the live targets:
-   ```bash
-   curl -X POST https://<evalcore-api>/runs -H 'content-type: application/json' \
-     -d '{"plugin":"echo","set":"echo@latest","target":"https://<echo-target>","target_version":"1.0.0"}'
-   ```
-   Then open `https://<evalcore-api>/ui/runs`. Free-tier services sleep, so the first call can
-   be slow. The `latency_p95_ms` gate allows 1000 ms, so re-run once if a cold start trips it.
-5. Put the three URLs in **Live URLs** above.
+The API is published on `localhost:9100` (reports at `/ui/runs`), and the targets on `9101` and `9102`.
+
+## Deploy
+
+Vercel hosts the Next.js frontend. Render hosts evalcore, and Neon stores evaluation and
+assistant data in separate schemas. Amazon EC2 hosts six targets behind Caddy with HTTPS.
+The [deployment runbook](deploy/README.md) includes the architecture diagram, GitHub Actions
+configuration and console checklists.
+
+Set the AWS budget alerts before launching EC2. EC2, gp3 and the Elastic IP can accrue
+charges. Stop the instance and release the IP after the review. Run
+`bash scripts/warmup.sh <sha>` about five minutes before the demo.
 
 ## Setup / API dependencies
 - Python 3.11 (managed by `uv`). Dependencies are in `pyproject.toml`; the `postgres` extra
