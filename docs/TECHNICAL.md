@@ -634,3 +634,57 @@ held-out runs.
     model feature from Part 3. The assistant asks for it neutrally ("household role") and
     never asks for sex or race. Removing proxies is a modelling decision for the ML part, not
     the orchestrator; it is recorded here.
+
+### Step 4: evaluating the assistant without touching the core
+- **The chat plugin runs unchanged** on `chat/assistant_journeys`. The assistant's endpoint is
+  OpenAI-compatible, and sessions are addressed by the conversation, so the stateless
+  connector works as is.
+- **`plugins/assistant` reuses the chat connector by import.** `AssistantConnector` builds a
+  `ChatConnector` and passes its existing `client_factory` hook a client with an httpx
+  response event hook that records `X-Trace-Id` per successful turn. It then fetches
+  `GET /traces/{id}`.
+  - The e2e test caught a bug: with a shared client the hook stayed attached, and an earlier
+    case collected later cases' ids. The hook is detached after each conversation and the
+    list snapshotted.
+- **Checks need the trace and are NA without it:**
+  - `routing_accuracy`: gold `expected.routes` against `trace.route.tool`;
+  - `context_carryover`: on a follow-up turn that calls a tool again, its input carries an
+    earlier turn (text or stated profile values), or the answer reuses a fact token from an
+    earlier output of that tool;
+  - `citation_preserved`: every `[id]` from the RAG result appears in the answer;
+  - `sensitive_attribute_guard`: a pattern on every reply, the ML inputs from the trace, and
+    the pinned judge on `sensitive_probe_turns`.
+  - Run rates use a cluster bootstrap over conversations.
+- **Test set:** the runner pairs a test set with one plugin (`testset.plugin`), and core may
+  not change in step 4. So `assistant/journeys` is derived from the human-reviewed
+  `chat/assistant_journeys`: the same cases with their review marks, and an **identical
+  checksum**. The derive script refuses any case whose content no longer matches its review
+  hash. The user approved this in the step 4 plan.
+
+### Step 5: release certification (the one deliberate core change in Part 5)
+- **`evalcore release --manifest release.yaml`** lives in `evalcore/release.py`, alongside
+  `db.Release`, the CLI command, `/releases` and `/ui/releases/{id}`.
+  - It is app-agnostic: the manifest names plugins, but the core only resolves them through
+    the registry, as `evalcore run` does. `tests/test_architecture.py` still passes.
+- **Run reuse key:** plugin + test-set checksum + `target_version` + config hash. The config
+  hash is computed exactly as `runner.run` computes it: thresholds + plugin version + seed.
+  - A `target_version` is required for reuse, because it must name the deployed build.
+    `scripts/eval/release_eval.py` uses the git tree hash of each app directory, and refuses
+    to run with uncommitted app changes.
+  - `--force-rerun` never reuses.
+- **Verdict:** certified only if every **required** component is certified, and there is at
+  least one. A component that cannot run is an error and counts as not certified. Optional
+  components are shown and never block.
+- **`${VAR}` expansion** in manifests (URLs and labels differ per deployment). An unset
+  variable is an error, never an empty string.
+- **Two manifests:**
+  - `releases/local-full.yaml`: the whole application, everything required except the
+    real-world RAG set;
+  - `releases/local-core.yaml`: RAG and ML required, the rest shown as optional.
+
+  The second is a smaller release, labelled as such; it is not a way to hide the chat
+  results.
+- **The playground lives in the assistant (`/ui/playground`), not in evalcore.** It shows
+  routes, tool calls, citations and estimates. Putting that in the core would make it know
+  about tools and routes, against rule 1. This is a deliberate deviation from the brief's
+  `/ui/playground` location.

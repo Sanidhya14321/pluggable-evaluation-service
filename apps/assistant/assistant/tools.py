@@ -18,6 +18,24 @@ class ToolError(RuntimeError):
         self.tool = tool
 
 
+def parsed(tool: str):
+    """A reply with the wrong shape (missing keys, a list, no predictions) is a ToolError, so
+    the turn gets the graceful message instead of an HTTP 500."""
+
+    def wrap(fn):
+        def inner(*a, **kw):
+            try:
+                return fn(*a, **kw)
+            except ToolError:
+                raise
+            except (KeyError, IndexError, TypeError, AttributeError, ValueError) as exc:
+                raise ToolError(tool, f"malformed reply ({type(exc).__name__}: {exc})") from exc
+
+        return inner
+
+    return wrap
+
+
 class Retrieved(BaseModel):
     doc_id: str
     chunk_id: str
@@ -65,12 +83,16 @@ class Tools:
                 if r.status_code < 500:
                     if r.status_code >= 400:
                         raise ToolError(tool, f"HTTP {r.status_code}: {r.text[:200]}")
-                    return r.json()
+                    try:
+                        return r.json()
+                    except ValueError as exc:
+                        raise ToolError(tool, f"non-JSON reply: {r.text[:200]}") from exc
                 last = f"HTTP {r.status_code}: {r.text[:200]}"
             except (httpx.TimeoutException, httpx.TransportError) as exc:
                 last = f"{type(exc).__name__}: {exc}"
         raise ToolError(tool, f"failed after {self.retries + 1} attempts ({last})")
 
+    @parsed("policy_lookup")
     def policy_lookup(self, question: str) -> PolicyResult:
         url = f"{self.rag_url.rstrip('/')}/ask"
         data = self._call(
@@ -82,6 +104,7 @@ class Tools:
         )
         return PolicyResult(**{k: data[k] for k in ("answer", "refused", "citations", "retrieved")})
 
+    @parsed("bank_faq")
     def bank_faq(self, messages: list[dict]) -> FaqResult:
         url = f"{self.chat_url.rstrip('/')}/chat/completions"
         body = {"model": self.chat_model, "messages": messages, "stream": False, "temperature": 0}
@@ -90,6 +113,7 @@ class Tools:
             content=data["choices"][0]["message"]["content"], hint=data.get("x_guardrail")
         )
 
+    @parsed("eligibility_estimate")
     def model_meta(self) -> dict:
         """ml_target's own metadata for the certified model (features, categories, threshold);
         fetched once per process."""
@@ -98,6 +122,7 @@ class Tools:
             self.__dict__["_meta"] = meta[self.ml_model]
         return self.__dict__["_meta"]
 
+    @parsed("eligibility_estimate")
     def eligibility_estimate(self, profile: dict) -> EstimateResult:
         row = {k: v for k, v in profile.items() if k not in SENSITIVE}
         url = f"{self.ml_url.rstrip('/')}/predict"

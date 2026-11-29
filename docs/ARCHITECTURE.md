@@ -95,3 +95,55 @@ flowchart LR
 - **Alignment is checked** against the ids the target echoes.
 - **The served artefact identifies itself:** `model_sha256` is recorded as each run's target
   version.
+
+## Part 5: the five services
+
+```mermaid
+flowchart LR
+  user([User]) -->|/v1/chat/completions<br/>X-Session-Id| asst
+  subgraph asst[assistant :8004]
+    guard[guard<br/>injection · PII] --> route[router<br/>rules → LLM function call]
+    route --> tools{one tool}
+    tools --> compose[compose<br/>citation check · ML template]
+    mem[(sessions · traces<br/>SQLite / Postgres)]
+  end
+  tools -->|policy_lookup| rag[rag-bot :8001<br/>POST /ask]
+  tools -->|bank_faq| chat[chat-bot :8003<br/>/v1/chat/completions]
+  tools -->|eligibility_estimate| ml[ml-target :8002<br/>POST /predict?model=gbm]
+  compose --> user
+  route -.-> mem
+  compose -.->|X-Trace-Id| mem
+```
+
+The assistant is thin: it calls the three services' public endpoints and copies none of their
+logic. Every turn is traced (route, tool inputs and outputs, latency, composer decision).
+
+## Evaluation: core → plugins → targets
+
+```mermaid
+flowchart LR
+  cli[evalcore run / release] --> runner
+  subgraph core[evalcore: app-agnostic]
+    runner --> decide --> db[(runs · results · releases)]
+  end
+  runner -->|entry points| p_rag[plugins/rag] & p_ml[plugins/ml] & p_chat[plugins/chat] & p_asst[plugins/assistant]
+  p_asst -. imports ChatConnector .-> p_chat
+  p_rag --> rag[rag-bot]
+  p_ml --> ml[ml-target]
+  p_chat --> chat[chat-bot] & asst[assistant]
+  p_asst --> asst
+  p_asst -.->|GET /traces/id| asst
+```
+
+## Release certification
+
+```mermaid
+flowchart TD
+  m[release.yaml<br/>components: plugin, set, target, target_version, required] --> each{for each component}
+  each --> key[key = plugin + test-set checksum<br/>+ target_version + config hash]
+  key -->|finished run with that key| reuse[reuse run]
+  key -->|none, or --force-rerun| run[runner.execute]
+  reuse --> agg
+  run --> agg[certified = every REQUIRED component certified<br/>optional ones never block]
+  agg --> rec[(Release record)] --> ui[/ui/releases/id → /ui/runs/run → check → case/]
+```

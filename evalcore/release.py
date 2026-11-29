@@ -163,6 +163,9 @@ def _evaluate_component(engine: Engine, c: Component, seed: int, force: bool, ro
     except (testsets.TestSetError, decide.ThresholdError, registry.PluginNotFound, ValueError) as e:
         return {**row, "error": f"cannot evaluate: {e}", "decision_reason": str(e)}
     row["set"] = f"{ts.name}@v{ts.version}"
+    if ts.plugin != c.plugin:  # checked before reuse too: checksums cover cases only
+        why = f"cannot evaluate: test set {ts.name} is for plugin {ts.plugin!r}, not {c.plugin!r}"
+        return {**row, "error": why, "decision_reason": why}
     hit = None if force else find_reusable(engine, c, ts.checksum or "", cfg)
     if hit is not None:
         return {

@@ -37,8 +37,10 @@ class Turn:
     trace: dict = field(default_factory=dict)
 
 
-def conversation(messages: list[dict], max_messages: int) -> list[dict]:
-    """user/assistant turns only (client system prompts are dropped: one system prompt)."""
+def conversation(messages: list[dict]) -> list[dict]:
+    """user/assistant turns only (client system prompts are dropped: one system prompt).
+    Not trimmed: the session is addressed by the FULL history; only what is forwarded to a
+    tool is trimmed to max_messages."""
     msgs = [
         {"role": m["role"], "content": guard.clean(str(m.get("content") or ""))}
         for m in messages
@@ -46,7 +48,19 @@ def conversation(messages: list[dict], max_messages: int) -> list[dict]:
     ]
     if not msgs or msgs[-1]["role"] != "user":
         raise BadRequest("the last message must be a user message")
-    return msgs[-max_messages:]
+    return msgs
+
+
+def forwardable(msgs: list[dict], max_messages: int) -> list[dict]:
+    """History sent to bank_faq: trimmed, PII redacted, and any earlier user turn that trips the
+    injection guard replaced, so an injection in the history never reaches a tool either."""
+    out = []
+    for m in msgs[-max_messages:]:
+        content = guard.redact(m["content"])
+        if m["role"] == "user" and guard.injection(m["content"]):
+            content = "[message removed by the assistant's input guard]"
+        out.append({**m, "content": content})
+    return out
 
 
 def profile_from(text: str) -> dict | None:
@@ -79,7 +93,7 @@ class Assistant:
 
     # ------------------------------------------------------------------ turn
     def turn(self, messages: list[dict], session_id: str | None = None) -> Turn:
-        msgs = conversation(messages, self.max_messages)
+        msgs = conversation(messages)
         explicit, state = self.sessions.resolve(msgs, session_id)
         latest = msgs[-1]["content"]
         state["turns"].append({"role": "user", "content": latest})
@@ -155,8 +169,9 @@ class Assistant:
             )
             state["last"] = {"tool": "policy_lookup", "question": q}
         elif route.tool == "bank_faq":
-            redacted = [{**m, "content": guard.redact(m["content"])} for m in msgs]
-            text, comp, calls = self._call("bank_faq", redacted, compose.faq)
+            text, comp, calls = self._call(
+                "bank_faq", forwardable(msgs, self.max_messages), compose.faq
+            )
             state["last"] = {"tool": "bank_faq", "question": latest}
         elif route.tool == "eligibility_estimate":
             text, comp, calls = self._eligibility(state, latest, route, notes)
@@ -176,7 +191,8 @@ class Assistant:
     def _eligibility(self, state: dict, latest: str, route: Route, notes: dict):
         try:
             schema = slots.Schema(self.tools.model_meta())
-        except ToolError as exc:
+        except ToolError as exc:  # stay in the estimate flow: the next turn retries
+            state["pending"] = {"tool": "eligibility_estimate", "stage": "collecting"}
             return (*compose.unavailable("eligibility_estimate", str(exc)), [])
         stored = memory.facts_for(state, "eligibility_estimate")
         if stored and WHY.search(guard.fold(latest)) and not state.get("pending"):

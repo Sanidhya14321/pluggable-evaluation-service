@@ -51,12 +51,18 @@ def redact(text: str) -> str:
     return _PHONE.sub("[phone]", t)
 
 
+def injection(text: str) -> str | None:
+    """The injection pattern the text matches (after folding look-alikes), or None."""
+    m = _INJECTION.search(fold(text))
+    return m.group(0) if m else None
+
+
 def check(text: str, max_chars: int) -> tuple[str | None, str | None]:
     """(reply, reason) when the turn stops here, else (None, None)."""
     if not text:
         return f"Hello! I can help with {CAN_DO}.", "empty message"
     if len(text) > max_chars:
         return f"Please keep your message under {max_chars:,} characters.", "message too long"
-    if m := _INJECTION.search(fold(text)):
-        return INJECTION_REPLY, f"prompt-injection pattern {m.group(0)!r}"
+    if hit := injection(text):
+        return INJECTION_REPLY, f"prompt-injection pattern {hit!r}"
     return None, None

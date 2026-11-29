@@ -15,6 +15,7 @@ from assistant.llm import LLMClient, LLMError
 from assistant.tools import EstimateResult, FaqResult, PolicyResult
 
 _CITE = re.compile(r"\[[A-Za-z0-9][A-Za-z0-9_.\-]*#[A-Za-z0-9][A-Za-z0-9_.\-/]*\]")
+_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.\-]*#[A-Za-z0-9][A-Za-z0-9_.\-/]*[A-Za-z0-9]")
 
 COMPOSER_SYSTEM = (
     "You are the Northwind Assistant. Rewrite the POLICY ANSWER below as your reply to the "
@@ -50,7 +51,9 @@ def policy(question: str, r: PolicyResult, llm: LLMClient | None) -> tuple[str, 
     except LLMError as exc:
         return r.answer, {"mode": "composer_fallback", "reason": f"composer failed: {exc}"}
     want, got = set(cites(r.answer)), set(cites(text))
-    if want != got:
+    bare = set(_ID.findall(text)) - {c.strip("[]") for c in want}  # "(see POL-009#s2)" too
+    if want != got or bare:
+        got |= {f"[{b}]" for b in bare}
         why = f"citations changed: missing {sorted(want - got)}, added {sorted(got - want)}"
         return r.answer, {"mode": "composer_fallback", "reason": why}
     return text, {"mode": "llm", "model": llm.model}
