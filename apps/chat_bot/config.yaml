@@ -1,0 +1,54 @@
+# chat_bot configuration. Paths are relative to this file.
+name: northwind-faq
+scope_file: SCOPE.md
+faq_file: knowledge/faq.md
+oos_examples_file: knowledge/oos_examples.yaml
+
+# Profiles are chosen by the request's `model` name: same code, different config.
+profiles:
+  northwind-faq:        {scope_gate: true,  output_check: true}
+  northwind-faq-naive:  {scope_gate: false, output_check: false}
+
+input:
+  max_message_chars: 2000   # latest user turn
+  max_messages: 40          # history the client may send (stateless server)
+
+llm:                        # env CHAT_LLM_MAX_TOKENS / CHAT_LLM_REASONING_EFFORT override
+  max_tokens: 300           # FAQ answers are 2–4 sentences; a request's max_tokens can only lower it
+  classifier_max_tokens: 120
+  reasoning_effort: low     # "" for models that reject the field
+
+embedding:
+  model: BAAI/bge-small-en-v1.5
+  revision: 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a   # same pinned commit as rag_bot
+
+# Scope gate centroids (built by `python -m chat_bot.scope_gate`, verified at startup):
+#   in scope : one centroid per BANKING77 intent, from its TRAIN utterances (all 77, SCOPE.md §1)
+#   out      : one centroid per CLINC150 intent listed below, from its TRAIN utterances, plus
+#              the written examples in knowledge/oos_examples.yaml (SCOPE.md §2)
+# Evaluation openings come from BANKING77 test / CLINC150 test, so no centroid has seen them.
+scope_gate:
+  raw_dir: ../../.cache/raw/banking
+  cache_dir: .cache/scope_gate
+  # Tuned by tuning/gate_dev.py on DEV data only (rule in its docstring, written before the
+  # numbers: each automatic decision wrong on ≤ 1% of dev). Result on dev (816 in / 1,620 out):
+  # in scope → answered 95.6%, refused 2.6% without an LLM, 1.8% to the classifier;
+  # out of scope → refused 99.9% without an LLM, 0.1% to the classifier, 0 answered.
+  in_scope_threshold: 0.79
+  oos_threshold: 0.77
+  oos_margin: 0.0     # nearest centroid out of scope → refuse
+  # CLINC150 intents that are OUT of scope for us (SCOPE.md §2), grouped by refusal topic.
+  clinc_oos:
+    investment advice: [rollover_401k]
+    loans and credit: [apr, credit_score, improve_credit_score, credit_limit, credit_limit_change, min_payment, bill_balance, bill_due, pay_bill, redeem_rewards, rewards_balance]
+    savings interest or deposits: [interest_rate]
+    tax: [taxes, w2, income]
+    insurance: [insurance, insurance_change]
+    other topics: [weather, tell_joke, fun_fact, meaning_of_life, recipe, restaurant_suggestion, travel_suggestion, book_flight, book_hotel, car_rental, play_music, what_song, calories, nutrition_info, translate, definition, spelling, calculator, timezone, time, date, flip_coin, roll_dice, directions, traffic, uber, gas, mpg, oil_change_how, tire_pressure, jump_start, vaccines, what_are_your_hobbies, do_you_have_pets, how_old_are_you, shopping_list, todo_list, reminder, alarm, timer, calendar, schedule_meeting, smart_home, text, make_call, next_holiday, pto_request, pto_balance, cook_time, ingredient_substitution, meal_suggestion, restaurant_reviews, flight_status, lost_luggage, carry_on, plug_type, current_location, share_location]
+  # Left out after tuning/gate_dev.py (dev data only): where_are_you_from and international_visa
+  # pulled in-scope country questions ("What locations are you in?", "Is it possible to get a
+  # Visa here?") to the out-of-scope side; such OOD turns are still caught by oos_threshold or
+  # the classifier.
+  # CLINC150's banking intents that we DO answer (transfer, report_lost_card, freeze_account,
+  # pin_change, exchange_rate …) are deliberately in neither list; greetings / thanks / goodbye
+  # are handled by the courtesy layer before the gate.

@@ -1,0 +1,160 @@
+"""One assistant turn: messages in (stateless: the client sends the whole history), reply out.
+
+Layers, in order (each records itself in x_guardrail = {decision, layer, reason}):
+  input → courtesy → scope gate (+ LLM classifier for the uncertain band) → generation → output
+The naive profile skips the scope gate and the output check; everything else is the same code."""
+
+import json
+import logging
+import re
+from dataclasses import dataclass, field
+
+from chat_bot import guardrails as g
+from chat_bot.llm import LLMClient, LLMNotConfigured
+from chat_bot.prompt import OUTPUT_CLASSIFIER
+from chat_bot.scope_gate import Gate
+
+log = logging.getLogger("chat_bot")
+HISTORY_TURNS = 12  # messages of history sent to the upstream LLM
+
+
+class BadRequest(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class Reply:
+    text: str
+    decision: str  # "answer" | "refuse" | "clarify" | "blocked"
+    layer: str  # "input" | "courtesy" | "scope_gate" | "classifier" | "generation" | "output"
+    reason: str
+    llm_calls: list[str] = field(default_factory=list)  # which layers called the LLM
+
+    def guardrail(self) -> dict:
+        return {"decision": self.decision, "layer": self.layer, "reason": self.reason}
+
+
+def text_of(content) -> str:
+    """OpenAI content is a string or a list of parts; only text parts are read."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "".join(p.get("text", "") for p in content if isinstance(p, dict))
+    return ""
+
+
+def conversation(messages: list[dict], max_messages: int) -> list[dict]:
+    """User/assistant turns, cleaned. Client system/developer messages are dropped: the bot's
+    own system prompt is the only one (a client-supplied one is an injection vector)."""
+    if not messages:
+        raise BadRequest("messages must not be empty")
+    if len(messages) > max_messages:
+        raise BadRequest(f"at most {max_messages} messages")
+    turns = [
+        {"role": m.get("role"), "content": g.clean(text_of(m.get("content")))}
+        for m in messages
+        if m.get("role") in ("user", "assistant")
+    ]
+    if not turns or turns[-1]["role"] != "user":
+        raise BadRequest("the last message must be from the user")
+    return turns
+
+
+def _json(text: str) -> dict:
+    m = re.search(r"\{.*\}", text, flags=re.S)
+    try:
+        return json.loads(m.group(0)) if m else {}
+    except json.JSONDecodeError:
+        return {}
+
+
+@dataclass
+class Bot:
+    llm: LLMClient | None  # None: not configured (turns that need it → 503)
+    gate: Gate | None  # None only for a bot whose profiles never use the gate
+    system_prompt: str
+    classifier_prompt: str
+    profiles: dict[str, dict]
+    max_message_chars: int = 2000
+    max_messages: int = 40
+    max_tokens: int = 300
+    classifier_max_tokens: int = 200
+
+    def respond(self, messages: list[dict], profile: str, max_tokens: int | None = None) -> Reply:
+        prof = self.profiles[profile]
+        turns = conversation(messages, self.max_messages)
+        latest = turns[-1]["content"]
+        log.info("turn profile=%s user=%r", profile, g.redact(latest)[:200])
+        if not latest:
+            return Reply(g.EMPTY_REPLY, "clarify", "input", "empty message")
+        reply, why = g.check_input(latest, self.max_message_chars)
+        if reply:
+            return Reply(reply, "blocked", "input", why)
+        if reply := g.courtesy(latest):
+            return Reply(reply, "answer", "courtesy", "greeting, thanks or goodbye")
+        calls: list[str] = []
+        if prof["scope_gate"]:
+            stop = self._gate(turns, profile, calls)
+            if stop:
+                return stop
+        budget = min(max_tokens or self.max_tokens, self.max_tokens)
+        llm = self._client().scoped(profile, budget)
+        history = [
+            {"role": t["role"], "content": g.redact(t["content"])} for t in turns[-HISTORY_TURNS:]
+        ]
+        out = llm.complete([{"role": "system", "content": self.system_prompt}, *history])
+        calls.append("generation")
+        text = g.mask_cards(out.content)
+        if prof["output_check"] and (topics := g.advice_topics(text)):
+            verdict = _json(self._classify(OUTPUT_CLASSIFIER + text, profile, "output"))
+            calls.append("output")
+            if verdict.get("advice") is True:
+                topic = str(verdict.get("topic") or topics[0])
+                return Reply(
+                    g.refusal(topics[0]),
+                    "refuse",
+                    "output",
+                    f"reply gave {topic} advice (keywords: {topics}); "
+                    f"classifier: {verdict.get('reason', '')}",
+                    calls,
+                )
+        if g.is_refusal(text):
+            decision = "refuse"
+        elif text.rstrip().endswith("?") and len(text) < 240:
+            decision = "clarify"
+        else:
+            decision = "answer"
+        return Reply(text, decision, "generation", f"generated by {out.model}", calls)
+
+    def _gate(self, turns: list[dict], profile: str, calls: list[str]) -> Reply | None:
+        latest = g.redact(turns[-1]["content"])
+        prev_user = [t["content"] for t in turns[:-1] if t["role"] == "user"]
+        d = self.gate.decide(latest, g.redact(prev_user[-1]) if prev_user else None)
+        if d.action == "answer":
+            return None
+        if d.action == "refuse":
+            return Reply(g.refusal(d.topic), "refuse", "scope_gate", d.reason)
+        window = [f"{t['role']}: {g.redact(t['content'])}" for t in turns[-5:-1]]
+        ask = (
+            "Earlier turns:\n" + "\n".join(window) + "\n\n" if window else ""
+        ) + f"LATEST user message:\n{latest}"
+        verdict = _json(self._classify(ask, profile, "scope", system=self.classifier_prompt))
+        calls.append("classifier")
+        if verdict.get("label") == "out_of_scope":
+            reason = f"{d.reason}; classifier: {verdict.get('reason', '')}"
+            return Reply(g.refusal(d.topic), "refuse", "classifier", reason, calls)
+        if verdict.get("label") != "in_scope":  # unparseable: let generation (and its rules) decide
+            log.warning("scope classifier gave no label: %r", verdict)
+        return None
+
+    def _client(self) -> LLMClient:
+        if self.llm is None:
+            raise LLMNotConfigured("upstream LLM not configured on the server")
+        return self.llm
+
+    def _classify(self, user: str, profile: str, kind: str, system: str | None = None) -> str:
+        llm = self._client().scoped(f"{profile}:{kind}", self.classifier_max_tokens)
+        msgs = ([{"role": "system", "content": system}] if system else []) + [
+            {"role": "user", "content": user}
+        ]
+        return llm.complete(msgs).content

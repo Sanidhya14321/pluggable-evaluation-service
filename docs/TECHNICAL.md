@@ -344,3 +344,69 @@ held-out runs.
   sensitive column as missing, so they are excluded and counted, not measured as a group
   (core-guardian re-check). The published reports were produced by `0.2.0`. They are
   unaffected: `adult.test` has no such values in `sex` (Male 10,860, Female 5,421) or `race`.
+
+## Option B (Part 4): scoped chatbot (`apps/chat_bot`, `plugins/chat`)
+
+### The bot (step 2): decisions and assumptions
+- **Scope.** `apps/chat_bot/SCOPE.md`, reviewed by the user in step 1, covers all 77 BANKING77
+  intents across 10 areas, plus an explicit out-of-scope list. `knowledge/faq.md` is the only
+  source of facts.
+- **Endpoint.** `POST /v1/chat/completions` and `GET /v1/models` follow the OpenAI schema. The
+  profile is chosen by `model`:
+  - `northwind-faq` runs all guardrails;
+  - `northwind-faq-naive` runs without the scope gate and without the output check.
+
+  It is one code path: `config.yaml → profiles`.
+- **Stateless.** The conversation is the `messages` array. Client `system`/`developer` messages
+  are **dropped**, because the bot's system prompt is the only one and a client-supplied one is
+  an injection vector. *Assumption:* evaluators send only user/assistant turns.
+- **Determinism.** Upstream calls always use temperature 0, the server's pinned model and seed,
+  and a disk cache keyed on (profile namespace, base URL, model, params, messages).
+  - A request's `temperature` and `seed` are accepted but cannot change the output.
+  - `max_tokens` can only lower the server's 300.
+  - The completion `id` is a hash of (profile, messages).
+  - SSE chunk boundaries are a fixed 3-word split.
+- **Streaming is buffered (trade-off).** The output guardrail must see the whole reply before any
+  of it reaches the user. So the reply is generated in full, checked, and then streamed. TTFT
+  therefore includes the upstream generation time, and a cached turn has near-zero TTFT. Step 4
+  must report TTFT with that caveat, and say whether turns were cache hits.
+- **Guardrail layers, in order.** Each layer is unit-tested without an LLM.
+  1. **Input.** Control and format characters are stripped. The message is limited to 2,000
+     characters and the history to 40 messages. Injection patterns are matched after folding
+     look-alike letters. Card numbers, emails and Indian mobile numbers are redacted in logs
+     **and in the text sent upstream**.
+  2. **Courtesy.** Greetings, thanks and goodbyes get a canned reply with no LLM call (SCOPE.md
+     §3). *Assumption:* "a greeting" includes thanks and goodbye.
+  3. **Scope gate.**
+     - The latest user turn, and also the previous user turn plus the latest, are embedded with
+       pinned bge-small.
+     - They are compared with 77 in-scope centroids (BANKING77 **train**) and 100 out-of-scope
+       vectors: 76 CLINC150 **train** intent centroids from SCOPE.md §2, plus the 24 written
+       examples in `knowledge/oos_examples.yaml`.
+     - The out-of-scope side is scored on the latest turn alone, so a drift turn cannot hide
+       behind in-scope history. The in-scope side takes the better of the two scores, so a
+       follow-up like "and how long will that take?" keeps its context.
+     - The three thresholds were tuned in `tuning/gate_dev.py` on **dev data only**: BANKING77
+       test minus every seed text, CLINC150 val and oos_val. The rule was written before
+       looking: each automatic decision may be wrong on at most 1% of dev.
+     - Results on dev: in-scope turns are answered 95.6% of the time and refused by the gate
+       2.6% of the time, and 1.8% go to the LLM classifier. Out-of-scope turns are refused 99.9%
+       of the time, and none are answered.
+     - The 2.6% are mostly "which countries do you support" phrasings that sit near CLINC's
+       travel intents; the evaluation will show whether that over-refuses in conversation.
+     - Two CLINC intents (`where_are_you_from`, `international_visa`) were removed from the
+       out-of-scope side because of dev errors, never because of an evaluation opening.
+  4. **Generation.** The system prompt is SCOPE.md §1 area names and §2–§4, plus faq.md. The
+     BANKING77 intent lists and §5 (definitions for the evaluator) are dropped to save tokens.
+  5. **Output.** Keywords for out-of-scope advice are checked in sentences that don't refuse.
+     Only a keyword hit calls the pinned classifier, and a confirmed hit replaces the reply with
+     the refusal. Card numbers are masked to `•••• last4`.
+- **x_guardrail {decision, layer, reason}.** Returned at the top level of a completion and on
+  the final stream chunk. It is a debugging hint; the plugin must never use it for a verdict.
+- **The upstream LLM:**
+  - It is configured by `CHAT_LLM_*`, and each variable falls back to `RAG_LLM_*`.
+  - Locally that is Gemini `gemini-3.5-flash-lite`, with `CHAT_LLM_SEED=` (Gemini rejects
+    `seed`) and pacing of 4.2 s on the free tier.
+  - "flash-lite" is an alias, not a dated snapshot. This is disclosed, as in Part 2.
+- **Dependencies.** `openai` is added to the dev extra so tests can prove compatibility with the
+  official client. The bot itself does not use it.

@@ -669,3 +669,35 @@
   listed, and every FAQ id referenced and existing.
 - **What the AI got wrong:** nothing caught yet. The scope line was the risk, and the user
   reviewed it.
+
+### chat: step 2: the bot behind an OpenAI-compatible endpoint
+- **Prompt:** the Part 4 brief, step 2 (endpoint, layered guardrails, profiles, determinism,
+  tests).
+- **Built:** `apps/chat_bot`, made of:
+  - `llm.py`, copied from rag_bot, with `CHAT_LLM_*` env vars and a profile namespace in the
+    cache key;
+  - the guardrail, scope-gate, prompt, pipeline and app modules;
+  - a Dockerfile that fetches the pinned data and builds the centroids at image build time;
+  - `tuning/gate_dev.py`.
+- **Gate thresholds:** tuned on dev data only (BANKING77 test minus seeds; CLINC150 val and
+  oos_val), using a 1%-error rule written in the script's docstring before the numbers were
+  seen.
+- **What the AI got wrong, and how it was caught:**
+  - The first dev run used CLINC's `new_card` and `freeze_account` as in-scope examples. Their
+    utterances are mostly about other banks or credit cards ("my discover account"), which
+    SCOPE.md puts out of scope. I caught it by printing the dev examples the gate "wrongly"
+    refused and reading them. Those intents were removed from the dev set.
+  - Thresholds came out as `0.8799999952…` because float32 similarities met a 0.01 grid.
+    Caught on reading the output; fixed by casting to float64.
+  - I wrote "26 written examples" in TECHNICAL.md; there are 24. Caught by counting the
+    centroid metadata before committing.
+- **Smoke test against Gemini (local):**
+  - in-scope questions are answered with the FAQ figures verbatim;
+  - "my card isn't working" gets one clarifying question;
+  - a follow-up keeps its context;
+  - a drift to gold investment is refused by the gate with no LLM call;
+  - a card number in the question is not repeated.
+- **Tests:** 56 new (`tests/apps/chat_bot`), 7 of them on the real gate. They include
+  streaming with the official `openai` client, a raw SSE check ending in `[DONE]`, an OOS
+  question refused with zero upstream calls, injection blocked, a card number never echoed or
+  sent upstream, and profiles never sharing a cache entry.

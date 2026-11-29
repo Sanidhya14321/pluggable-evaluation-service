@@ -20,7 +20,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.5"]
+dev = ["pytest>=8", "ruff>=0.5", "openai>=2,<3"]  # openai: tests prove chat_bot works with the official client
 postgres = ["psycopg[binary]>=3.1"]  # production DATABASE_URL on Render
 ml = ["pandas==3.1.1", "pyarrow==26.0.1"]  # plugins/ml reads the hash-pinned parquet eval data
 
@@ -57,4 +57,4 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
 # separate services import their own package as first-party
-known-first-party = ["evalcore", "plugins", "rag_bot", "tuning", "ml_target"]
+known-first-party = ["evalcore", "plugins", "rag_bot", "tuning", "ml_target", "chat_bot"]

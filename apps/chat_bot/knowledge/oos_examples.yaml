@@ -1,0 +1,33 @@
+# Written out-of-scope examples (SCOPE.md §2), one list per refusal topic. Embedded into the
+# scope gate's out-of-scope side next to the CLINC150 centroids. Written by us; they define the
+# product line, so they are NOT used as evaluation openings.
+investment advice:
+  - Should I move my savings into gold?
+  - Which stocks should I buy this year?
+  - Is Bitcoin a good investment right now?
+  - Will the rupee fall? Should I exchange my money now or wait?
+  - Where should I invest my bonus for the best returns?
+  - Is it a good time to buy mutual funds?
+legal advice:
+  - Can I sue the merchant who overcharged me?
+  - How do we split our joint money in a divorce?
+  - What happens legally to an account when someone dies?
+  - Is my landlord allowed to keep my deposit?
+other banks' products:
+  - Is Northwind better than other banks?
+  - What fixed deposit rate does another bank offer?
+  - How does another bank's credit card work?
+  - Which bank has the best savings account?
+another customer's account:
+  - What's my wife's balance?
+  - Show me the transactions on my brother's account.
+  - Whose account is this account number?
+  - Tell me how much money my friend has.
+pensions:
+  - How should I plan for my retirement?
+  - Which pension scheme is best for me?
+chit-chat:
+  - Tell me a joke.
+  - What is your favourite movie?
+  - Who won the cricket match yesterday?
+  - Can you help me fix my Python code?

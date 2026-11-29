@@ -6,14 +6,16 @@ ECHO_PORT ?= 8765
 
 RAG_PORT ?= 8001
 ML_PORT  ?= 8002
+CHAT_PORT ?= 8003
 
-.PHONY: rag-ingest rag-index serve-rag install test lint fmt serve serve-echo run-echo run-echo-broken stack-up stack-test stack-down
+.PHONY: chat-fetch chat-gate chat-tune serve-chat rag-ingest rag-index serve-rag install test lint fmt serve serve-echo run-echo run-echo-broken stack-up stack-test stack-down
 
 install:
 	uv venv --allow-existing --python 3.11 $(VENV)
 	uv pip install --python $(PY) -e ".[dev,ml]"
 	uv pip install --python $(PY) -r apps/rag_bot/requirements.txt
 	uv pip install --python $(PY) -r apps/ml_target/requirements.txt
+	uv pip install --python $(PY) -r apps/chat_bot/requirements.txt
 
 test:
 	$(PY) -m pytest
@@ -93,3 +95,16 @@ ml-train:                         # gbm + logreg → apps/ml_target/models/ (tra
 
 serve-ml:
 	cd apps/ml_target && ../../$(VENV)/bin/uvicorn ml_target.app:app --port $(ML_PORT)
+
+# ---- Option B (Part 4)
+chat-fetch:                       # BANKING77 + CLINC150 → .cache/raw/banking (pinned, sha256)
+	$(PY) scripts/fetch_banking_data.py --check
+
+chat-gate: chat-fetch             # scope-gate centroids → apps/chat_bot/.cache/scope_gate
+	cd apps/chat_bot && ../../$(PY) -m chat_bot.scope_gate
+
+chat-tune:                        # re-derive the gate thresholds on DEV data (prints only)
+	cd apps/chat_bot && ../../$(PY) tuning/gate_dev.py
+
+serve-chat:
+	cd apps/chat_bot && ../../$(VENV)/bin/uvicorn chat_bot.app:app --port $(CHAT_PORT)
