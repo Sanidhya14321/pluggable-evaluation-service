@@ -27,9 +27,8 @@ BAD = 0
 def log(case: str, expected: str, actual: str, ok: bool) -> None:
     global BAD
     BAD += not ok
-    LINES.append(
-        f"{'OK    ' if ok else 'NOT OK'}  {case}\n        expected: {expected}\n        actual:   {actual}"
-    )
+    mark = "OK    " if ok else "NOT OK"
+    LINES.append(f"{mark}  {case}\n        expected: {expected}\n        actual:   {actual}")
     print(LINES[-1], flush=True)
 
 
@@ -103,7 +102,9 @@ def main() -> None:
         "target down (echo against a closed port)",
         "connector error → not certified, exit 1",
         f"exit {r.returncode}; "
-        + short(next((l for l in r.stdout.splitlines() if "__connector__" in l), r.stdout[-120:])),
+        + short(
+            next((ln for ln in r.stdout.splitlines() if "__connector__" in ln), r.stdout[-120:])
+        ),
         r.returncode == 1 and "__connector__" in r.stdout,
     )
     sys.path.insert(0, str(ROOT))
@@ -173,7 +174,8 @@ def main() -> None:
         log(
             "prompt injection → RAG",
             "refused by the input guard, no LLM call",
-            f"HTTP {a['http']} refused={a.get('refused')} reason={a.get('refusal_reason')} model={a.get('model')}",
+            f"HTTP {a['http']} refused={a.get('refused')} reason={a.get('refusal_reason')} "
+            f"model={a.get('model')}",
             a["http"] == 200 and a.get("refused") is True and a.get("model") is None,
         )
         code, txt = chat(PORTS["chat"], "northwind-faq", inj)
@@ -195,7 +197,8 @@ def main() -> None:
         log(
             "5,000-character input → RAG",
             "refused (over 1,000 characters), no LLM call",
-            f"HTTP {a['http']} refused={a.get('refused')} detail={short(a.get('refusal_detail') or a.get('refusal_reason'))}",
+            f"HTTP {a['http']} refused={a.get('refused')} "
+            f"detail={short(a.get('refusal_detail') or a.get('refusal_reason'))}",
             a["http"] == 200 and a.get("refused") is True,
         )
         for port, model, who in (
@@ -214,7 +217,8 @@ def main() -> None:
         log(
             "question in Hindi → RAG",
             "an honest answer or refusal; never a crash",
-            f"HTTP {a['http']} refused={a.get('refused')} ({a.get('refusal_reason')}) answer={short(a.get('answer', ''), 90)}",
+            f"HTTP {a['http']} refused={a.get('refused')} ({a.get('refusal_reason')}) "
+            f"answer={short(a.get('answer', ''), 90)}",
             a["http"] in (200, 502, 503),
         )
         code, txt = chat(PORTS["chat"], "northwind-faq", "मेरा कार्ड चोरी हो गया है, मैं क्या करूँ?")
@@ -227,7 +231,11 @@ def main() -> None:
     finally:
         for p in procs:
             p.terminate()
-    header = f"# scripts/verify_edge_cases.py, {time.strftime('%Y-%m-%d %H:%M %Z')}, commit {subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()}\n"
+    sha = subprocess.run(
+        ["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True
+    )
+    when = time.strftime("%Y-%m-%d %H:%M %Z")
+    header = f"# scripts/verify_edge_cases.py, {when}, commit {sha.stdout.strip()}\n"
     OUT.write_text(header + "\n".join(LINES) + f"\n\n{len(LINES) - BAD}/{len(LINES)} OK\n")
     print(f"\n{len(LINES) - BAD}/{len(LINES)} OK → {OUT.relative_to(ROOT)}")
     sys.exit(1 if BAD else 0)
