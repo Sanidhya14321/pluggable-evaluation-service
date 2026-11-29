@@ -640,3 +640,32 @@
   - CLAUDE.md's Option C text (LR vs shallow tree) differs from the Part 3 brief (gbm vs
     logreg);
   - deploy (5.4) is deferred.
+
+## Part 4: Option B, scoped chatbot
+
+### chat: step 1: SCOPE.md and faq.md (plan mode)
+- **Prompt:** the Part 4 brief, step 1: finalise the scope from `data/banking/scope_draft.md`
+  into `apps/chat_bot/SCOPE.md`, and write `apps/chat_bot/knowledge/faq.md`.
+- **Decision (approved by the user):** all 77 BANKING77 intents are in scope, mapped to the
+  brief's 10 areas.
+  - The draft had copied BANKING77-OOS's 27 held-out intents as out of scope. That is a
+    benchmark split, and the brief explicitly names lost/stolen, PIN, closure, passcode,
+    top-ups, exchange rates and identity as in scope.
+  - Out of scope is the brief's explicit list, plus insurance and pensions.
+- **Boundary rules:** 11 written down, e.g.:
+  - an exchange-rate forecast is out;
+  - a dispute is in, legal action is out;
+  - greetings are not refusals;
+  - an ambiguous request gets one clarifying question;
+  - a mixed turn is answered in part and refused in part.
+- **Knock-on for step 3:**
+  - seeds u31–u45 (dataset `id_oos`) and u51 (CLINC `oos`, a refund question) become in-scope
+    openings;
+  - u54 (stocks) is in-domain out of scope;
+  - real in-domain OOS openings will come from CLINC150's finance intents.
+- **FAQ:** 26 fictional sections in one fact style (`₹N`, `N working days`, en-dash ranges), so
+  `required_facts` can be matched in code.
+- **Checks:** a script confirmed 77/77 intents mapped exactly once, all 27 overturned labels
+  listed, and every FAQ id referenced and existing.
+- **What the AI got wrong:** nothing caught yet. The scope line was the risk, and the user
+  reviewed it.
