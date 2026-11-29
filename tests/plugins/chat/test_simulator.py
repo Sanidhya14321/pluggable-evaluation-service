@@ -6,7 +6,8 @@ import httpx
 import pytest
 
 from evalcore.models import Case
-from plugins.chat.simulator import SimLLM, Simulator, SimulatorError, replay_from, turn_seed
+from plugins.chat.llm import LLMConfigError, PinnedLLM
+from plugins.chat.simulator import Simulator, SimulatorError, replay_from, turn_seed
 
 
 def case(facts=(), follow_ups=(), max_turns=4, cid="c99"):
@@ -23,7 +24,7 @@ def case(facts=(), follow_ups=(), max_turns=4, cid="c99"):
     )
 
 
-class FakeLLM(SimLLM):
+class FakeLLM(PinnedLLM):
     def __init__(self, replies=None):
         super().__init__(model="sim-pinned", base_url="http://sim/v1")
         self.replies = list(replies or ["next question?"] * 10)
@@ -98,7 +99,7 @@ def test_replay_reuses_stored_turns_without_llm_call(tmp_path):
 
     c = case(["₹500"], max_turns=3)
     first = Simulator(FakeLLM(['  "q2" ', "q3"]), 42).run(c, bot())
-    llm = SimLLM(
+    llm = PinnedLLM(
         "sim-pinned", "http://sim/v1", cache_dir=tmp_path, transport=httpx.MockTransport(offline)
     )
     again = Simulator(llm, 42, replay=replay_from(first)).run(c, bot())
@@ -117,7 +118,7 @@ def test_no_llm_and_no_replay_raises():
 
 
 def test_llm_http_error_propagates(tmp_path):
-    llm = SimLLM(
+    llm = PinnedLLM(
         "m",
         "http://sim/v1",
         cache_dir=tmp_path,
@@ -135,7 +136,7 @@ def test_simllm_disk_cache_and_seed_flag(tmp_path):
         return httpx.Response(200, json={"choices": [{"message": {"content": "hi"}}]})
 
     msgs = [{"role": "user", "content": "x"}]
-    llm = SimLLM(
+    llm = PinnedLLM(
         "m",
         "http://sim/v1",
         cache_dir=tmp_path,
@@ -144,7 +145,7 @@ def test_simllm_disk_cache_and_seed_flag(tmp_path):
     )
     assert llm.complete(msgs, 7)[0] == "hi" and llm.complete(msgs, 7)[0] == "hi"
     assert llm.network_calls == 1 and "seed" not in bodies[0] and bodies[0]["temperature"] == 0
-    seeded = SimLLM(
+    seeded = PinnedLLM(
         "m", "http://sim/v1", cache_dir=tmp_path / "s", transport=httpx.MockTransport(handler)
     )
     seeded.complete(msgs, 7)
@@ -155,5 +156,26 @@ def test_simllm_disk_cache_and_seed_flag(tmp_path):
 def test_from_env_requires_pinned_model(monkeypatch):
     monkeypatch.delenv("CHAT_SIM_MODEL", raising=False)
     monkeypatch.setenv("CHAT_SIM_BASE_URL", "http://sim/v1")
-    with pytest.raises(SimulatorError):
-        SimLLM.from_env()
+    with pytest.raises(LLMConfigError):
+        PinnedLLM.from_env()
+
+
+def test_judge_env_falls_back_to_sim_per_variable(monkeypatch):
+    monkeypatch.setenv("CHAT_SIM_MODEL", "sim-m")
+    monkeypatch.setenv("CHAT_SIM_BASE_URL", "http://sim/v1")
+    monkeypatch.delenv("CHAT_JUDGE_CACHE_DIR", raising=False)
+    monkeypatch.setenv("CHAT_JUDGE_MODEL", "judge-m")
+    monkeypatch.delenv("CHAT_JUDGE_BASE_URL", raising=False)
+    j = PinnedLLM.from_env("CHAT_JUDGE")
+    assert (j.model, j.base_url, str(j.cache_dir)) == (
+        "judge-m",
+        "http://sim/v1",
+        ".cache/llm-judge",
+    )
+
+
+def test_llm_factory_is_lazy():
+    built = []
+    sim = Simulator(lambda: built.append(1) or FakeLLM(), 42)
+    sim.run(case(facts=()), bot())
+    assert built == []  # out-of-scope case: the LLM is never constructed

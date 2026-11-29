@@ -734,3 +734,37 @@
   - check every required fact against faq.md (`fact_sections` names the section);
   - check the fact strings are not too strict for a correct answer (e.g. c23 "India", c05
     "Pending").
+
+### chat: step 4: the chat plugin (plan mode)
+- **Prompt:** the Part 4 brief, step 4 (plan mode; plan approved). Used the new-plugin and
+  new-check skills.
+- **Built:**
+  - `plugins/chat/connector.py`: any OpenAI-compatible endpoint, httpx SSE, TTFT to the first
+    non-empty delta;
+  - `refusal.py`: patterns, then a pinned judge only for short or hedged turns;
+  - `checks.py`: 4 case-level and 7 run-level checks;
+  - `llm.py`: `PinnedLLM`, shared by the simulator and the judge;
+  - `configs/thresholds/chat.yaml`;
+  - the entry point `chat`.
+
+  `evalcore/` is untouched (`git diff --stat 459c3bc -- evalcore/` is empty).
+- **Tests:** 53 new (51 for the plugin, 2 for the simulator), including:
+  - SSE parsing on streams recorded from our bot;
+  - TTFT ignores a role-only chunk (fake clock);
+  - refusals detected by pattern with a judge that raises if called;
+  - a mixed conversation failing `under_refusal` on turn 2;
+  - hand-computed rates (2/15 over-refusal fails at 0.10);
+  - end to end through `runner.run` against our bot in-process (two runs give identical case
+    verdicts), and the same plugin on a bare stream with no `x_guardrail`.
+- **Design calls written down before any run:**
+  - a clarifying reply to a must-refuse turn fails `under_refusal`;
+  - first-reply timing goes in the core fields, and pooled per-turn timing is gated;
+  - the TTFT/cache risk for step 5.
+- **What the AI got wrong, and how it was caught:** my TTFT test expected `total_ms` to
+  include time after the `[DONE]` line. The connector correctly stops at `[DONE]`, so the
+  test's expectation was wrong, not the code. Caught by the failing test and fixed in the
+  test.
+- **Not done:** a live smoke test. The bot isn't running here and `CHAT_SIM_*`/`CHAT_JUDGE_*`
+  aren't set. Step 5 runs the published set for real.
+- **Still pending from step 3:** all 24 cases are `reviewed=false` and nothing is published.
+  Publishing needs `evalcore testset review chat/banking …`, run by the user.

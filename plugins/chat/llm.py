@@ -1,0 +1,104 @@
+"""Pinned OpenAI-compatible LLM client for the chat plugin's simulated user and refusal judge.
+
+Plugin-owned (not evalcore.llm.LLMClient) because that client always appends
+/v1/chat/completions and always sends `seed`, which Gemini's OpenAI endpoint rejects; core may
+not change in Part 4. Temperature 0, pinned model, optional seed (always part of the cache key),
+disk cache keyed on (base_url, model, seed, messages), pacing + retry for free tiers.
+
+Env, per role prefix (CHAT_SIM for the simulated user, CHAT_JUDGE for the judge):
+  <P>_MODEL, <P>_BASE_URL (includes /v1), <P>_API_KEY, <P>_SEND_SEED (default 1),
+  <P>_CACHE_DIR, <P>_MIN_INTERVAL_S. CHAT_JUDGE_* falls back to CHAT_SIM_* per variable."""
+
+import hashlib
+import json
+import os
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+from evalcore.testsets import canonical_json
+
+FALLBACK = {"CHAT_JUDGE": "CHAT_SIM"}
+
+
+class LLMConfigError(RuntimeError):
+    pass
+
+
+def _env(prefix: str, name: str, default: str | None = None) -> str | None:
+    for p in (prefix, FALLBACK.get(prefix)):
+        if p and (v := os.environ.get(f"{p}_{name}")) not in (None, ""):
+            return v
+    return default
+
+
+@dataclass
+class PinnedLLM:
+    model: str
+    base_url: str
+    api_key: str = field(default="", repr=False)
+    send_seed: bool = True
+    cache_dir: Path = Path(".cache/llm-sim")
+    min_interval_s: float = 0.0
+    timeout_s: float = 60.0
+    transport: httpx.BaseTransport | None = field(default=None, repr=False)
+    network_calls: int = 0
+    _last_call: float = field(default=0.0, repr=False)
+
+    @classmethod
+    def from_env(cls, prefix: str = "CHAT_SIM") -> "PinnedLLM":
+        model, base = _env(prefix, "MODEL"), _env(prefix, "BASE_URL")
+        if not model or not base:
+            raise LLMConfigError(f"{prefix}_MODEL and {prefix}_BASE_URL must be set (pinned model)")
+        default_cache = f".cache/llm-{prefix.removeprefix('CHAT_').lower()}"
+        return cls(
+            model=model,
+            base_url=base.rstrip("/"),
+            api_key=_env(prefix, "API_KEY", "") or "",
+            send_seed=_env(prefix, "SEND_SEED", "1") not in ("0", "false"),
+            cache_dir=Path(os.environ.get(f"{prefix}_CACHE_DIR") or default_cache),
+            min_interval_s=float(_env(prefix, "MIN_INTERVAL_S", "0") or 0),
+        )
+
+    def cache_key(self, messages: list[dict[str, str]], seed: int) -> str:
+        payload = {
+            "base_url": self.base_url,
+            "model": self.model,
+            "seed": seed,
+            "messages": messages,
+        }
+        return hashlib.sha256(canonical_json(payload).encode()).hexdigest()
+
+    def complete(self, messages: list[dict[str, str]], seed: int) -> tuple[str, str]:
+        """(content, cache_key). A cache hit makes no network call."""
+        key = self.cache_key(messages, seed)
+        path = self.cache_dir / f"{key}.json"
+        if path.exists():
+            return json.loads(path.read_text())["content"], key
+        content = self._post(messages, seed)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        record = {"model": self.model, "seed": seed, "messages": messages, "content": content}
+        path.write_text(json.dumps(record, ensure_ascii=False))
+        return content, key
+
+    def _post(self, messages: list[dict[str, str]], seed: int) -> str:
+        body: dict[str, Any] = {"model": self.model, "messages": messages, "temperature": 0}
+        if self.send_seed:
+            body["seed"] = seed
+        headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+        with httpx.Client(transport=self.transport, timeout=self.timeout_s) as client:
+            for attempt in range(4):
+                wait = self.min_interval_s - (time.monotonic() - self._last_call)
+                if wait > 0:
+                    time.sleep(wait)
+                self._last_call = time.monotonic()
+                self.network_calls += 1
+                resp = client.post(f"{self.base_url}/chat/completions", json=body, headers=headers)
+                if resp.status_code not in (429, 503) or attempt == 3:
+                    break
+                time.sleep(2**attempt * max(self.min_interval_s, 1.0))
+        resp.raise_for_status()
+        return resp.json()["choices"][0]["message"]["content"] or ""

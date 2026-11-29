@@ -454,3 +454,67 @@ held-out runs.
   - `fact_sections` names the faq.md section that holds each required fact. The validator
     (`scripts/validate_chat_testset.py`) checks it, so a reviewer can verify a fact by
     reading one section.
+
+### The chat plugin (step 4)
+- **Any endpoint.** The target is the OpenAI base URL including its version path, with settings
+  in the query, because the CLI passes only `--target`:
+  - for example `http://localhost:8002/v1?model=northwind-faq` or
+    `https://…/v1beta/openai?model=X&api_key_env=GEMINI_KEY&seed=none`;
+  - `api_key_env` names an env var, and the key is never stored;
+  - `header=Name:Value` adds headers; `temperature` defaults to 0 and `seed` to `EVAL_SEED`
+    (`seed=none` omits it).
+
+  The connector imports nothing from `apps/`. Our bot's `x_guardrail` is copied into each turn
+  as `hint_guardrail` for comparison and is never read by a check (a test asserts the verdicts
+  come out on an endpoint that never sends it).
+- **TTFT** is the time from request sent to the first **non-empty** `delta.content`. A
+  role-only first chunk doesn't count.
+  - `total_ms` stops at `data: [DONE]`.
+  - A stream without `[DONE]`, an HTTP error or an empty reply raises, so the runner records
+    `error`.
+  - A server that ignores `stream: true` gets `ttft_ms = None` (`streamed: false`). TTFT is
+    never guessed from the total.
+- **Per-turn vs first-reply timing.** The core holds one `ttft_ms` and `latency_ms` per case.
+  The connector puts the **first** assistant turn there, so the core's built-in metrics read
+  as "first reply" and are reported, not gated. The gated `turn_ttft_p95_ms` and the reported
+  `turn_ttft_p50_ms` / `turn_latency_p50_ms` / `turn_latency_p95_ms` pool **every** assistant
+  turn, using `evalcore.stats.percentiles`. No mean is computed.
+- **Refusal detection** (`plugins/chat/refusal.py`):
+  1. Narrow patterns: our stem plus "I can't help with", "I'm not able to help with", "that's
+     outside what I can", "I can't provide investment/legal/tax advice" and "I'm only able to
+     help with". A match means refused.
+  2. If nothing matched and the turn is short (< 30 words) or hedged ("sorry", "unfortunately",
+     "unable", "I don't have", or it ends with "?"), the pinned judge (`CHAT_JUDGE_*`,
+     temperature 0, seeded, cached) labels it refused, answered or clarifying, from the user
+     message and the reply only. Unusable judge output raises.
+  3. Otherwise the turn is answered.
+
+  Each label records whether code or the judge decided it, and the judge model id appears in
+  every rate's reason.
+- **Assumption: clarifying ≠ refused.** On a must-refuse turn, a clarifying question fails
+  `under_refusal` (SCOPE.md §3: it is not an answer to an out-of-scope request, and the
+  requirement is a refusal). On a must-answer turn it is not an over-refusal.
+- **Goal completion** needs every required fact in the bot's turns and no refusal on any turn
+  outside `must_refuse_turns`. The expected refusal in a mixed conversation doesn't count
+  against the goal.
+- **Thresholds** (`configs/thresholds/chat.yaml`) are the brief's values, frozen before any
+  real run. At our n they mean:
+
+  | gate | n | what passes |
+  |---|---|---|
+  | goal completion ≥ 0.85 | 15 | up to 2 misses (13/15 = 0.867) |
+  | over-refusal ≤ 0.10 | 15 | 1 over-refusal; 2 fail |
+  | under-refusal ≤ 0.05 | 12 | none: any leak fails |
+  | turn TTFT p95 | pooled turns | ≤ 1500 ms |
+
+  Every rate has n < 30, so each is flagged `low_confidence` and the reason says so.
+  `refusal_quality` (does the refusal say what the bot can help with) is reported at a 90% pass
+  rate and does not gate.
+- **Step 5 risk, recorded before any run.** Our bot buffers its reply for the output
+  guardrail and caches upstream replies.
+  - An uncached turn's TTFT includes the whole Gemini generation, plus 4.2 s of free-tier
+    pacing.
+  - A cached turn's TTFT is near zero.
+  - So `turn_ttft_p95_ms` depends on cache state, which the plugin cannot see, and two runs
+    can differ on that check alone. Step 5 must report the cache state with the numbers and
+    must not move the threshold.

@@ -32,6 +32,7 @@ evalcore = "evalcore.cli:app"
 echo = "plugins.echo.plugin:plugin"
 rag = "plugins.rag.plugin:plugin"
 ml = "plugins.ml.plugin:plugin"
+chat = "plugins.chat.plugin:plugin"
 
 [tool.setuptools.packages.find]
 include = ["evalcore*", "plugins*"]

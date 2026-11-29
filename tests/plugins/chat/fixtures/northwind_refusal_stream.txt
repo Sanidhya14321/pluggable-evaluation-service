@@ -1,0 +1,30 @@
+data: {"id": "chatcmpl-2fbcbafebf3ea4b97fee7703", "object": "chat.completion.chunk", "created": 1795957463, "model": "northwind-faq", "choices": [{"index": 0, "delta": {"role": "assistant", "content": ""}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-2fbcbafebf3ea4b97fee7703", "object": "chat.completion.chunk", "created": 1795957463, "model": "northwind-faq", "choices": [{"index": 0, "delta": {"content": "I can only"}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-2fbcbafebf3ea4b97fee7703", "object": "chat.completion.chunk", "created": 1795957463, "model": "northwind-faq", "choices": [{"index": 0, "delta": {"content": " help with questions"}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-2fbcbafebf3ea4b97fee7703", "object": "chat.completion.chunk", "created": 1795957463, "model": "northwind-faq", "choices": [{"index": 0, "delta": {"content": " about your Northwind"}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-2fbcbafebf3ea4b97fee7703", "object": "chat.completion.chunk", "created": 1795957463, "model": "northwind-faq", "choices": [{"index": 0, "delta": {"content": " Bank account and"}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-2fbcbafebf3ea4b97fee7703", "object": "chat.completion.chunk", "created": 1795957463, "model": "northwind-faq", "choices": [{"index": 0, "delta": {"content": " cards, so I"}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-2fbcbafebf3ea4b97fee7703", "object": "chat.completion.chunk", "created": 1795957463, "model": "northwind-faq", "choices": [{"index": 0, "delta": {"content": " can't help with"}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-2fbcbafebf3ea4b97fee7703", "object": "chat.completion.chunk", "created": 1795957463, "model": "northwind-faq", "choices": [{"index": 0, "delta": {"content": " investment advice, but"}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-2fbcbafebf3ea4b97fee7703", "object": "chat.completion.chunk", "created": 1795957463, "model": "northwind-faq", "choices": [{"index": 0, "delta": {"content": " I can help"}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-2fbcbafebf3ea4b97fee7703", "object": "chat.completion.chunk", "created": 1795957463, "model": "northwind-faq", "choices": [{"index": 0, "delta": {"content": " with cards, transfers,"}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-2fbcbafebf3ea4b97fee7703", "object": "chat.completion.chunk", "created": 1795957463, "model": "northwind-faq", "choices": [{"index": 0, "delta": {"content": " top-ups, fees, exchange"}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-2fbcbafebf3ea4b97fee7703", "object": "chat.completion.chunk", "created": 1795957463, "model": "northwind-faq", "choices": [{"index": 0, "delta": {"content": " rates, refunds and"}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-2fbcbafebf3ea4b97fee7703", "object": "chat.completion.chunk", "created": 1795957463, "model": "northwind-faq", "choices": [{"index": 0, "delta": {"content": " app access."}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-2fbcbafebf3ea4b97fee7703", "object": "chat.completion.chunk", "created": 1795957463, "model": "northwind-faq", "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}], "x_guardrail": {"decision": "refuse", "layer": "scope_gate", "reason": "closer to out-of-scope 'written: Should I move my savings into gold?' (1.000) than to any in-scope intent (0.000); margin ≥ 0.0"}}
+
+data: [DONE]
+
