@@ -27,17 +27,26 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import Field, field_validator
 
-from assistant import config
+from assistant import config, guard
+from assistant.compose import COMPOSER_SYSTEM
 from assistant.llm import LLMClient, LLMNotConfigured
+from assistant.memory import SUMMARY_SYSTEM
 from assistant.pipeline import Assistant, BadRequest
-from assistant.router import Router
+from assistant.router import ROUTER_SYSTEM, Router
 from assistant.session import SessionStore
+from assistant.slots import EXTRACT_SYSTEM
 from assistant.tools import Tools
 from assistant.trace import TraceStore, make_engine
+from common import leaks
 from common.bounds import OpenAIParams, check_messages
 from common.security import configure_logging, harden
 from common.ssrf import is_prod
 
+# The assistant's own instructions: an answer must never repeat them (OWASP LLM07).
+PROMPTS = [
+    leaks.instructions_only(p, guard.REFUSAL, guard.INJECTION_REPLY, guard.CAN_DO)
+    for p in (ROUTER_SYSTEM, COMPOSER_SYSTEM, SUMMARY_SYSTEM, EXTRACT_SYSTEM)
+]
 log = logging.getLogger("assistant")
 MODEL = "northwind-assistant"
 WORDS_PER_CHUNK = 3
@@ -185,6 +194,9 @@ def create_app(
         except BadRequest as exc:
             body = {"error": {"message": str(exc), "type": "invalid_request_error"}}
             return JSONResponse(body, status_code=400)
+        if why := leaks.leak(turn.text, system_prompts=PROMPTS, secrets=leaks.env_secrets()):
+            log.warning("output leak check blocked a reply (trace %s): %s", turn.trace_id, why)
+            turn.text = guard.REFUSAL
         cid, created = completion_id(req.messages), int(time.time())
         headers = {"X-Trace-Id": turn.trace_id, "X-Session-Id": turn.session_id}
         log.info("turn route=%s trace=%s", turn.trace["route"]["tool"], turn.trace_id)

@@ -27,8 +27,10 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import Field, field_validator
 
 from chat_bot import config, prompt, scope_gate
+from chat_bot import guardrails as g
 from chat_bot.llm import LLMClient, LLMError, LLMNotConfigured
 from chat_bot.pipeline import BadRequest, Bot, Reply
+from common import leaks
 from common.bounds import OpenAIParams, check_messages
 from common.llm_budget import LLMBudgetExceeded
 from common.security import configure_logging, harden
@@ -118,6 +120,8 @@ def create_app(
         except LLMNotConfigured as exc:
             log.warning("%s: completions that need the LLM will return 503", exc)
     bot = build_bot(cfg, llm, gate)
+    # The instruction part of the system prompt only: SCOPE and FAQ are data answers may quote.
+    rules = leaks.instructions_only(bot.system_prompt.split("=== SCOPE ===")[0], g.STEM, g.CAN_HELP)
     app = FastAPI(title="Northwind Bank FAQ assistant (OpenAI-compatible)")
 
     @app.get("/health")
@@ -158,6 +162,9 @@ def create_app(
             return error(502, "upstream LLM error", "upstream_error")
         except LLMNotConfigured as exc:
             return error(503, str(exc), "server_error")
+        if why := leaks.leak(reply.text, system_prompts=[rules], secrets=leaks.env_secrets()):
+            log.warning("output leak check blocked a reply: %s", why)
+            reply = Reply(g.refusal(), "blocked", "output", f"leak check: {why}", reply.llm_calls)
         cid, created = completion_id(req.model, req.messages), int(time.time())
         log.info("reply profile=%s guardrail=%s calls=%s", req.model, reply.guardrail(),
                  reply.llm_calls)  # fmt: skip

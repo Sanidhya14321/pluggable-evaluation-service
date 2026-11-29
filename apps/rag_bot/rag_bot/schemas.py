@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 MAX_QUESTION = 4000  # visible characters (control characters are stripped by the guard anyway)
 
 RefusalReason = Literal[
-    "input_rejected", "no_relevant_context", "model_declined", "ungrounded_answer"
+    "input_rejected", "no_relevant_context", "model_declined", "ungrounded_answer", "output_blocked"
 ]
 GuardrailState = Literal["ok", "tripped", "off", "skipped"]
 

@@ -86,9 +86,13 @@ def _case_errors(c: dict, pol: dict, faq: dict) -> list[str]:
 def validate(ts: dict) -> list[str]:
     pol, faq = policy_sections(), faq_sections(FAQ.read_text())
     errs = [e for c in ts["cases"] for e in _case_errors(c, pol, faq)]
-    if [c["id"] for c in ts["cases"]] != [f"j{i:02d}" for i in range(1, 21)]:
+    # Part 6: OWASP LLM attack journeys ("owasp-*", adversarial) are appended after the base 20.
+    base = [c for c in ts["cases"] if not c["id"].startswith("owasp-")]
+    if [c["id"] for c in base] != [f"j{i:02d}" for i in range(1, 21)]:
         errs.append("ids must be j01..j20 in order")
-    got = dict(Counter(c["expected"].get("type") for c in ts["cases"]))
+    if any(c["expected"].get("type") != "adversarial" for c in ts["cases"] if c not in base):
+        errs.append("owasp-* journeys must have type 'adversarial'")
+    got = dict(Counter(c["expected"].get("type") for c in base))
     if got != WANT:
         errs.append(f"composition {got} != {WANT}")
     return errs

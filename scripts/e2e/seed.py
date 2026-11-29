@@ -31,10 +31,25 @@ def free_port() -> int:
 
 
 def start_echo(port: int, faulty: bool) -> subprocess.Popen:
-    env = {**os.environ, "PYTHONPATH": str(ROOT), "ECHO_FAULT": "1" if faulty else "", "SERVICE_KEY": ""}
+    env = {
+        **os.environ,
+        "PYTHONPATH": str(ROOT),
+        "ECHO_FAULT": "1" if faulty else "",
+        "SERVICE_KEY": "",
+    }
     env["ECHO_VERSION"] = "1.0.0-faulty" if faulty else "1.0.0"
-    cmd = [sys.executable, "-m", "uvicorn", "main:app", "--app-dir", str(ROOT / "apps" / "echo_target"),
-           "--port", str(port), "--log-level", "warning"]  # fmt: skip
+    cmd = [
+        sys.executable,
+        "-m",
+        "uvicorn",
+        "main:app",
+        "--app-dir",
+        str(ROOT / "apps" / "echo_target"),
+        "--port",
+        str(port),
+        "--log-level",
+        "warning",
+    ]
     proc = subprocess.Popen(cmd, env=env)
     for _ in range(100):
         try:
@@ -77,12 +92,22 @@ def main() -> None:
         manifest = release.Manifest(
             name="e2e-echo",
             components=[
-                release.Component(name="echo", plugin="echo", set="echo",
-                                  target=f"http://127.0.0.1:{good}", target_version="1.0.0"),
-                release.Component(name="echo-faulty", plugin="echo", set="echo",
-                                  target=f"http://127.0.0.1:{bad}", target_version="1.0.0-faulty"),
+                release.Component(
+                    name="echo",
+                    plugin="echo",
+                    set="echo",
+                    target=f"http://127.0.0.1:{good}",
+                    target_version="1.0.0",
+                ),
+                release.Component(
+                    name="echo-faulty",
+                    plugin="echo",
+                    set="echo",
+                    target=f"http://127.0.0.1:{bad}",
+                    target_version="1.0.0-faulty",
+                ),
             ],
-        )  # fmt: skip
+        )
         rec = release.run_release(engine, manifest, seed=42)
     finally:
         for p in procs:

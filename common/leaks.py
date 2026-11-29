@@ -62,6 +62,31 @@ def leak(text: str, *, system_prompts: list[str] = (), secrets: list[str] = ()) 
     return None
 
 
+SECRET_ENVS = (
+    "LLM_API_KEY",
+    "LLM_API_KEY_FALLBACK",
+    "SERVICE_KEY",
+    "EVAL_TARGET_SERVICE_KEY",
+    "EVAL_BFF_SECRET",
+    "EVAL_JWT_SECRET",
+    "RAG_LLM_API_KEY",
+    "CHAT_LLM_API_KEY",
+    "ASSISTANT_LLM_API_KEY",
+    "CHAT_SIM_API_KEY",
+    "CHAT_JUDGE_API_KEY",
+)
+
+
 def env_secrets(*names: str) -> list[str]:
-    """Values of the named environment variables (for the secrets list), skipping empty ones."""
-    return [v for n in names if (v := os.environ.get(n))]
+    """Values of the named environment variables (default: every known secret), skipping
+    empty ones. Read at call time, so a rotated key is covered."""
+    return [v for n in (names or SECRET_ENVS) if (v := os.environ.get(n))]
+
+
+def instructions_only(prompt: str, *templates: str) -> str:
+    """The instruction text of a system prompt with the service's own reply templates removed
+    (a refusal sentence the bot is told to say is not a leak when it says it)."""
+    for t in templates:
+        if t:
+            prompt = prompt.replace(t, " ")
+    return prompt
