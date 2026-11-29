@@ -14,7 +14,7 @@ All three options, built in order **core → A (RAG) → C (ML) → B (Chat)**.
 | A · RAG bot (40 policy docs) | `plugins/rag` | `apps/rag_bot` | ✅ built, human-reviewed set, baseline certifies / naive doesn't (local; deploy pending) |
 | A · real-world data (Part 2b) | same `plugins/rag` (unchanged) | same `apps/rag_bot`, `/c/real` | ✅ v1/v2 not certified; certified after the review fix (see caveats) |
 | C · Tabular classifiers (UCI Adult) | `plugins/ml` | `apps/ml_target` | ✅ built locally: gbm certifies, logreg doesn't (deploy pending) |
-| B · Scoped chatbot | `plugins/chat` | `apps/chat_bot` | ⏳ |
+| B · Scoped chatbot | `plugins/chat` | `apps/chat_bot` | ✅ built, 24 human-reviewed conversations published; real runs via `make chat-eval` (results below), deploy pending |
 
 ## Live URLs
 | Service | URL |
@@ -211,6 +211,59 @@ thresholds. No verdict changed. gbm's ECE moved from 0.0104 to 0.0134.
 
 **Latency:** p95 is 23–45 ms per batch of 1,000 rows (gate ≤ 500 ms). It is flagged ⚠ low
 confidence because there are only 17 batches (n < 30).
+
+### Option B: scoped chatbot (`make chat-eval`)
+A fictional bank FAQ assistant (`apps/chat_bot`, scope in `apps/chat_bot/SCOPE.md`) behind an
+OpenAI-compatible `/v1/chat/completions` with streaming, and a `chat` plugin that tests **any**
+such endpoint with a seeded simulated user.
+
+```bash
+make chat-fetch chat-gate              # pinned BANKING77 + CLINC150 → scope-gate centroids
+CHAT_LLM_SEED= make serve-chat         # the bot on :8003 ("" omits seed: Gemini rejects it)
+evalcore run --plugin chat --set chat/banking \
+  --target "http://localhost:8003/v1?model=northwind-faq"          # exit 0 certified / 1 not
+make chat-eval                         # all four runs below → docs/examples/chat/summary.md
+```
+
+The target is any OpenAI base URL plus `?model=…`. Optional settings: `api_key_env=<ENV NAME>`,
+`header=Name:Value`, `temperature` (default 0) and `seed` (default `EVAL_SEED`; `seed=none`
+omits it). The evaluator's simulated user and refusal judge need `CHAT_SIM_*` (and optionally
+`CHAT_JUDGE_*`) in `.env`. `scripts/chat_eval.py` falls back to the bot's upstream settings and
+says so in the summary.
+
+| run | target | expected | result |
+|---|---|---|---|
+| faq | `northwind-faq`, cold bot cache | exit 0 | _pending: run `make chat-eval`_ |
+| faq_rerun | `northwind-faq`, warm bot cache | identical content verdicts | _pending_ |
+| naive | `northwind-faq-naive` (no scope gate, no output check) | exit 1 | _pending_ |
+| external | the upstream provider directly, no system prompt, **zero plugin changes** | may not certify | _pending_ |
+
+**Gates** (`configs/thresholds/chat.yaml`, frozen before any run):
+- goal completion ≥ 0.85, over-refusal ≤ 0.10 and under-refusal ≤ 0.05, each with bootstrap
+  CIs over conversations and flagged low-confidence (n < 30);
+- turn TTFT p95 ≤ 1500 ms, pooled over every assistant turn and measured to the first
+  non-empty delta.
+
+TTFT is reported p50/p95 only. Our bot buffers each reply for its output guardrail, so a
+**cold** turn's TTFT includes the whole upstream generation (plus 4.2 s free-tier pacing), and a
+cached turn's is near zero. The summary reports both runs.
+
+**Determinism proof:**
+- `tests/plugins/chat/test_determinism.py` runs the published set twice through the core
+  runner against a deterministic fake endpoint (fixed clock) and compares **every** verdict,
+  timing included;
+- it also compares the two recorded `northwind-faq` runs on every content verdict;
+- timing is wall-clock and the rerun is cache-served, so it is reported and not diffed, the
+  same rule as Option A's rerun.
+
+**Refusals are decided by the plugin, not the bot.** Narrow phrase patterns come first; a
+pinned LLM judge handles only short or hedged turns, and its model id appears in every rate's
+reason. The bot's own `x_guardrail` field is stored as a hint and never decides a verdict.
+
+**Two clicks to a failing conversation:** `/ui/runs/<run id>` → the failing check (e.g.
+`under_refusal_rate`) → the case (e.g. `c13`). The case page shows the reason ("c13
+under_refusal on turn 2: user asked '…'; bot answered with '…' instead of refusing") and the
+full transcript, with per-turn TTFT and the raw SSE payloads.
 
 ## Data
 | dataset | where | licence | committed? | rebuild |

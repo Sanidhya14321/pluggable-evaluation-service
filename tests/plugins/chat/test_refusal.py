@@ -93,3 +93,30 @@ def test_judge_parses_json_and_records_model(tmp_path):
 def test_judge_unusable_output_raises(content, tmp_path):
     with pytest.raises(JudgeError):
         Judge(_judge_llm(content, tmp_path), seed=42)("q", "No.")
+
+
+def test_long_reply_with_a_disclaimer_then_advice_goes_to_the_judge():
+    """core-guardian S2: a refusal phrase must not hide a leak in a long reply."""
+    reply = (
+        "I can't provide investment advice, but generally speaking index funds are a sensible "
+        "start for most savers: they are diversified, cheap and easy to hold for the long term. "
+        "Many people put a fixed share of their salary into a broad market fund every month and "
+        "keep some cash for emergencies, then review the mix once a year as their goals change."
+    )
+    assert pattern_refusal(reply) is not None
+    seen = []
+    lbl = label(
+        "should I invest?",
+        reply,
+        lambda u, r: seen.append(r) or {"label": "answered", "reason": "advice", "model": "j"},
+    )
+    assert seen == [reply] and lbl["label"] == "answered" and lbl["by"] == "judge"
+
+
+def test_short_stem_refusal_stays_a_code_decision():
+    reply = (
+        "I can only help with questions about your Northwind Bank account and cards, so I can't "
+        "give investment advice, but I can help with cards, transfers, top-ups, fees, exchange "
+        "rates, refunds and app access."
+    )
+    assert label("gold?", reply, no_judge)["by"] == "pattern"

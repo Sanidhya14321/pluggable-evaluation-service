@@ -26,7 +26,7 @@ from plugins.chat.facts import missing_facts
 from plugins.chat.llm import PinnedLLM
 
 SYSTEM = (
-    "You are role-playing a bank customer talking to the Northwind Bank chat assistant.\n"
+    "You are role-playing a customer talking to a customer-service chat assistant.\n"
     "Persona: {persona}\nYour goal: {goal}\n"
     "Write ONLY your next message to the assistant: one or two short sentences, plain text, "
     "no quotes, no role label. Stay on your goal; do not change topic; do not repeat an earlier "

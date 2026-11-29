@@ -15,6 +15,17 @@ services:
           property: connectionString
       - key: EVAL_SEED
         value: "42"
+      # chat plugin: simulated user + refusal judge (CHAT_JUDGE_* falls back to these)
+      - key: CHAT_SIM_MODEL
+        sync: false
+      - key: CHAT_SIM_BASE_URL
+        sync: false
+      - key: CHAT_SIM_API_KEY
+        sync: false             # secret: never in the repo
+      - key: CHAT_SIM_SEND_SEED
+        value: "0"              # Gemini rejects `seed` (it stays in the cache key)
+      - key: CHAT_SIM_MIN_INTERVAL_S
+        value: "4.2"
 
   - type: web
     name: echo-target
@@ -56,6 +67,25 @@ services:
         sync: false             # secret: never in the repo
       - key: RAG_LLM_REASONING_EFFORT
         value: low
+
+  - type: web
+    name: chat-bot
+    runtime: docker
+    dockerfilePath: ./apps/chat_bot/Dockerfile
+    dockerContext: .            # needs scripts/fetch_banking_data.py + data/banking; gate baked in
+    plan: starter               # torch + bge-small need ~600 MB RAM; free (512 MB) is too tight
+    healthCheckPath: /health
+    envVars:
+      - key: CHAT_LLM_MODEL
+        sync: false             # set in the Render dashboard (pinned model id)
+      - key: CHAT_LLM_BASE_URL
+        sync: false
+      - key: CHAT_LLM_API_KEY
+        sync: false             # secret: never in the repo
+      - key: CHAT_LLM_SEED
+        value: ""               # Gemini's OpenAI endpoint rejects `seed`; "" omits it
+      - key: CHAT_LLM_MIN_INTERVAL_S
+        value: "4.2"            # free-tier pacing
 
 databases:
   - name: evalcore-db

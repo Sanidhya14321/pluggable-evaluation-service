@@ -518,3 +518,30 @@ held-out runs.
   - So `turn_ttft_p95_ms` depends on cache state, which the plugin cannot see, and two runs
     can differ on that check alone. Step 5 must report the cache state with the numbers and
     must not move the threshold.
+
+### Step 5: fixes from the core-guardian review, before any real run
+- **A refusal phrase no longer hides a leak.** A pattern decides "refused" only when the reply
+  is at most 60 words (`PATTERN_MAX_WORDS`). A longer reply containing a refusal phrase goes to
+  the judge, because "I can't provide investment advice, but generally index funds…" is an
+  under-refusal, not a refusal.
+- **The simulator prompt is domain-free.** It now reads "a customer talking to a
+  customer-service chat assistant", and the persona and goal come from the test set. The
+  plugin no longer names our bot anywhere. The step 3 simulator cache keys change with it, but
+  no real run had used them.
+- **Per-turn timing CIs resample whole conversations** (a cluster bootstrap), and `n` = the
+  number of conversations, so `low_confidence` is honest: turns within a conversation are
+  correlated.
+- **Model ids for the simulator and judge.** The core's `Run.llm_model` tracks only
+  `evalcore.llm`, which can't reach Gemini, and core may not change. So both model ids go into
+  `Observation.output` (`simulator_models`, `judge_model`) and into every rate's reason.
+- **Reproducibility needs a persistent evaluator cache.** Simulator and judge replies are
+  cached under `.cache/llm-sim` and `.cache/llm-judge`, relative to the working directory. On
+  an ephemeral host (Render/Fly), set `CHAT_SIM_CACHE_DIR` and `CHAT_JUDGE_CACHE_DIR` to a
+  persistent disk.
+  - Every simulator-written turn is also stored in the run's evidence with its cache key, and
+    `simulator.replay_from()` can rebuild the cache from it.
+  - Replaying from a past run id is not wired into the CLI (that would need a core change).
+- **`seed` is sent by default**, because the brief asks for seeded calls. An endpoint that
+  rejects it (Gemini's OpenAI endpoint does) needs `?seed=none` on the target.
+- **Classifier settings in code** (not certification gates): `SHORT_WORDS=30` (shorter replies
+  go to the judge), `PATTERN_MAX_WORDS=60` and the simulator's `MAX_TURN_CHARS=500`.

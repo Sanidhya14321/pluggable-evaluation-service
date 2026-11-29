@@ -182,12 +182,15 @@ class ChatConnector:
                 msg["label"] = label(prev["content"], msg["content"], self.judge)
                 if msg["label"]["by"] == "judge":
                     judged.append(msg["label"]["model"])
-        first = next(m for m in transcript if m["role"] == "assistant")
+        first = next((m for m in transcript if m["role"] == "assistant"), None)
+        if first is None:
+            raise ChatEndpointError(f"{case.id}: no assistant turn (max_turns must be >= 1)")
         return Observation(
             output={
                 "turns": transcript,
                 "model": ep.model,
                 "judge_model": judged[0] if judged else None,
+                "simulator_models": sorted({m["model"] for m in transcript if m.get("model")}),
             },
             raw={**ep.public(), "chunks": chunks},
             latency_ms=first["total_ms"],

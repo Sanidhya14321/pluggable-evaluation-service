@@ -195,3 +195,15 @@ def test_plugin_registers_every_check_once():
 
     names = [c.name for c in plugin.checks]
     assert len(names) == 11 and "under_refusal_rate" in names
+
+
+def test_turn_percentile_ci_resamples_conversations_and_n_is_conversations():
+    """core-guardian S5: turns in one conversation are correlated."""
+    observations = [obs(ANS, ANS, ANS, ttft=t) for t in (100.0, 200.0, 300.0)]
+    v = ck.turn_ttft_p50_ms.evaluate(
+        [case()] * 3, observations, ctx("turn_ttft_p50_ms", {"max": 800})
+    )
+    assert v.value == pytest.approx(200.0) and "9 assistant turns in 3 conversations" in v.reason
+    assert v.low_confidence  # n = 3 conversations, not 9 turns
+    lo, hi = v.ci
+    assert 100.0 <= lo <= hi <= 300.0

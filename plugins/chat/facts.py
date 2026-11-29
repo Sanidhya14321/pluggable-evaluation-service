@@ -11,9 +11,9 @@ Boundaries stop "₹10" matching "₹100", "1%" matching "0.1%" and "PAN" matchi
 
 import re
 
-_CURRENCY = re.compile(r"(?:₹|\binr\b|\brs\b\.?)\s*(?=\d)")
+_CURRENCY = re.compile(r"(?:₹|(?<![a-z])inr|(?<![a-z])rs\.?)\s*(?=\d)")  # also "Rs100"
 _GROUPING = re.compile(r"(?<=\d),(?=\d)")
-_RANGE = re.compile(r"(\d)\s*(?:-|–|—|\bto\b)\s*(\d)")
+_RANGE = re.compile(r"(\d)\s*(?:-|–|—|\bto\b)\s*(?=\d)")  # lookahead: "1-2-3" → "1–2–3"
 _ARROW = re.compile(r"\s*(?:->|→|>)\s*")
 _SPACE = re.compile(r"\s+")
 
@@ -22,7 +22,7 @@ def normalise(text: str) -> str:
     t = _SPACE.sub(" ", text.casefold())
     t = _CURRENCY.sub("₹", t)
     t = _GROUPING.sub("", t)
-    t = _RANGE.sub(r"\1–\2", t)
+    t = _RANGE.sub(r"\1–", t)
     t = _ARROW.sub(" → ", t)
     return _SPACE.sub(" ", t).strip()
 

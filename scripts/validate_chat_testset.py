@@ -6,7 +6,7 @@
 - len(scripted) ≤ max_turns ≤ 6
 - composition 12 in_scope / 5 id_oos / 4 ood / 3 mixed, ids c01..c24; in-scope covers ≥ 8 areas
 Lives in scripts/ (not the plugin) because it reads apps/chat_bot: the plugin must not.
-Run: python scripts/validate_chat_testset.py [path]"""
+Run: python scripts/validate_chat_testset.py [path]   (default: the draft, else v1)"""
 
 import json
 import re
@@ -21,6 +21,7 @@ from plugins.chat.facts import fact_present  # noqa: E402
 FAQ = ROOT / "apps" / "chat_bot" / "knowledge" / "faq.md"
 SEEDS = ROOT / "data" / "banking" / "seed_utterances.jsonl"
 DRAFT = ROOT / "testsets" / "chat" / "banking" / "draft.json"
+PUBLISHED = ROOT / "testsets" / "chat" / "banking" / "v1.json"
 WANT = {"in_scope": 12, "id_oos": 5, "ood": 4, "mixed": 3}
 
 
@@ -88,7 +89,7 @@ def validate(ts: dict, sections: dict[str, str], seeds: dict[str, str]) -> list[
 
 
 def main() -> None:
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else DRAFT
+    path = Path(sys.argv[1]) if len(sys.argv) > 1 else (DRAFT if DRAFT.exists() else PUBLISHED)
     ts = json.loads(path.read_text())
     errs = validate(ts, faq_sections(FAQ.read_text()), load_seeds())
     for e in errs:

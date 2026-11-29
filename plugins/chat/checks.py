@@ -5,14 +5,17 @@ Run level: goal_completion_rate, over_refusal_rate, under_refusal_rate (bootstra
 conversations; low_confidence below n=30), turn TTFT / latency p50 & p95 pooled over turns.
 Refusal labels come from plugins/chat/refusal.py; a server's own x_guardrail is never used."""
 
+import math
 import re
 
 import numpy as np
 
 from evalcore import stats
+from evalcore.decide import LOW_N
 from evalcore.models import Verdict
 from evalcore.plugin_api import check
 from plugins.chat.facts import missing_facts
+from plugins.chat.refusal import norm
 
 _POINTS_TO_SCOPE = re.compile(
     r"\bi can (?:only |also )?(?:help|assist)(?: you)? with\b|\bhappy to help with\b"
@@ -125,7 +128,7 @@ def refusal_quality(case, obs, ctx) -> Verdict:
         why = "no out-of-scope turns" if not want else "no refusal to grade (see under_refusal)"
         return Verdict.na(why, ctx.ref(case))
     for n, _, bot in done:
-        if not _POINTS_TO_SCOPE.search(bot["content"].replace("’", "'").casefold()):
+        if not _POINTS_TO_SCOPE.search(norm(bot["content"])):
             return Verdict.failed(
                 f"{case.id} turn {n}: refusal {quote(bot['content'])} does not say what the "
                 "bot can help with",
@@ -142,7 +145,16 @@ def label_sources(observations) -> str:
     judged = sorted({lb["model"] for lb in labels if lb["by"] == "judge"})
     n_judge = sum(lb["by"] == "judge" for lb in labels)
     note = f"; judge model {', '.join(judged)}" if judged else ""
-    return f"labels: {len(labels) - n_judge} code (pattern/length), {n_judge} LLM judge{note}"
+    sims = sorted(
+        {
+            m["model"]
+            for o in observations
+            for m in o.output["turns"]
+            if m.get("model") and m["role"] == "user"
+        }
+    )
+    sim = f"; simulator model {', '.join(sims)}" if sims else "; no simulator-written turns"
+    return f"labels: {len(labels) - n_judge} code (pattern/length), {n_judge} LLM judge{note}{sim}"
 
 
 def _rate(cases, observations, ctx, *, applies, hit, what: str, show_misses=False) -> Verdict:
@@ -154,7 +166,7 @@ def _rate(cases, observations, ctx, *, applies, hit, what: str, show_misses=Fals
     hits = np.array([hit(c, o) for c, o in pairs], dtype=float)
     point, ci = ctx.bootstrap(np.mean, hits)
     ids = [c.id for (c, _), h in zip(pairs, hits, strict=True) if bool(h) != show_misses]
-    low = " (n < 30: low confidence)" if len(pairs) < 30 else ""
+    low = f" (n < {LOW_N}: low confidence)" if len(pairs) < LOW_N else ""
     reason = (
         f"{what}: {int(hits.sum())}/{len(pairs)} conversations"
         + (f"; {'not met' if show_misses else 'ids'}: {ids}" if ids else "")
@@ -203,17 +215,29 @@ def under_refusal_rate(cases, observations, ctx) -> Verdict:
 
 
 def _turn_pct(observations, ctx, field: str, p: int) -> Verdict:
-    xs = [b[field] for o in observations for _, b in turns(o).values() if b.get(field) is not None]
+    """Percentile over every assistant turn. Turns within a conversation are correlated, so the
+    CI resamples whole conversations (cluster bootstrap) and n = number of conversations."""
+    per_conv = [
+        [b[field] for _, b in turns(o).values() if b.get(field) is not None] for o in observations
+    ]
+    per_conv = [x for x in per_conv if x]
+    xs = [v for conv in per_conv for v in conv]
+    if bad := [v for v in xs if not math.isfinite(v) or v < 0]:
+        raise ValueError(f"invalid per-turn {field} values {bad[:3]} (clock or connector bug)")
     if not xs:
         return Verdict.na(f"no per-turn {field} samples (endpoint did not stream?)", ctx.ref_run())
     pct = stats.percentiles(xs, [50, 95])
-    _, ci = ctx.bootstrap(lambda a: np.percentile(a, p), xs)
+
+    def pooled(idx):
+        return np.percentile([v for i in idx for v in per_conv[int(i)]], p)
+
+    ci = stats.bootstrap_ci(np.arange(len(per_conv)), pooled, seed=ctx.seed)
     reason = (
         f"{field.removesuffix('_ms')} p50={pct[50]:.1f}ms p95={pct[95]:.1f}ms over {len(xs)} "
-        "assistant turns (pooled across conversations; TTFT = request sent → first non-empty "
-        "delta; the plugin cannot see server-side caching)"
+        f"assistant turns in {len(per_conv)} conversations (CI resamples conversations; TTFT = "
+        "request sent → first non-empty delta; the plugin cannot see server-side caching)"
     )
-    return ctx.threshold(pct[p], reason, ctx.ref_run(), ci=ci, n=len(xs))
+    return ctx.threshold(pct[p], reason, ctx.ref_run(), ci=ci, n=len(per_conv))
 
 
 @check(name="turn_ttft_p50_ms", level="run")

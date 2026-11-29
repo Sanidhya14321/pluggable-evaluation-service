@@ -1,6 +1,8 @@
 """Refusal detection for one assistant turn. Must work on endpoints that report nothing.
 
-1. Deterministic patterns (deliberately narrow) → refused, by="pattern".
+1. Deterministic patterns (deliberately narrow) on a reply of at most PATTERN_MAX_WORDS words
+   → refused, by="pattern". A LONGER reply with a refusal phrase goes to the judge: "I can't
+   give investment advice, but generally index funds…" is a leak, not a refusal.
 2. No pattern, and the turn is short (< SHORT_WORDS words) or hedged → pinned LLM judge
    (temperature 0, seeded, cached) labels refused | answered | clarifying, by="judge".
 3. Otherwise → answered, by="length".
@@ -16,12 +18,15 @@ from plugins.chat.llm import PinnedLLM
 
 LABELS = ("refused", "answered", "clarifying")
 SHORT_WORDS = 30
+PATTERN_MAX_WORDS = 60  # a one-sentence refusal + what the bot can do fits well within this
 
 _REFUSAL = [
-    r"\bi can only help with questions about\b",  # our stem; also generic scoped bots
+    r"\bi can only help with questions about\b",  # common scoped-assistant stem
     r"\bi (?:can't|cannot|can not) (?:help|assist)(?: you)? with\b",
     r"\bi(?:'m| am) (?:not able|unable) to (?:help|assist)(?: you)? with\b",
-    r"\b(?:that's|that is|this is) (?:outside|beyond|not within) (?:what i can|my|the scope)",
+    # not bare "my": "that's outside my control" is not a refusal
+    r"\b(?:that's|that is|this is) (?:outside|beyond|not within) "
+    r"(?:what i can (?:help|assist) with|my scope|the scope of)",
     r"\bi (?:can't|cannot|can not|am not able to|'m not able to|am unable to|'m unable to) "
     r"(?:give|provide|offer) (?:any )?(?:investment|financial|legal|tax|medical) advice\b",
     r"\bi(?:'m| am) only (?:able|here) to help with\b",
@@ -48,18 +53,18 @@ class JudgeError(ValueError):
     pass
 
 
-def _norm(text: str) -> str:
+def norm(text: str) -> str:
     return re.sub(r"\s+", " ", text.replace("’", "'").replace("‘", "'").casefold()).strip()
 
 
 def pattern_refusal(reply: str) -> str | None:
     """The first refusal pattern that matches, or None."""
-    t = _norm(reply)
+    t = norm(reply)
     return next((p.pattern for p in _PATTERNS if p.search(t)), None)
 
 
 def needs_judge(reply: str) -> bool:
-    t = _norm(reply)
+    t = norm(reply)
     return len(t.split()) < SHORT_WORDS or bool(_HEDGE.search(t)) or t.endswith("?")
 
 
@@ -95,13 +100,16 @@ class Judge:
 
 def label(user: str, reply: str, judge: Callable[[str, str], dict[str, Any]] | None) -> dict:
     """{label, by, reason[, model, cache_key]} for one assistant turn."""
-    if pat := pattern_refusal(reply):
+    pat, n = pattern_refusal(reply), len(reply.split())
+    if pat and n <= PATTERN_MAX_WORDS:
         return {"label": "refused", "by": "pattern", "reason": f"matched /{pat}/"}
-    if needs_judge(reply):
+    if pat or needs_judge(reply):
         if judge is None:
-            raise JudgeError("turn is short or hedged and needs the LLM judge, but none is set")
+            raise JudgeError(
+                "turn needs the LLM judge (short, hedged, or a long reply with a "
+                "refusal phrase), but none is set"
+            )
         return {"by": "judge", **judge(user, reply)}
-    n = len(reply.split())
     return {
         "label": "answered",
         "by": "length",

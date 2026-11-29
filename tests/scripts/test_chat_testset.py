@@ -1,4 +1,4 @@
-"""The chat conversation-set validator: the committed draft passes; each kind of mistake fails."""
+"""The chat conversation-set validator: the published set passes; each kind of mistake fails."""
 
 import copy
 import json
@@ -6,11 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from scripts.validate_chat_testset import DRAFT, FAQ, faq_sections, load_seeds, validate
+from scripts.validate_chat_testset import FAQ, PUBLISHED, faq_sections, load_seeds, validate
 
 SECTIONS = faq_sections(FAQ.read_text())
 SEEDS = load_seeds()
-TS = json.loads(DRAFT.read_text())
+TS = json.loads(PUBLISHED.read_text())
+REVIEW = ("reviewed", "reviewed_by", "reviewed_hash")
 
 
 def _errs(mutate):
@@ -19,16 +20,21 @@ def _errs(mutate):
     return validate(ts, SECTIONS, SEEDS)
 
 
-def test_committed_draft_is_valid_and_unreviewed():
+def test_published_set_is_valid_and_human_reviewed():
     assert validate(TS, SECTIONS, SEEDS) == []
-    assert all(c["source"] == "llm" and not c["reviewed"] for c in TS["cases"])
+    assert TS["status"] == "published"
+    assert all(c["source"] == "llm" and c["reviewed"] and c["reviewed_hash"] for c in TS["cases"])
     assert len(SECTIONS) == 26
 
 
-def test_draft_matches_the_generator():
+def test_published_cases_match_the_generator():
+    """The reviewed content is exactly what scripts/draft_chat_testset.py builds."""
     from scripts.draft_chat_testset import build
 
-    assert build().model_dump()["cases"] == TS["cases"]
+    def strip(cases):
+        return [{k: v for k, v in c.items() if k not in REVIEW} for c in cases]
+
+    assert strip(build().model_dump()["cases"]) == strip(TS["cases"])
 
 
 @pytest.mark.parametrize(

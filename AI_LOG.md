@@ -768,3 +768,48 @@
   aren't set. Step 5 runs the published set for real.
 - **Still pending from step 3:** all 24 cases are `reviewed=false` and nothing is published.
   Publishing needs `evalcore testset review chat/banking …`, run by the user.
+
+### chat: step 5: run tooling, determinism test, review fixes (runs need the user's evaluator env)
+- **Prompt:** "complete part 4 now in a single go". The user published `chat/banking` v1 (24
+  human-reviewed cases, checksum `689f1d2f…`).
+- **Built:**
+  - `scripts/chat_eval.py` (`make chat-eval`) runs faq (cold bot cache), faq_rerun, naive, and
+    external (the upstream provider directly, zero plugin changes), and writes the rerun diff
+    and summary to `docs/examples/chat/`;
+  - `tests/plugins/chat/test_determinism.py` runs the published set twice through the core
+    runner and compares every verdict, timing included (fixed clock). It also compares the
+    two recorded real runs once they exist;
+  - `make run-chat`;
+  - a `chat-bot` service in `render.yaml`, plus the `CHAT_SIM_*` secrets on `evalcore-api`;
+  - the Option B section of the README.
+- **The first live attempt failed, and the cause was found:** the bot returned 502 on every
+  in-scope turn. Gemini rejected `seed` ("Unknown name \"seed\""), because the local `.env`
+  does not set `CHAT_LLM_SEED=`. The bot was restarted with `CHAT_LLM_SEED=` in its
+  environment, the eval script now defaults it, and `render.yaml` sets it. That dry run's
+  results were discarded, and no example was written from it.
+- **Blocked on the user:** the simulated user and refusal judge need an LLM (`CHAT_SIM_*`), and
+  the assistant may not read `.env`. Most of the bot's in-scope answers are short ("International
+  transfers cost ₹250 each."), so they go to the judge. The real runs, the recorded
+  determinism comparison, the deploy and the live rerun are left for the user.
+- **What the AI got wrong, caught by the core-guardian and test-author reviews (all fixed
+  before any real run):**
+  - **Pattern-first labelling could hide an under-refusal.** "I can't provide investment
+    advice, but generally index funds…" was labelled refused. Now a pattern decides only on
+    replies of at most 60 words; longer ones go to the judge.
+  - **The simulator prompt named "Northwind Bank"**, which coupled the plugin to our bot. It is
+    now domain-free.
+  - **Per-turn latency CIs treated correlated turns as independent**, and `n` counted turns.
+    The CI is now a cluster bootstrap over conversations, with `n` = conversations.
+  - **Simulator and judge model ids weren't recorded on the run.** Both are now in the output
+    and in every rate's reason; the core can't record them without a change.
+  - **`tests/scripts/test_chat_testset.py` read the draft**, which publishing deletes. It now
+    validates v1 and requires every case to be reviewed.
+  - **5 bugs from the adversarial tests:**
+    - a negative timing on a later turn could pass the TTFT gate (it now raises → error);
+    - "that's outside my control" was labelled a refusal;
+    - `refusal_quality` broke on line breaks inside the phrase;
+    - "Rs100" and "INR100" weren't recognised as currency;
+    - "1-2-3" was only half normalised.
+
+    Their xfail tests are now regressions.
+- **Tests:** 904 passed, 3 skipped. `evalcore/` is untouched.

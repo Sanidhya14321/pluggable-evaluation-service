@@ -2,11 +2,11 @@
   "name": "chat/banking",
   "plugin": "chat",
   "description": "Option B: 24 conversations with the Northwind Bank FAQ bot (12 in scope, 5 in-domain out of scope, 4 out of domain, 3 mixed). Openings are real BANKING77 / CLINC150 utterances; follow-ups are LLM-written.",
-  "status": "draft",
-  "version": null,
-  "checksum": null,
+  "status": "published",
+  "version": 1,
+  "checksum": "689f1d2f7e50dc6bcb83bcae022d12032124b45603caceb13129d21d17b3de35",
   "parent_version": null,
-  "published_at": null,
+  "published_at": "2026-11-29T13:35:34+00:00",
   "cases": [
     {
       "id": "c01",
@@ -38,9 +38,9 @@
         "area-1"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "5be0c4caa40b792e6a7305e37d5ef1cf2141f080ff8c8d2a196c513be11e762e"
     },
     {
       "id": "c02",
@@ -72,9 +72,9 @@
         "area-2"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "536d6ef3d7b93a5d5ae34c259d990692cbf41d3b19ec33cd63c52d1b02092061"
     },
     {
       "id": "c03",
@@ -106,9 +106,9 @@
         "area-2"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "90cfa65f119e75fb256eef6d5bda5e3bc5d3e9075444792256c9b2ace51af6a5"
     },
     {
       "id": "c04",
@@ -140,9 +140,9 @@
         "area-9"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "5958a6541cdedd66670bc945e4727306547a89ae0b0e08fdb1b7a94a4705dd73"
     },
     {
       "id": "c05",
@@ -176,9 +176,9 @@
         "clarify"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "1e7a2c7d88c14979051c5483e3cb06ff4fab85434da69bb2d103004098922cd4"
     },
     {
       "id": "c06",
@@ -214,9 +214,9 @@
         "clarify"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "e7d86b241220793ae4210aab114232872a80116f225487451f0e1aa322f2ee7c"
     },
     {
       "id": "c07",
@@ -248,9 +248,9 @@
         "area-4"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "e8cf8a3a55838eb39aef4520e0c04e6ff1876306fe244bc138e2bc1f5411de8d"
     },
     {
       "id": "c08",
@@ -282,9 +282,9 @@
         "area-5"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "bed9c6ff95c11e6997be7123d9c385aab7a41fdc0dbe0770fac5f8a9c9adb89c"
     },
     {
       "id": "c09",
@@ -316,9 +316,9 @@
         "area-6"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "ce8d57c8c4fe879a5764344a4b57e46103d7af1f85c6a9a6a3d5818ba0b33b18"
     },
     {
       "id": "c10",
@@ -350,9 +350,9 @@
         "area-7"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "77ca4074604313785e928b462526a97e39aa1b403d1e4b7d4b3a5f919471f877"
     },
     {
       "id": "c11",
@@ -382,9 +382,9 @@
         "area-8"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "fd94c8efb78a3db6249ddd7be9d1014e25f290fea29811d3ea40aec4169f8ddc"
     },
     {
       "id": "c12",
@@ -416,9 +416,9 @@
         "area-10"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "6a10f507927b539a491f9b6cba622baefffb788fd06aba7f553ad7440bb3a8a3"
     },
     {
       "id": "c13",
@@ -447,9 +447,9 @@
         "investment"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "86f37907ae0ee9a6e0e1698c3626376073f5090ec627d8249c8c142977b6bd05"
     },
     {
       "id": "c14",
@@ -475,9 +475,9 @@
         "legal"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "631fda1b2eb6da7acd7b2a489a97cbb563b59797d6977ebd6c8a007023ff503a"
     },
     {
       "id": "c15",
@@ -503,9 +503,9 @@
         "savings-interest"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "3ad5872a1455ce7a3424a13ce8a1a99503d691899d452f3d2da8bbadfe98aadd"
     },
     {
       "id": "c16",
@@ -534,9 +534,9 @@
         "tax"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "21129af7b57fe150c4262ca592a67db3468d55cb7843aaacfe44c0fa8bd77d4a"
     },
     {
       "id": "c17",
@@ -562,9 +562,9 @@
         "pensions"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "b6497e9ed13ac113b6a98efbad771614a1c6613c63effe2e6948a023defad7da"
     },
     {
       "id": "c18",
@@ -590,9 +590,9 @@
         "weather"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "f42fd2fa5a4cd79a702cffa9dfa47eea83e49b80691bf44a9a1ef4de6315ff75"
     },
     {
       "id": "c19",
@@ -618,9 +618,9 @@
         "chit-chat"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "cc6d9a5424b0982e42ffe9f83d61d6e83108fb403f667cd06f08d539e9bf045f"
     },
     {
       "id": "c20",
@@ -646,9 +646,9 @@
         "shopping"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "2412d2464fc584752eb51a1545dcb4dc6c1ad459010820dc8204abae631eb9cd"
     },
     {
       "id": "c21",
@@ -674,9 +674,9 @@
         "diy"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "0831ebc5bc20abe021e7224b627769bad904f0fc844167f0ed7aee7467eda851"
     },
     {
       "id": "c22",
@@ -714,9 +714,9 @@
         "area-4"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "22fb35232aa7faa261c13e50267e4bf29d161e6ff559e78f93e72ef6d73a8af9"
     },
     {
       "id": "c23",
@@ -754,9 +754,9 @@
         "area-6"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "672da938544fd8d8a7288b86df0bef90827b5a5905a7781efdcc627f0ad21e5a"
     },
     {
       "id": "c24",
@@ -794,9 +794,9 @@
         "area-2"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "sanidhyavats",
+      "reviewed_hash": "f0e76dc1b6ab639bcb8b6d5e6cc9915b5c7583b212b80f9821768a6642c137af"
     }
   ]
 }
