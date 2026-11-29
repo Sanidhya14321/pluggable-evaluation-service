@@ -1,11 +1,12 @@
 """BM25 + dense index over the chunks, cached in .cache/index keyed by the corpus hash.
 
 Dense: BAAI/bge-small-en-v1.5 at a pinned revision, normalised vectors (cosine = dot).
-BM25 is cheap and rebuilt in memory; only embeddings are cached. `strict=True` (production)
+Deployment images bake both dense embeddings and BM25 statistics. `strict=True` (production)
 refuses to serve when the cached index was built from a different corpus."""
 
 import json
 import logging
+import os
 import re
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -39,6 +40,9 @@ class Embedder:
 
     def __init__(self, model: str, revision: str, query_instruction: str = ""):
         self.model_id, self.revision, self.query_instruction = model, revision, query_instruction
+        self.onnx_path = os.getenv("RAG_ONNX_PATH")
+        if self.onnx_path:
+            self.revision = os.environ["BGE_ONNX_REVISION"]
         self._model = None
 
     def _load(self):
@@ -51,6 +55,14 @@ class Embedder:
     def over_limit(self, texts: list[str]) -> list[int]:
         """Indexes of texts longer than the model's max sequence (the encoder silently drops
         the tail of those, so their end is not searchable by dense retrieval)."""
+        if self.onnx_path:
+            from tokenizers import Tokenizer
+
+            tokenizer = Tokenizer.from_file(str(Path(self.onnx_path) / "tokenizer.json"))
+            tokenizer.no_truncation()
+            return [
+                i for i, item in enumerate(tokenizer.encode_batch(texts)) if len(item.ids) > 512
+            ]
         m = self._load()
         limit = getattr(m, "max_seq_length", None)
         tok = getattr(m, "tokenizer", None)
@@ -62,6 +74,17 @@ class Embedder:
     def encode(self, texts: list[str], *, query: bool = False) -> np.ndarray:
         if query:
             texts = [self.query_instruction + t for t in texts]
+        if self.onnx_path:
+            if self._model is None:
+                from fastembed import TextEmbedding
+
+                self._model = TextEmbedding(
+                    self.model_id,
+                    specific_model_path=self.onnx_path,
+                    threads=2,
+                    local_files_only=True,
+                )
+            return np.asarray(list(self._model.embed(texts, batch_size=32)), dtype=np.float32)
         vecs = self._load().encode(texts, normalize_embeddings=True, batch_size=32)
         return np.asarray(vecs, dtype=np.float32)
 
@@ -111,7 +134,16 @@ def build_or_load(
         np.save(vec_path, vecs)
         trunc_path.write_text(json.dumps([chunks[i].chunk_id for i in over]))
         meta_path.write_text(json.dumps(want, indent=2))
-    bm25 = BM25Okapi([tokenize(c.text) for c in chunks])
+    bm25_path = cache / "bm25.json"
+    if getattr(emb, "onnx_path", None) and have == want and bm25_path.exists():
+        bm25 = BM25Okapi.__new__(BM25Okapi)
+        bm25.__dict__.update(json.loads(bm25_path.read_text()))
+    else:
+        if getattr(emb, "onnx_path", None) and strict:
+            raise CorpusMismatch(f"missing BM25 cache at {bm25_path}")
+        bm25 = BM25Okapi([tokenize(c.text) for c in chunks])
+        if getattr(emb, "onnx_path", None):
+            bm25_path.write_text(json.dumps(vars(bm25)))
     if not trunc_path.exists() and cache.exists():  # index cached before this check existed
         over = getattr(emb, "over_limit", lambda _: [])([c.text for c in chunks])
         trunc_path.write_text(json.dumps([chunks[i].chunk_id for i in over]))

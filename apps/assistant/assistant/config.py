@@ -17,6 +17,15 @@ def load(path: Path | None = None) -> dict:
         svc[key] = normalise_url(os.environ.get(env) or svc[key], v1=key == "chat_url")
     # Its own variable: the repo .env's DATABASE_URL is evalcore's (a relative sqlite path).
     db = os.environ.get("ASSISTANT_DATABASE_URL")
+    if os.getenv("TARGET_PRODUCTION") == "1":
+        from sqlalchemy.engine import make_url
+
+        db = os.environ["DATABASE_URL"]
+        url = make_url(db)
+        if url.get_backend_name() not in {"postgres", "postgresql"} or url.query.get(
+            "sslmode"
+        ) not in {"require", "verify-ca", "verify-full"}:
+            raise RuntimeError("Assistant production storage requires Postgres with TLS")
     cfg["trace_url"] = db or f"sqlite:///{(path.parent / cfg['trace_db']).resolve()}"
     return cfg
 

@@ -3,11 +3,12 @@ latency and error, the composer decision, the guard). SQLite locally; DATABASE_U
 in production. A reviewer fetches GET /traces/{id} to see why the assistant said something."""
 
 import json
+import os
 import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import Column, MetaData, String, Table, Text, create_engine, insert, select
+from sqlalchemy import Column, MetaData, String, Table, Text, create_engine, insert, select, text
 from sqlalchemy.pool import StaticPool
 
 META = MetaData()
@@ -35,13 +36,23 @@ def make_engine(url: str):
         kw["connect_args"] = {"check_same_thread": False}
         if url in ("sqlite://", "sqlite:///:memory:"):  # one shared in-memory database
             kw["poolclass"] = StaticPool
-    return create_engine(url, **kw)
+    engine = create_engine(url, pool_pre_ping=True, **kw)
+    if os.getenv("TARGET_PRODUCTION") == "1":
+        engine = engine.execution_options(schema_translate_map={None: "assistant"})
+    return engine
+
+
+def create_tables(engine, metadata):
+    with engine.begin() as conn:
+        if conn.dialect.name == "postgresql":
+            conn.execute(text("SELECT pg_advisory_xact_lock(420002)"))
+        metadata.create_all(conn)
 
 
 class TraceStore:
     def __init__(self, url: str | None = None, engine=None):
         self.engine = engine if engine is not None else make_engine(url or "sqlite://")
-        META.create_all(self.engine)
+        create_tables(self.engine, META)
 
     def save(self, body: dict[str, Any], session_id: str | None) -> str:
         tid = uuid.uuid4().hex

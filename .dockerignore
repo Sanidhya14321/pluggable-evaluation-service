@@ -10,3 +10,10 @@
 docs
 tests
 apps/ml_target/models
+.claude
+.env.*
+**/.env*
+**/*.sqlite*
+**/node_modules
+**/.next
+data/real/policies/GL-*.md

@@ -35,6 +35,8 @@ def create_app(cfg: dict | None = None, index: Index | None = None, llm=None) ->
     strict = os.environ.get("RAG_INDEX_STRICT", "") not in ("", "0", "false")
     cfgs: dict[str, dict] = {default: default_cfg}
     indexes: dict[str, Index] = {default: index or build_or_load(default_cfg, strict=strict)}
+    if strict:
+        indexes[default].embedder.encode(["warm-up"], query=True)
     state = {"llm": llm}
     lock = threading.Lock()  # one lazy index build per corpus, even under concurrent requests
     app = FastAPI(title="rag-bot")

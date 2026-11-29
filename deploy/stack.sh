@@ -23,7 +23,7 @@ up() {
   mkdir -p .cache && : >"$LOG"
   echo "building images (log: $LOG)…"
   quiet container build -t evalcore-api:local -f deploy/evalcore.Dockerfile .
-  quiet container build -t echo-target:local -f apps/echo_target/Dockerfile apps/echo_target
+  quiet container build -t echo-target:local -f apps/echo_target/Dockerfile .
   quiet container run -d --name ev-db -e POSTGRES_USER=eval -e POSTGRES_PASSWORD=eval \
     -e POSTGRES_DB=evalcore postgres:16-alpine
   quiet container run -d --name ev-echo -e ECHO_VERSION=1.0.0 -p 9101:8000 echo-target:local

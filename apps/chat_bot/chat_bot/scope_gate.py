@@ -17,6 +17,7 @@ import csv
 import hashlib
 import json
 import logging
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -35,6 +36,14 @@ class Embedder:
         self.model_id, self.revision, self._model = model, revision, None
 
     def encode(self, texts: list[str]) -> np.ndarray:
+        if path := os.getenv("CHAT_ONNX_PATH"):
+            if self._model is None:
+                from fastembed import TextEmbedding
+
+                self._model = TextEmbedding(
+                    self.model_id, specific_model_path=path, threads=1, local_files_only=True
+                )
+            return np.asarray(list(self._model.embed(texts, batch_size=64)), dtype=np.float32)
         if self._model is None:
             from sentence_transformers import SentenceTransformer
 
@@ -159,7 +168,7 @@ def fingerprint(cfg: dict) -> str:
         "written": _sha(Path(cfg["oos_examples_file"])),
         "clinc_oos": g["clinc_oos"],
         "model": cfg["embedding"]["model"],
-        "revision": cfg["embedding"]["revision"],
+        "revision": os.getenv("BGE_ONNX_REVISION") or cfg["embedding"]["revision"],
     }
     blob = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(blob.encode()).hexdigest()

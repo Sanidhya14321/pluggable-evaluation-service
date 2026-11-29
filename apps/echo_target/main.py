@@ -13,6 +13,9 @@ VERSION = os.environ.get("ECHO_VERSION", "1.0.0")
 
 
 def _faulty() -> bool:
+    mode = os.environ.get("ECHO_MODE")
+    if mode is not None:
+        return mode == "fail"
     return os.environ.get("ECHO_FAULT", "") not in ("", "0", "false")
 
 
@@ -24,7 +27,8 @@ def health() -> dict:
 @app.get("/ok", response_class=PlainTextResponse)
 def ok():
     if _faulty():
-        return PlainTextResponse("degraded", status_code=503)
+        status = 500 if os.environ.get("ECHO_MODE") else 503
+        return PlainTextResponse("degraded", status_code=status)
     return "ok"
 
 

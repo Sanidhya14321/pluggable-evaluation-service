@@ -1,18 +1,26 @@
-# assistant: the Part 5 orchestrator. Thin: no models, no data, just HTTP clients to rag-bot,
-# chat-bot and ml-target (RAG_URL, CHAT_URL, ML_URL) and its trace store.
-#   docker build -f apps/assistant/Dockerfile -t assistant apps/assistant
-FROM python:3.11-slim
-
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8000 EVAL_SEED=42 \
-    ASSISTANT_LLM_CACHE_DIR=/srv/assistant/.cache/assistant_llm \
-    ASSISTANT_ENV_FILE=/nonexistent
-
-WORKDIR /srv/assistant
-COPY requirements.txt ./requirements.txt
+# Build from the repository root.
+FROM python:3.11-slim AS build
+ENV PATH=/opt/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RUN python -m venv /opt/venv && mkdir -p /opt/assets
+WORKDIR /srv/repo/apps/assistant
+COPY apps/assistant/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
-COPY . ./
+COPY apps/assistant/ ./
 
-RUN useradd --create-home app && mkdir -p .cache && chown -R app /srv
+FROM python:3.11-slim
+ARG GIT_SHA=local
+ENV GIT_SHA=$GIT_SHA PATH=/opt/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 PORT=8000 EVAL_SEED=42 TARGET_APP=assistant.app:app \
+    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+ENV ASSISTANT_ENV_FILE=/nonexistent ASSISTANT_LLM_CACHE_DIR=.cache/llm
+RUN useradd --create-home --uid 10001 app
+WORKDIR /srv/repo/apps/assistant
+COPY --from=build /opt/venv /opt/venv
+COPY --from=build /opt/assets /opt/assets
+COPY --from=build --chown=10001:10001 /srv/repo/apps/assistant ./
+COPY deploy/targets/serve.py ./container_serve.py
 USER app
 EXPOSE 8000
-CMD ["sh", "-c", "uvicorn assistant.app:app --host 0.0.0.0 --port ${PORT}"]
+HEALTHCHECK --interval=15s --timeout=4s --start-period=60s --retries=4 \
+    CMD python -c 'import os, urllib.request; urllib.request.urlopen("http://127.0.0.1:" + os.environ["PORT"] + "/health", timeout=3).close()'
+CMD ["sh", "-c", "exec uvicorn container_serve:create_app --factory --host 0.0.0.0 --port ${PORT} --proxy-headers --workers 2"]

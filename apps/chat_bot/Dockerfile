@@ -1,29 +1,39 @@
-# chat-bot. Build from the repo root (it needs scripts/data/fetch_banking_data.py and data/banking):
-#   docker build -f apps/chat_bot/Dockerfile -t chat-bot .
-# At IMAGE BUILD time: BANKING77 + CLINC150 are downloaded at pinned commits and sha256-checked
-# (--check also proves data/banking/* rebuilds byte-identically), the pinned embedding model is
-# downloaded, and the scope-gate centroids are built. The container then runs offline, and
-# CHAT_GATE_STRICT=1 refuses to start with missing or stale centroids.
-# The image mirrors the repo layout (/srv/repo/...) so config.yaml's relative paths resolve.
-FROM python:3.11-slim
-
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8000 EVAL_SEED=42 \
-    HF_HOME=/srv/repo/apps/chat_bot/.cache/hf \
-    CHAT_LLM_CACHE_DIR=/srv/repo/apps/chat_bot/.cache/chat_llm
-
+# Build from the repository root.
+FROM python:3.11-slim AS build
+ENV PATH=/opt/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+RUN python -m venv /opt/venv && mkdir -p /opt/assets
 WORKDIR /srv/repo/apps/chat_bot
-COPY apps/chat_bot/requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
-
+COPY apps/chat_bot/requirements.txt ./
+RUN sed -E '/^(--extra-index-url|sentence-transformers|torch)/d' requirements.txt > /tmp/requirements.txt \
+ && pip install --no-cache-dir -r /tmp/requirements.txt fastembed==0.9.1
+COPY apps/chat_bot/ ./
+COPY deploy/targets/fetch_assets.py /tmp/fetch_assets.py
+ARG BGE_ONNX_REVISION=aa8f8b060edb00e03bfdd08813a2949946c8ba55
+RUN python /tmp/fetch_assets.py onnx Qdrant/bge-small-en-v1.5-onnx-Q "$BGE_ONNX_REVISION" /opt/assets/bge
+ENV CHAT_ONNX_PATH=/opt/assets/bge BGE_ONNX_REVISION=$BGE_ONNX_REVISION
 COPY scripts/data/fetch_banking_data.py /srv/repo/scripts/data/fetch_banking_data.py
 COPY data/banking /srv/repo/data/banking
-RUN python /srv/repo/scripts/data/fetch_banking_data.py --check
+RUN python /srv/repo/scripts/data/fetch_banking_data.py --check && python -m chat_bot.scope_gate
 
-COPY apps/chat_bot/ ./
-RUN python -m chat_bot.scope_gate
-
-RUN useradd --create-home app && chown -R app /srv
+FROM python:3.11-slim
+ARG GIT_SHA=local
+ENV GIT_SHA=$GIT_SHA PATH=/opt/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 PORT=8000 EVAL_SEED=42 TARGET_APP=chat_bot.app:app \
+    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+ARG BGE_ONNX_REVISION=aa8f8b060edb00e03bfdd08813a2949946c8ba55
+ENV BGE_ONNX_REVISION=$BGE_ONNX_REVISION HF_HUB_OFFLINE=1
+ENV CHAT_ONNX_PATH=/opt/assets/bge CHAT_GATE_STRICT=1 CHAT_LLM_CACHE_DIR=.cache/llm
+RUN useradd --create-home --uid 10001 app
+WORKDIR /srv/repo/apps/chat_bot
+COPY --from=build /opt/venv /opt/venv
+COPY --from=build /opt/assets /opt/assets
+COPY --from=build --chown=10001:10001 /srv/repo/apps/chat_bot ./
+COPY deploy/targets/serve.py ./container_serve.py
+COPY --from=build /srv/repo/data /srv/repo/data
+COPY --from=build /srv/repo/.cache/raw /srv/repo/.cache/raw
 USER app
-ENV CHAT_GATE_STRICT=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 EXPOSE 8000
-CMD ["sh", "-c", "uvicorn chat_bot.app:app --host 0.0.0.0 --port ${PORT}"]
+HEALTHCHECK --interval=15s --timeout=4s --start-period=60s --retries=4 \
+    CMD python -c 'import os, urllib.request; urllib.request.urlopen("http://127.0.0.1:" + os.environ["PORT"] + "/health", timeout=3).close()'
+CMD ["sh", "-c", "exec uvicorn container_serve:create_app --factory --host 0.0.0.0 --port ${PORT} --proxy-headers --workers 2"]

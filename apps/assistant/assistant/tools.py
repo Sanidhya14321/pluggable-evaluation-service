@@ -2,6 +2,7 @@
 timeouts, 5xx), returning a typed result or raising ToolError. No logic is copied from the
 services; the assistant only calls their public endpoints."""
 
+import os
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -75,11 +76,13 @@ class Tools:
     transport: httpx.BaseTransport | None = field(default=None, repr=False)  # tests
 
     def _call(self, tool: str, method: str, url: str, **kw) -> Any:
+        key = os.getenv("INTERNAL_SERVICE_KEY")
+        headers = {"X-Internal-Service-Key": key} if key else None
         last = "no attempt"
         for _ in range(self.retries + 1):
             try:
                 with httpx.Client(transport=self.transport, timeout=self.timeout_s) as c:
-                    r = c.request(method, url, **kw)
+                    r = c.request(method, url, headers=headers, **kw)
                 if r.status_code < 500:
                     if r.status_code >= 400:
                         raise ToolError(tool, f"HTTP {r.status_code}: {r.text[:200]}")

@@ -21,6 +21,8 @@ from typing import Any
 
 from sqlalchemy import Column, Float, MetaData, String, Table, Text, delete, insert, select, update
 
+from assistant.trace import create_tables
+
 TTL_S = 24 * 3600
 META = MetaData()
 SESSIONS = Table(
@@ -55,7 +57,7 @@ def conv_id(messages: list[dict]) -> str:
 class SessionStore:
     def __init__(self, engine, clock: Callable[[], float] = time.time):
         self.engine, self.clock = engine, clock
-        META.create_all(engine)
+        create_tables(engine, META)
 
     def load(self, sid: str) -> dict | None:
         with self.engine.connect() as c:
