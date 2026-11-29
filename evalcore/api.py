@@ -1,9 +1,10 @@
 """FastAPI app: JSON API + Jinja report UI (web/templates).
 
 JSON:  /health  /plugins  /testsets  POST /runs  /runs  /runs/{id}
-       /runs/{id}/checks/{check}  /runs/{id}/cases/{case_id}
+       /runs/{id}/checks/{check}  /runs/{id}/cases/{case_id}  /releases  /releases/{id}
 UI:    /ui/runs → /ui/runs/{id} → (click 1) /ui/runs/{id}/checks/{check}
-                               → (click 2) /ui/runs/{id}/cases/{case_id}"""
+                               → (click 2) /ui/runs/{id}/cases/{case_id}
+       /ui/releases → /ui/releases/{id} → a component's /ui/runs/{id} (then ≤ 2 clicks)"""
 
 import logging
 import os
@@ -16,7 +17,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 from sqlalchemy import Engine
 
-from evalcore import db, registry, report, runner, testsets
+from evalcore import db, registry, release, report, runner, testsets
 from evalcore.models import TargetConfig
 
 WEB_DIR = Path(os.environ.get("EVAL_WEB_DIR", Path(__file__).resolve().parents[1] / "web"))
@@ -125,6 +126,29 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         return _case(run_id, case_id)
 
     # ------------------------------------------------------------------ UI
+    def _release(release_id: str) -> dict[str, Any]:
+        rec = release.load_release(eng, release_id)
+        if rec is None:
+            raise HTTPException(404, f"release {release_id} not found")
+        return release.release_dict(rec)
+
+    @app.get("/releases")
+    def releases() -> list[dict]:
+        return [release.release_dict(r) for r in release.list_releases(eng)]
+
+    @app.get("/releases/{release_id}")
+    def get_release(release_id: str) -> dict:
+        return _release(release_id)
+
+    @app.get("/ui/releases", response_class=HTMLResponse)
+    def ui_releases(request: Request):
+        rels = [release.release_dict(r) for r in release.list_releases(eng)]
+        return templates.TemplateResponse(request, "releases.html", {"releases": rels})
+
+    @app.get("/ui/releases/{release_id}", response_class=HTMLResponse)
+    def ui_release(request: Request, release_id: str):
+        return templates.TemplateResponse(request, "release.html", {"rel": _release(release_id)})
+
     @app.get("/", include_in_schema=False)
     def root():
         return RedirectResponse("/ui/runs")

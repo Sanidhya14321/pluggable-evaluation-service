@@ -1,0 +1,12 @@
+# The whole application as one release (Part 5 step 5). Every component is required except
+# the real-world RAG set (a robustness check, not the certification set; Part 2b).
+# ${...} come from the environment: scripts/eval/release_eval.py sets the local service URLs
+# and version labels (git tree hash of each app, model sha for ml).
+name: northwind-full
+components:
+  - {name: rag,            plugin: rag,       set: rag/policies,            target: "${RAG_TARGET}?profile=baseline",          target_version: "${RAG_VERSION}", required: true}
+  - {name: rag-real,       plugin: rag,       set: rag/real_policies,       target: "${RAG_TARGET}/c/real?profile=baseline",   target_version: "${RAG_VERSION}", required: false}
+  - {name: ml,             plugin: ml,        set: ml/adult_test,           target: "${ML_TARGET}?model=gbm",                  target_version: "${ML_VERSION}",  required: true}
+  - {name: chat,           plugin: chat,      set: chat/banking,            target: "${CHAT_TARGET}?model=northwind-faq&seed=none&timeout_s=300",       target_version: "${CHAT_VERSION}", required: true}
+  - {name: assistant-chat, plugin: chat,      set: chat/assistant_journeys, target: "${ASSISTANT_TARGET}?model=northwind-assistant&seed=none&timeout_s=300", target_version: "${ASSISTANT_VERSION}", required: true}
+  - {name: assistant,      plugin: assistant, set: assistant/journeys,      target: "${ASSISTANT_TARGET}?model=northwind-assistant&seed=none&timeout_s=300", target_version: "${ASSISTANT_VERSION}", required: true}

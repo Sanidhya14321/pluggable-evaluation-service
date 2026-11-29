@@ -49,6 +49,17 @@ class Run(SQLModel, table=True):
     metrics_json: str | None = None  # automatic run metrics (p50/p95 latency, ttft)
 
 
+class Release(SQLModel, table=True):
+    """One release certification: a set of component runs and one verdict over them."""
+
+    id: str = Field(primary_key=True)
+    name: str
+    manifest_hash: str
+    created_at: datetime
+    certified: bool
+    components_json: str  # [{name, plugin, set, target, required, run_id, reused, ...}]
+
+
 class Result(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     run_id: str = Field(foreign_key="run.id", index=True)

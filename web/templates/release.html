@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}release {{ rel.id }} · evalcore{% endblock %}
+{% block body %}
+<p class="meta"><a href="/ui/releases">← all releases</a> · <a href="/ui/runs">runs</a></p>
+<h1>Release {{ rel.name }} <span class="meta">{{ rel.id }}</span></h1>
+<div class="banner {{ 'yes' if rel.certified else 'no' }}">
+  <strong>{{ 'CERTIFIED' if rel.certified else 'NOT CERTIFIED' }}</strong>{{ rel.reason }}
+</div>
+<p class="meta">manifest <code>{{ rel.manifest_hash[:12] }}</code> · {{ rel.created_at[:19] }} ·
+  a release is certified only if every <b>required</b> component is; optional ones never block.</p>
+<table>
+  <tr><th>Verdict</th><th>Component</th><th>Plugin</th><th>Test set</th><th>Target</th><th>Run</th><th>Decision</th></tr>
+  {% for c in rel.components %}
+  <tr>
+    <td class="{{ 'pass' if c.certified else ('error' if c.error else 'fail') }}">
+      {{ 'certified' if c.certified else ('error' if c.error else 'not certified') }}</td>
+    <td><b>{{ c.name }}</b> <div class="meta">{{ 'required' if c.required else 'optional' }}</div></td>
+    <td>{{ c.plugin }}</td>
+    <td>{{ c.set }}</td>
+    <td>{{ c.target }} {{ c.target_version or '' }}</td>
+    <td>{% if c.run_id %}<a href="/ui/runs/{{ c.run_id }}">{{ c.run_id }}</a>
+      <div class="meta">{{ 'reused' if c.reused else 'new run' }}</div>{% else %}—{% endif %}</td>
+    <td>{{ c.error or c.decision_reason }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

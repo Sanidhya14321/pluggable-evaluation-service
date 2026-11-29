@@ -7,6 +7,7 @@ unchanged).
     GET  /traces/{id}           route, tool calls (inputs, outputs, latency, error), composer
     GET  /sessions/{id}         full session state (turns, summary, slots, tool results)
     DELETE /sessions/{id}       wipe it
+    GET  /ui/playground          chat + per-turn route / tool calls / citations / estimate
     GET  /health
 
 Without X-Session-Id the session is addressed by the conversation itself (session.py); the
@@ -20,9 +21,10 @@ import json
 import logging
 import re
 import time
+from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from assistant import config
@@ -128,6 +130,13 @@ def create_app(
     @app.get("/health")
     def health():
         return {"status": "ok", "llm": llm.public() if llm else None, "services": cfg["services"]}
+
+    @app.get("/ui/playground", response_class=HTMLResponse)
+    def playground():
+        """Chat with the assistant and see, per turn, the route, tool calls, citations and the
+        model estimate, linked to the trace (assistant-specific, so it lives here, not in
+        evalcore's app-agnostic UI)."""
+        return HTMLResponse((Path(__file__).parent / "playground.html").read_text())
 
     @app.get("/v1/models")
     def models():

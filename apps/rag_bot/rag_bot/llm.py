@@ -73,6 +73,7 @@ class LLMClient:
             or None,
             cache_dir=Path(os.environ.get("RAG_LLM_CACHE_DIR", ".cache/llm")),
             min_interval_s=float(os.environ.get("RAG_LLM_MIN_INTERVAL_S") or 0),
+            rate_limit_budget_s=float(os.environ.get("RAG_LLM_RATE_LIMIT_BUDGET_S") or 15.0),
         )
 
     def params(self) -> dict:

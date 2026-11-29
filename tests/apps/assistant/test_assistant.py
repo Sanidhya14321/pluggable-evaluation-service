@@ -161,3 +161,8 @@ def test_same_turn_twice_one_router_and_one_composer_call(make_app):
     for _ in range(2):
         chat(c, "Is the company credit card fee reimbursed?")
     assert llm.calls == {"router": 1, "composer": 1}
+
+
+def test_playground_page_is_served(make_app, services):
+    r = make_app(services).get("/ui/playground")
+    assert r.status_code == 200 and "Why it said that" in r.text and "/traces/" in r.text

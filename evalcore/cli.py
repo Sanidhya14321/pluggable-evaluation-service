@@ -1,4 +1,5 @@
-"""`evalcore` CLI. Exit codes: 0 ok/certified · 1 not certified · 2 config/usage error."""
+"""`evalcore` CLI: run, release, testset, plugins.
+Exit codes: 0 ok/certified · 1 not certified · 2 config/usage error."""
 
 import getpass
 import json
@@ -7,7 +8,7 @@ from typing import Annotated
 
 import typer
 
-from evalcore import db, registry, report, runner, testsets
+from evalcore import db, registry, release, report, runner, testsets
 from evalcore.models import TargetConfig
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
@@ -88,6 +89,44 @@ def _print_summary(rep: dict) -> None:
     ok = rep["certified"]
     verdict = "CERTIFIED" if ok else "NOT CERTIFIED"
     typer.secho(f"{verdict}: {rep['decision_reason']}", fg="green" if ok else "red")
+
+
+@app.command("release")
+def release_cmd(
+    manifest: Annotated[Path, typer.Option(help="Release manifest YAML")],
+    force_rerun: Annotated[bool, typer.Option(help="Never reuse an earlier run")] = False,
+    out: Annotated[Path | None, typer.Option(help="Also write the release JSON here")] = None,
+    seed: Annotated[int | None, typer.Option(help="Overrides EVAL_SEED")] = None,
+    db_url: Annotated[str | None, typer.Option("--db", help="Overrides DATABASE_URL")] = None,
+) -> None:
+    """Certify several components as one release. Exit 0 certified, 1 not, 2 config error."""
+    try:
+        m = release.load_manifest(manifest)
+    except release.ReleaseError as exc:
+        _fail(str(exc))
+    rec = release.run_release(db.get_engine(db_url), m, seed=seed, force=force_rerun)
+    rel = release.release_dict(rec)
+    if out:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(rel, indent=2) + "\n")
+    typer.echo(f"release {rel['id']}  {rel['name']}  manifest {rel['manifest_hash'][:12]}")
+    for comp in rel["components"]:
+        status = (
+            "CERTIFIED"
+            if comp["certified"]
+            else ("ERROR" if comp.get("error") else "NOT CERTIFIED")
+        )
+        how = "reused" if comp["reused"] else "new run"
+        req = "required" if comp["required"] else "optional"
+        typer.echo(
+            f"  {status:<13}  {comp['name']:<16} {req:<8}  run {comp['run_id'] or '-'} ({how})"
+            f"  {comp['set']}  {comp.get('decision_reason', '')}"
+        )
+    ok = rel["certified"]
+    typer.secho(
+        f"{'CERTIFIED' if ok else 'NOT CERTIFIED'}: {rel['reason']}", fg="green" if ok else "red"
+    )
+    raise typer.Exit(EXIT_CERTIFIED if ok else EXIT_NOT_CERTIFIED)
 
 
 @app.command("plugins")

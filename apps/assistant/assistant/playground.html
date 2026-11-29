@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwind Assistant · playground</title>
+<style>
+  :root { --bg:#f7f7f5; --fg:#1d1d1b; --muted:#6b6b66; --line:#deddd7; --card:#fff; --accent:#2f5d8a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161615; --fg:#ecebe6; --muted:#9c9b94; --line:#33322f; --card:#1f1f1d; --accent:#8fb4dc; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px; display:grid; grid-template-columns: 1fr 420px; gap: 24px; }
+  h1 { font-size: 20px; margin: 0 0 4px; } .muted { color: var(--muted); font-size: 13px; }
+  #log { display:flex; flex-direction:column; gap:10px; min-height: 360px; }
+  .msg { padding:10px 12px; border-radius:10px; max-width: 85%; white-space: pre-wrap; border:1px solid var(--line); }
+  .user { align-self:flex-end; background: var(--accent); color: #fff; border-color: transparent; }
+  .bot { align-self:flex-start; background: var(--card); cursor: pointer; }
+  .bot.sel { outline: 2px solid var(--accent); }
+  form { display:flex; gap:8px; margin-top: 16px; }
+  input { flex:1; padding:10px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); font:inherit; }
+  button { padding:10px 14px; border-radius:8px; border:0; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+  aside { background: var(--card); border:1px solid var(--line); border-radius: 12px; padding: 16px; align-self: start; position: sticky; top: 16px; }
+  aside h2 { font-size: 15px; margin: 0 0 8px; } dl { margin:0; } dt { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  dd { margin: 2px 0 0; word-break: break-word; } code { font-size: 12px; }
+  .pill { display:inline-block; padding:1px 8px; border-radius: 999px; border:1px solid var(--line); font-size: 12px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } aside { position: static; } }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>Northwind Assistant</h1>
+    <div class="muted">Policy look-ups, bank FAQ and income-band estimates in one conversation.
+      Session <code id="sid"></code> · <a href="#" id="reset">new session</a></div>
+    <div id="log" aria-live="polite"></div>
+    <form id="f"><input id="q" autocomplete="off" placeholder="Ask about travel policy, your card, or an estimate…" required>
+      <button>Send</button></form>
+  </section>
+  <aside>
+    <h2>Why it said that</h2>
+    <div id="why" class="muted">Send a message, then click any reply to see its route, tool calls,
+      citations and model estimate.</div>
+  </aside>
+</main>
+<script>
+const log = document.getElementById("log"), why = document.getElementById("why");
+let sid = "play-" + Math.random().toString(36).slice(2, 10), history = [];
+document.getElementById("sid").textContent = sid;
+document.getElementById("reset").onclick = (e) => { e.preventDefault(); location.reload(); };
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function add(role, text) {
+  const d = document.createElement("div");
+  d.className = "msg " + (role === "user" ? "user" : "bot");
+  d.textContent = text; log.appendChild(d); return d;
+}
+
+async function show(tid, el) {
+  document.querySelectorAll(".bot").forEach((b) => b.classList.remove("sel"));
+  el.classList.add("sel");
+  const t = await (await fetch("/traces/" + tid)).json();
+  const r = t.route, calls = t.tool_calls || [];
+  let html = `<dl><dt>Route</dt><dd><span class="pill">${esc(r.tool)}</span> by <b>${esc(r.by)}</b><br>${esc(r.reason)}</dd>`;
+  for (const c of calls) {
+    const o = c.outputs || {};
+    html += `<dt>Tool call · ${esc(c.tool)} · ${c.latency_ms} ms</dt><dd>`;
+    if (c.error) html += `<b>error:</b> ${esc(c.error)}`;
+    else if (c.tool === "policy_lookup") html += `citations: ${(o.citations || []).map((x) => `<code>[${esc(x)}]</code>`).join(" ") || "none"}`
+      + `<br>input: ${esc(c.inputs)}`;
+    else if (c.tool === "eligibility_estimate") html += `model <b>${esc(o.model)}</b> <code>${esc((o.model_sha256 || "").slice(0, 8))}</code>,
+      p = ${(o.proba * 100).toFixed(1)}%, threshold ${esc(o.threshold)} — an estimate, not a decision`;
+    else html += esc(o.content || "").slice(0, 200);
+    html += `</dd>`;
+  }
+  if (t.slots) html += `<dt>Profile slots</dt><dd><code>${esc(JSON.stringify(t.slots.extracted))}</code>`
+    + (t.slots.corrections?.length ? `<br>corrections: <code>${esc(JSON.stringify(t.slots.corrections))}</code>` : "") + `</dd>`;
+  html += `<dt>Composer</dt><dd>${esc(t.composer?.mode)} ${esc(t.composer?.reason || "")}</dd>`
+    + `<dt>Trace</dt><dd><a href="/traces/${tid}" target="_blank">${tid}</a> · <a href="/sessions/${sid}" target="_blank">session</a></dd></dl>`;
+  why.innerHTML = html;
+}
+
+document.getElementById("f").onsubmit = async (e) => {
+  e.preventDefault();
+  const q = document.getElementById("q"), text = q.value.trim(); if (!text) return;
+  q.value = ""; add("user", text); history.push({role: "user", content: text});
+  const pending = add("bot", "…");
+  try {
+    const r = await fetch("/v1/chat/completions", {method: "POST",
+      headers: {"content-type": "application/json", "X-Session-Id": sid},
+      body: JSON.stringify({model: "northwind-assistant", messages: history})});
+    const d = await r.json(), answer = d.choices[0].message.content, tid = r.headers.get("X-Trace-Id");
+    pending.textContent = answer; history.push({role: "assistant", content: answer});
+    pending.onclick = () => show(tid, pending); show(tid, pending);
+  } catch (err) { pending.textContent = "Error: " + err; }
+};
+</script>
+</body>
+</html>

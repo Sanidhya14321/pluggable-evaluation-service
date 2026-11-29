@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}releases · evalcore{% endblock %}
+{% block body %}
+<p class="meta"><a href="/ui/runs">runs</a></p>
+<h1>Releases</h1>
+<table>
+  <tr><th>Release</th><th>Verdict</th><th>Name</th><th>Components</th><th>Created</th></tr>
+  {% for r in releases %}
+  <tr>
+    <td><a href="/ui/releases/{{ r.id }}">{{ r.id }}</a></td>
+    <td class="{{ 'pass' if r.certified else 'fail' }}">{{ 'certified' if r.certified else 'not certified' }}</td>
+    <td>{{ r.name }}</td>
+    <td>{{ r.components|length }}</td>
+    <td>{{ r.created_at[:19] }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5">No releases yet. <code>evalcore release --manifest release.yaml</code>.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
