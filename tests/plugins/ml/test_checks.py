@@ -259,3 +259,58 @@ def test_placeholder_sensitive_values_are_not_a_group(tmp_path, placeholder):
     v = checks.equal_opportunity_gap.evaluate(cases, _obs(cases, p), ctx("eog", {"max": 0.1}))
     assert v.value == pytest.approx(0.0)  # Female and Male only
     assert "40 rows with no 'sex' value excluded" in v.reason
+
+
+# ---------------------------------------------------------------- structured data (report UI)
+def test_ece_data_is_the_reliability_table_of_the_reason(tmp_path):
+    df = _frame()
+    cases = _set(tmp_path, df)
+    p = [0.9 if y else 0.1 for y in df["y"]]  # two distinct scores → two bins
+    e = checks.ece.evaluate(cases, _obs(cases, p), ctx("ece", {"max": 0.03}))
+    rel = e.data["reliability"]
+    assert sum(b["n"] for b in rel) == len(df)  # every row in exactly one bin
+    assert [b["predicted"] for b in rel] == pytest.approx([0.1, 0.9])
+    assert [b["observed"] for b in rel] == pytest.approx([0.0, 1.0])
+    assert f"Brier {e.data['brier']:.4f}" in e.reason
+
+
+def test_group_checks_carry_the_per_group_table(tmp_path):
+    df = _frame()
+    p = [1.0 if (y and not (s == "Female" and i % 2)) else 0.0
+         for i, (y, s) in enumerate(zip(df["y"], df["sex"], strict=True))]  # fmt: skip
+    cases = _set(tmp_path, df)
+    v = checks.equal_opportunity_gap.evaluate(cases, _obs(cases, p), ctx("eog", {"max": 0.1}))
+    rows = {g["group"]: g for g in v.data["groups"]}
+    assert v.data["attribute"] == "sex"
+    assert rows["Female"]["tpr"] == pytest.approx(0.5) and rows["Male"]["tpr"] == 1.0
+    assert rows["Female"]["positives"] == 10 and rows["Male"]["n"] == 40
+    s = checks.selection_rate_ratio.evaluate(cases, _obs(cases, p), ctx("srr", {"min": 0.8}))
+    assert {g["group"] for g in s.data["groups"]} == {"Female", "Male"}
+
+
+def test_psi_data_has_every_feature_with_its_band(tmp_path):
+    df = _frame()
+    slices = [{"name": "age>50", "column": "age", "op": ">", "value": 50},
+              {"name": "age>500", "column": "age", "op": ">", "value": 500}]  # fmt: skip
+    cases = _set(tmp_path, df, slices=slices)
+    obs = _obs(cases, [0.5] * len(df))
+    v = checks.max_psi.evaluate(cases, obs, ctx("max_psi", {"max": 0.1}))
+    assert {f["band"] for f in v.data["features"]} == {"stable"}
+    assert v.data["features"][0]["psi"] == pytest.approx(v.value)  # sorted worst first
+    assert [b["name"] for b in v.data["bands"]] == ["stable", "moderate", "major"]
+    assert v.data["bands"][-1]["below"] is None  # open-ended, JSON-safe (no inf)
+    s = checks.psi_slices.evaluate(cases, obs, ctx("psi_slices", {"max": 0.1}))
+    by = {x["slice"]: x for x in s.data["slices"]}
+    assert by["age>500"] == {"slice": "age>500", "n": 0, "features": []}
+    top = by["age>50"]["features"][0]
+    assert top["feature"] == "age" and top["band"] == "major"
+    assert top["psi"] == pytest.approx(s.value)
+
+
+def test_na_group_check_carries_no_data(tmp_path):
+    df = _frame(pos_f=0)
+    cases = _set(tmp_path, df)
+    v = checks.equal_opportunity_gap.evaluate(
+        cases, _obs(cases, [0.5] * len(df)), ctx("eog", {"max": 0.1})
+    )
+    assert v.status == "na" and v.data is None

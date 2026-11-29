@@ -77,9 +77,17 @@ def _write(path: Path, ts: TestSet) -> None:
     path.write_text(json.dumps(ts.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n")
 
 
+_SET_FILE = re.compile(r"^(v\d+|draft)\.json$")
+
+
 def names(root: Path | None = None) -> list[str]:
+    """Every test set under root, nested ones included ("rag/policies"): a set is a directory
+    holding a v<N>.json or a draft.json."""
     r = root or default_root()
-    return sorted(p.name for p in r.iterdir() if p.is_dir()) if r.exists() else []
+    if not r.exists():
+        return []
+    dirs = {p.parent for p in r.rglob("*.json") if _SET_FILE.match(p.name)}
+    return sorted(d.relative_to(r).as_posix() for d in dirs if d != r)
 
 
 def published_versions(name: str, root: Path | None = None) -> list[int]:
@@ -166,9 +174,8 @@ def review(
     return ts
 
 
-def publish(name: str, root: Path | None = None) -> TestSet:
-    """Freeze the draft as v<N+1>. Refuses empty sets, unreviewed cases and no-op versions."""
-    draft = load_draft(name, root)
+def _refuse_unpublishable(name: str, draft: TestSet, root: Path | None) -> str:
+    """Raise the reason `draft` cannot be published; else return its checksum."""
     if not draft.cases:
         raise TestSetError(f"{name}: refusing to publish an empty test set")
     ids = [c.id for c in draft.cases]
@@ -184,6 +191,46 @@ def publish(name: str, root: Path | None = None) -> TestSet:
     versions = published_versions(name, root)
     if versions and load_published(name, versions[-1], root).checksum == digest:
         raise TestSetError(f"{name}: identical to v{versions[-1]}; nothing to publish")
+    return digest
+
+
+def publish_blocker(name: str, root: Path | None = None) -> str | None:
+    """Why the draft cannot be published right now (the error publish() would raise), or None."""
+    try:
+        _refuse_unpublishable(name, load_draft(name, root), root)
+    except TestSetError as exc:
+        return str(exc)
+    return None
+
+
+def draft_view(name: str, root: Path | None = None) -> dict[str, Any]:
+    """The review queue for a draft: every case with its review state, and the blocker."""
+    draft = load_draft(name, root)
+    cases = [
+        {
+            **c.model_dump(mode="json"),
+            "is_reviewed": is_reviewed(c),
+            "edited_after_review": c.reviewed and not is_reviewed(c),
+        }
+        for c in draft.cases
+    ]
+    done = sum(c["is_reviewed"] for c in cases)
+    return {
+        "name": draft.name,
+        "plugin": draft.plugin,
+        "description": draft.description,
+        "parent_version": draft.parent_version,
+        "counts": {"cases": len(cases), "reviewed": done, "unreviewed": len(cases) - done},
+        "publish_blocker": publish_blocker(name, root),
+        "cases": cases,
+    }
+
+
+def publish(name: str, root: Path | None = None) -> TestSet:
+    """Freeze the draft as v<N+1>. Refuses empty sets, unreviewed cases and no-op versions."""
+    draft = load_draft(name, root)
+    digest = _refuse_unpublishable(name, draft, root)
+    versions = published_versions(name, root)
     version = (versions[-1] if versions else 0) + 1
     ts = draft.model_copy(
         update={

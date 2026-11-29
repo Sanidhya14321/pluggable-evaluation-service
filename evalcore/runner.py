@@ -57,6 +57,7 @@ def _result(run_id: str, name: str, level: str, case_id: str | None, v: Verdict,
         ci_high=v.ci[1] if v.ci else None,
         low_confidence=v.low_confidence,
         raw_json=obs.model_dump_json() if obs is not None else None,
+        data_json=json.dumps(v.data) if v.data is not None else None,
     )
 
 
@@ -111,7 +112,9 @@ def _builtin_verdict(name: str, observations: list[Observation], ctx: CheckConte
     _, ci = ctx.bootstrap(lambda a: np.percentile(a, p), xs)
     unit = field.removesuffix("_ms")
     reason = f"{unit} p50={pct[50]:.1f}ms p95={pct[95]:.1f}ms over n={len(xs)}"
-    return ctx.threshold(pct[p], reason, ctx.ref_run(), ci=ci, n=len(xs))
+    v = ctx.threshold(pct[p], reason, ctx.ref_run(), ci=ci, n=len(xs))
+    samples = {"unit": "ms", "p50": pct[50], "p95": pct[95], "samples": sorted(xs)}
+    return v.model_copy(update={"data": {"distribution": samples}})
 
 
 # --------------------------------------------------------------------------- run

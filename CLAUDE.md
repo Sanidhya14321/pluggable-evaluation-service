@@ -87,6 +87,8 @@ class Verdict(BaseModel):
     value: float | None = None
     ci: tuple[float,float] | None = None
     low_confidence: bool = False
+    data: dict | None = None   # optional structured evidence for the report UI (the table the
+                               # reason was written from); pass/fail only, JSON-safe, ≤ 64 KB
 ```
 Thresholds live in `configs/thresholds/<plugin>.yaml`, never in code.
 

@@ -95,6 +95,37 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def list_testsets() -> list[dict]:
         return [r.model_dump(exclude={"body_json", "id"}) for r in db.list_testsets(eng)]
 
+    @app.get("/testsets/catalog")
+    def testset_catalog() -> list[dict]:
+        """Every set on disk: its published versions (checksum, size) and its draft, if any.
+        Read-only: reviewing and publishing need a reviewer identity (docs/SECURITY.md A01)."""
+        out = []
+        for name in testsets.names():
+            versions = []
+            for v in testsets.published_versions(name):
+                ts = testsets.load_published(name, v)
+                versions.append(
+                    {
+                        "version": v,
+                        "checksum": ts.checksum,
+                        "published_at": ts.published_at,
+                        "cases": len(ts.cases),
+                        "plugin": ts.plugin,
+                    }
+                )
+            draft = None
+            if testsets.has_draft(name):
+                view = testsets.draft_view(name)
+                draft = {k: view[k] for k in ("counts", "publish_blocker", "parent_version")}
+            out.append({"name": name, "versions": versions[::-1], "draft": draft})
+        return out
+
+    @app.get("/testsets/{name:path}/draft")
+    def testset_draft(name: str) -> dict:
+        if not testsets.has_draft(name):
+            raise HTTPException(404, f"{name} has no draft")
+        return testsets.draft_view(name)
+
     @app.post("/runs", status_code=201)
     def create_run(req: RunRequest) -> dict:
         target = TargetConfig(url=req.target, version=req.target_version)
@@ -119,7 +150,10 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     @app.get("/runs/{run_id}/checks/{name}")
     def get_check(run_id: str, name: str) -> dict:
-        return _check(run_id, name)[1]
+        view = report.check_view(eng, *_loaded(run_id), name)
+        if view is None:
+            raise HTTPException(404, f"check {name} not in run {run_id}")
+        return view
 
     @app.get("/runs/{run_id}/cases/{case_id}")
     def get_case(run_id: str, case_id: str) -> dict:

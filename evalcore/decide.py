@@ -123,6 +123,16 @@ class CheckSummary(BaseModel):
     n: int = 0  # applicable (non-NA) results
     counts: dict[str, int] = Field(default_factory=dict)
     low_confidence: bool = False
+    # The threshold in force when this decision was made ({min, max, min_pass_rate}); None on
+    # decisions recorded before it was stored. The report shows it, it never recomputes it.
+    threshold: dict[str, float] | None = None
+
+
+def threshold_of(cfg: dict[str, Any], level: str) -> dict[str, float] | None:
+    out = {k: float(cfg[k]) for k in ("min", "max", "min_pass_rate") if k in cfg}
+    if level == "case":
+        out.setdefault("min_pass_rate", 1.0)  # the default applied by summarize_case_level
+    return out or None
 
 
 class Decision(BaseModel):
@@ -138,7 +148,13 @@ def _counts(rows: list[Any]) -> dict[str, int]:
 def summarize_case_level(name: str, rows: list[Any], cfg: dict, seed: int) -> CheckSummary:
     counts = _counts(rows)
     applicable = [r for r in rows if r.status != "na"]  # NA excluded from the rate
-    base = {"name": name, "level": "case", "required": cfg.get("required", True), "counts": counts}
+    base = {
+        "name": name,
+        "level": "case",
+        "required": cfg.get("required", True),
+        "counts": counts,
+        "threshold": threshold_of(cfg, "case"),
+    }
     if not applicable:
         return CheckSummary(
             **base, status="na", reason=f"not applicable to any of {len(rows)} cases"
@@ -182,6 +198,7 @@ def summarize_run_level(name: str, rows: list[Any], cfg: dict) -> CheckSummary:
         n=0 if r.status == "na" else 1,
         counts=_counts(rows),
         low_confidence=r.low_confidence,
+        threshold=threshold_of(cfg, "run"),
     )
 
 
@@ -221,6 +238,7 @@ def decide(
                     required=cfg.get("required", True),
                     status="fail",
                     reason="configured check produced no results (renamed or removed?)",
+                    threshold=threshold_of(cfg, levels.get(name, "run")),
                 )
             )
         elif levels.get(name) == "run":

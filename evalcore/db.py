@@ -6,7 +6,7 @@ import json
 import os
 from datetime import datetime
 
-from sqlalchemy import Engine, UniqueConstraint
+from sqlalchemy import DDL, Engine, UniqueConstraint, inspect
 from sqlmodel import Field, Session, SQLModel, create_engine, select
 
 from evalcore.models import TestSet
@@ -74,6 +74,7 @@ class Result(SQLModel, table=True):
     ci_high: float | None = None
     low_confidence: bool = False
     raw_json: str | None = None  # the full Observation this verdict was made from (case level)
+    data_json: str | None = None  # Verdict.data: structured evidence for the report UI
 
 
 def normalize_url(url: str) -> str:
@@ -89,7 +90,30 @@ def get_engine(url: str | None = None) -> Engine:
     kwargs = {"connect_args": {"check_same_thread": False}} if url.startswith("sqlite") else {}
     engine = create_engine(url, **kwargs)
     SQLModel.metadata.create_all(engine)
+    add_missing_columns(engine)
     return engine
+
+
+def add_missing_columns(engine: Engine) -> list[str]:
+    """Additive migration: create_all never alters an existing table, so nullable columns
+    added to a model later are added here. Never drops, renames or retypes anything."""
+    insp, added = inspect(engine), []
+    for table in SQLModel.metadata.sorted_tables:
+        if not insp.has_table(table.name):
+            continue
+        have = {c["name"] for c in insp.get_columns(table.name)}
+        for col in table.columns:
+            if col.name in have:
+                continue
+            if not col.nullable:
+                raise RuntimeError(f"{table.name}.{col.name} is NOT NULL: needs a real migration")
+            # identifiers and type come from our own model metadata, never from input
+            ddl = col.type.compile(dialect=engine.dialect)
+            stmt = f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {ddl}'  # nosec B608
+            with engine.begin() as conn:
+                conn.execute(DDL(stmt))
+            added.append(f"{table.name}.{col.name}")
+    return added
 
 
 class ChecksumConflict(RuntimeError):
