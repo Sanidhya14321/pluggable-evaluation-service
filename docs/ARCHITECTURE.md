@@ -208,3 +208,20 @@ flowchart TD
   run --> agg[certified = every REQUIRED component certified<br/>optional ones never block]
   agg --> rec[(Release record)] --> ui[/ui/releases/id → /ui/runs/run → check → case/]
 ```
+
+## Part 6: frontend and security boundary
+
+```mermaid
+flowchart LR
+  B[Browser] -->|session cookie only| W[web/ Next.js on Vercel<br/>CSP nonce · /api/review · /api/assistant]
+  W -->|X-BFF-Secret + 15-min JWT| E[evalcore API<br/>roles · audit · SSRF guard]
+  CLI[CLI / Actions] -->|ek_ API key| E
+  E -->|X-Service-Key| T[rag_bot · chat_bot · ml_target · assistant]
+  W -->|X-Service-Key| A[assistant]
+  subgraph common/ [common/: shared hardening]
+    S[ssrf · security Guard · bounds · llm_budget · leaks]
+  end
+  E -.uses.- S
+  T -.uses.- S
+```
+evalcore imports `common/` (app-agnostic); `common/` imports nothing from evalcore, plugins or apps.
