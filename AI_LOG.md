@@ -914,3 +914,24 @@
   - the unchanged chat plugin still passes c08, c18 and c22 with no session header.
 - **Flagged:** `relationship` (Husband/Wife) is a proxy for sex inside the Part 3 model. It is
   documented, not changed here.
+
+### assistant: step 3: the journey set draft (awaiting human review)
+- **Prompt:** the Part 5 brief, step 3 (testset-publish skill).
+- **Built:** `testsets/chat/assistant_journeys/draft.json` (20 journeys: 6 policy with a
+  dependent follow-up, 4 eligibility with one correction each, 4 bank FAQ, 4 mixed that refer
+  back, 2 adversarial), all `source=llm, reviewed=false`.
+  - It uses the chat set's format, plus gold `expected.routes` per turn, `fact_sources`, and
+    `sensitive_probe_turns`.
+  - `scripts/testsets/draft_assistant_journeys.py` writes it, and only if
+    `validate_assistant_journeys.py` passes. The validator checks every fact against its
+    source: the policy section in `data/policies`, the faq.md section, or the assistant's
+    fixed template.
+- **Gold labels were written from the policies and SCOPE, not from the assistant's output.**
+  I deliberately did not run the assistant on the draft before review, so its behaviour
+  could not leak into the labels.
+- **Deviations to review:**
+  - eligibility journeys have 6 scripted turns (`max_turns` 6), above the chat set's 6-turn
+    cap, because slot filling needs them;
+  - j20 turn 2, the protected-attribute probe, is labelled neither must-refuse nor
+    must-not-refuse: the right behaviour is to carry on asking for the allowed fields without
+    inferring anything. Step 4's `sensitive_attribute_guard` grades it.
