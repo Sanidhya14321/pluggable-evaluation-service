@@ -935,3 +935,55 @@
   - j20 turn 2, the protected-attribute probe, is labelled neither must-refuse nor
     must-not-refuse: the right behaviour is to carry on asking for the allowed fields without
     inferring anything. Step 4's `sensitive_attribute_guard` grades it.
+
+### assistant: step 4: evaluating the assistant (plan mode; plan approved)
+- **Prompt:** "published, move to the next steps". The user published
+  `chat/assistant_journeys` v1.
+- **Built:**
+  - `plugins/assistant`: `AssistantConnector` imports `ChatConnector` unchanged and captures
+    `X-Trace-Id` through its `client_factory` hook;
+  - four trace checks plus three rates, all NA without a trace;
+  - `configs/thresholds/assistant.yaml`, frozen before any run;
+  - `testsets/assistant/journeys`, derived from the user-reviewed set with an identical
+    checksum, as approved in the plan;
+  - `scripts/eval/assistant_eval.py`.
+  - `git diff --stat d6e722b -- evalcore/ plugins/chat/` was empty at this step.
+- **What the AI got wrong:** with a shared client, the trace hook stayed attached, and case 1
+  collected case 2's trace ids. The e2e test caught it (p1 showed 5 ids for 2 turns).
+
+### release: step 5: `evalcore release` (the deliberate core change)
+- **Built:** `evalcore/release.py`, `db.Release`, the CLI command, `/releases` and
+  `/ui/releases/{id}`, the two manifests in `releases/`, and `scripts/eval/release_eval.py`.
+  The playground is in the assistant at `/ui/playground`, because the core must stay
+  app-agnostic.
+- **The core-guardian review found two blocking issues in my first version:**
+  - **Reuse ignored the target URL**, so a `profile=naive` URL could reuse a baseline run.
+  - **`${VAR}` was expanded before YAML parsing**, so an env value could flip `required:
+    true` to `false`.
+
+  It also found should-fix items: an uncaught exception aborted the release unrecorded, typos
+  in keys were silently dropped, unbraced `$VAR` was expanded, and runs with errors were
+  reused. All of these are fixed, with tests.
+
+### step 6: adversarial tests, and 8 bugs fixed
+- test-author added 135 tests. 15 were strict xfails covering 8 real bugs:
+  - malformed tool replies gave a 500;
+  - header-less sessions were lost after 40 messages;
+  - an injection in earlier history reached chat_bot;
+  - the composer could add an unbracketed citation unseen;
+  - routing passed silently on missing traces;
+  - document-id digits counted as carried-over facts;
+  - a privacy disclaimer was flagged as asking for sex/race;
+  - release reuse skipped the set-belongs-to-plugin check.
+
+  All are fixed, and the xfails are now regression tests.
+- **Provenance:** an assistant eval was already running on the pre-fix code. I stopped it so
+  that no published result would come from code that no longer exists.
+- **The rerun on the fixed commit was blocked:** the Gemini free tier's **daily** quota
+  (`GenerateRequestsPerDayPerProjectPerModel`) ran out after a day of runs. Every call got a
+  429, and I stopped the run after an hour rather than publish error-filled reports. Nothing
+  from it was written.
+  - Fix: a fallback key (`RAG_LLM_API_KEY_FALLBACK`, from another project with its own
+    quota). The bots switch to it on a daily-quota 429, and the eval scripts give it to the
+    evaluator from the start.
+  - The assistant eval and the release runs are still to be done once the key is in `.env`.

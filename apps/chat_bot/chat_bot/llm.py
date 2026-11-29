@@ -49,6 +49,7 @@ class LLMClient:
     model: str
     base_url: str
     api_key: str = field(default="", repr=False)
+    fallback_api_key: str = field(default="", repr=False)  # used once the daily quota is gone
     seed: int | None = 42  # None: provider rejects `seed` (e.g. Gemini's OpenAI endpoint)
     max_tokens: int = 400
     reasoning_effort: str | None = (
@@ -71,6 +72,7 @@ class LLMClient:
             model=model,
             base_url=base.rstrip("/"),
             api_key=_env("API_KEY") or "",
+            fallback_api_key=_env("API_KEY_FALLBACK") or "",
             seed=_seed(_env("SEED", "42")),
             max_tokens=int(_env("MAX_TOKENS") or d.get("max_tokens") or 300),
             reasoning_effort=_env("REASONING_EFFORT", d.get("reasoning_effort")) or None,
@@ -181,6 +183,14 @@ class LLMClient:
                 self.sleep(wait)
             LLMClient._last_call = time.monotonic()
 
+    def _switch_to_fallback(self) -> bool:
+        """Once per client: the provider says the DAILY quota is exhausted → the fallback key
+        (another project's quota). The cache key holds no key, so cached answers stay valid."""
+        if not self.fallback_api_key or self.api_key == self.fallback_api_key:
+            return False
+        self.api_key = self.fallback_api_key
+        return True
+
     def _post(self, body: dict) -> dict:
         self._pace()
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
@@ -190,6 +200,9 @@ class LLMClient:
             while True:
                 try:
                     r = client.post(f"{self.base_url}/chat/completions", json=body, headers=headers)
+                    if r.status_code == 429 and "PerDay" in r.text and self._switch_to_fallback():
+                        headers = {"Authorization": f"Bearer {self.api_key}"}
+                        continue  # a daily quota will not recover by waiting: use the second key
                     if r.status_code == 429 and waits > 0:  # rate limited: wait, don't burn a retry
                         wait = _retry_after(r)
                         if wait > budget:  # e.g. a daily quota: fail now, with the reason

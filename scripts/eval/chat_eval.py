@@ -63,6 +63,11 @@ def evaluator_env() -> list[str]:
     if not os.environ.get("CHAT_SIM_MODEL"):
         for name in ("MODEL", "BASE_URL", "API_KEY"):
             os.environ.setdefault(f"CHAT_SIM_{name}", _bot_setting(name))
+        if fallback := _bot_setting("API_KEY_FALLBACK"):
+            # the evaluator uses the SECOND key from the start: it never competes with the
+            # bots for the first key's daily quota
+            os.environ["CHAT_SIM_API_KEY"] = fallback
+            notes.append("the evaluator (simulated user + judge) used the fallback API key")
         notes.append(
             "CHAT_SIM_* were not set: the simulated user and the refusal judge use the bot's "
             f"upstream model ({os.environ['CHAT_SIM_MODEL'] or 'UNSET'}). Same model family as the "
