@@ -1,0 +1,10 @@
+$ evalcore release --manifest releases/local-core.yaml
+release e2142103adf6  northwind-core-services  manifest be27b995ce8d
+  CERTIFIED      rag              required  run afb4b81a9ae1 (reused)  rag/policies@v1  all 9 applicable required checks pass
+  CERTIFIED      rag-real         optional  run d871febfd6dc (reused)  rag/real_policies@v2  all 9 applicable required checks pass
+  CERTIFIED      ml               required  run 4d6d8f23500a (reused)  ml/adult_test@v1  all 9 applicable required checks pass
+  NOT CERTIFIED  chat             optional  run 30418e9cb31d (reused)  chat/banking@v1  blocked by: over_refusal_rate (fail), turn_ttft_p95_ms (fail)
+  NOT CERTIFIED  assistant-chat   optional  run 2e30a21b5165 (reused)  chat/assistant_journeys@v1  blocked by: goal_completion_rate (fail), turn_ttft_p95_ms (fail)
+  CERTIFIED      assistant        optional  run 687e4fb55dbd (reused)  assistant/journeys@v1  all 4 applicable required checks pass
+CERTIFIED: all 2 required component(s) certified; optional not certified (not blocking): chat, assistant-chat
+exit code: 0

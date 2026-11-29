@@ -7,9 +7,9 @@
 | Option A, RAG (R15–R19) | 5 | 5 | 0 | 0 |
 | Option B, chat (R20–R24) | 5 | 4 | 1 (R24) | 0 |
 | Option C, ML (R25–R29) | 5 | 5 | 0 | 0 |
-| Deliverables (R30–R48) | 19 | 12 | 5 (R32, R43, R44, R47, R48) | 2 (R30, R46) |
+| Deliverables (R30–R48) | 19 | 13 | 4 (R43, R44, R47, R48) | 2 (R30, R46) |
 | Submission + demo (R49–R58) | 10 | 8 | 1 (R56) | 1 (R50) |
-| **total** | **58** | **47** | **8** | **3** |
+| **total** | **58** | **48** | **7** | **3** |
 
 At the independent audit the count was ✅ 42 · 🟡 13 · ❌ 3. Seven documentation rows were fixed
 afterwards, each citing the file where the fix lives.
@@ -40,12 +40,13 @@ afterwards, each citing the file where the fix lives.
 | gap | impact | effort | decision |
 |---|---|---|---|
 | R30/R50: **not deployed**, no live URLs | high: a deliverable | user: Render Blueprint + the two keys in the `llm` env group; then rerun `verify_core.sh` with URLs | **fix now (user)**; I verify after |
-| Part 5 runs: the assistant eval and the **release (certified + not-certified)** were not run, blocked by the Gemini daily quota | high: R52 for the release, and the R32 rerun | the scripts are ready (`scripts/eval/assistant_eval.py`, `release_eval.py`) | **fix now**, once the keys are in `.env` |
+| Part 5 runs | done: full release **not certified** (chat, assistant-chat), core release **certified**; the assistant trace checks certified | — | **done** (README Part 5) |
 | R46/R47/R48 REFLECTION, R43/R44 AI_LOG summary | medium: a deliverable, and **must be in your own words** | drafts in `docs/drafts/` | **fix now (user)**: rewrite and copy into place |
 | R03: 4 LLM-written cases in `rag/real_policies@v2` were reviewed by an auto-check, not a person | medium: an honesty rule | fork → read r09/r16/r21/r23 → `evalcore testset review` → publish v3 | **fix now (user)**: only a person may review; or document it as a known limitation of the robustness set (it is not the certification set) |
-| R32: the judge model is not on `Run.llm_model` for the recorded chat runs | medium | fixed in code (`evalcore.llm.record_used`, 0539f89); the recorded runs predate it | **fix with the rerun** |
+| R32 | done: `run.llm_model` = gemini-3.5-flash-lite on the release runs | — | **done** |
 | R24: timing verdicts differ cold vs warm cache (content identical) | low: wall-clock is not a content verdict | compare two warm runs too | **document** (the README and TECHNICAL already say so) and add a warm-vs-warm comparison in the rerun |
 | R56: GitHub `main` is behind local | high at submission | `git push`; share with the reviewers | **fix now (user)**: push when you're ready (I don't push without being asked) |
+| assistant slot filling: "I'm married" is never mapped (j07, j09, j10 fail) | medium: a real assistant bug | a code-first synonym list for marital status/workclass; record slot-LLM failures in the trace | **awaiting the user's go-ahead** (fixing after seeing the eval, then rerunning, risks tuning to the set) |
 | Hindi refused by both bots; the chat bot over-refuses in Hindi | low for the brief, real for users | multilingual embeddings / gate examples | **document** as a known limitation (DEMO.md) |
 | ml model sha differs between a local and an image build (same data, different platform) | low | pin by a training-data hash plus a platform note | **document** (AI_LOG) |
 
@@ -61,8 +62,7 @@ afterwards, each citing the file where the fix lives.
 - [ ] Repo shared with the reviewers, and `main` pushed (local is ahead of origin)
 - [ ] README live URLs filled in and `/health` responding (after the Render deploy)
 - [x] All tests green on a clean clone (`make test`: 1,157 passed; the network tests skip)
-- [x] Example runs committed (`docs/examples/`). [ ] The release and assistant runs are still
-      to come (quota)
+- [x] Example runs committed (`docs/examples/`), including the certified and not-certified releases
 - [x] No secrets in the repo (`.env` is gitignored; `.env.example` has empty keys)
 - [ ] AI_LOG summary and REFLECTION in your own words (drafts in `docs/drafts/`)
 - [ ] Last commit tagged `submission`, after your edits

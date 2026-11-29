@@ -9,7 +9,7 @@ work; Part 6 step 2) on commits 5155ffd/a2dbf5e, written in as reported. Notes a
 after the audit" are later facts. Machine checks: [verify_core](verification/core-local.txt),
 [verify_options](verification/options-local.txt).
 
-**Scorecard now: ✅ 47 · 🟡 8 · ❌ 3** (counted from the rows). At the independent audit: ✅ 42 · 🟡 13 · ❌ 3 (the audit's own summary line said 40/15/3; its 🟡 list has 13).
+**Scorecard now: ✅ 48 · 🟡 7 · ❌ 3** (counted from the rows). At the independent audit: ✅ 42 · 🟡 13 · ❌ 3 (the audit's own summary line said 40/15/3; its 🟡 list has 13).
 
 
 ### CORE — frozen test sets
@@ -82,7 +82,7 @@ after the audit" are later facts. Machine checks: [verify_core](verification/cor
 |---|---|---|---|---|---|
 | R30 | End-to-end system running on the internet, not only locally | render.yaml, deploy/ | none | ❌ | not deployed yet (user deploying to Render) |
 | R31 | At least one LLM used for options A and B | rag_bot, chat_bot, chat judge/sim | run 657f3ec24bb5 raw response.model = gemini-3.5-flash-lite; chat reasons name the judge model | ✅ | README mentioned Groq gpt-oss; committed runs use Gemini |
-| R32 | Scores computed in code where possible; any LLM judge has a pinned model version named in the report | rag/ml scored in code; chat judge only for hedged turns | test_refusal.py | 🟡 | judge model only in reason text; run.llm_model NULL on chat runs. Code fix after the audit: evalcore.llm.record_used (0539f89); recorded runs still predate it, rerun pending. Model id is an alias, not a dated snapshot |
+| R32 | Scores computed in code where possible; any LLM judge has a pinned model version named in the report | rag/ml scored in code; chat judge only for hedged turns; evalcore.llm.record_used | test_refusal.py; `test_plugin_llm_models_are_recorded_on_the_run`; runs 30418e9cb31d, 2e30a21b5165, 687e4fb55dbd have run.llm_model = gemini-3.5-flash-lite (shown in the report header) | ✅ | fixed after the audit (0539f89) and evidenced by the Part 6 release runs; the model id is an alias, not a dated snapshot (disclosed) |
 
 ### DELIVERABLE 2 — technical documentation
 
@@ -127,7 +127,7 @@ after the audit" are later facts. Machine checks: [verify_core](verification/cor
 | R49 | Which option(s) chosen | README.md:8-17 | read | ✅ |  |
 | R50 | Live frontend and backend URLs | README.md:19-24 | _TBD_ | ❌ | no deploy yet |
 | R51 | How to run locally | README.md:45-69 | followed in a temp dir: echo target + evalcore run work | ✅ |  |
-| R52 | Example inputs/outputs including one certified and one not-certified run | docs/examples/ | certified 6e960298caae, 7162b2502117, 657f3ec24bb5; not certified 5e04924b0689, 924ba7827ca1, 543bc7e91bd8 | ✅ | rag naive 543bc7e91bd8 fails on latency only |
+| R52 | Example inputs/outputs including one certified and one not-certified run | docs/examples/ | runs: certified 6e960298caae, 7162b2502117, 657f3ec24bb5; not certified 5e04924b0689, 924ba7827ca1, 543bc7e91bd8. Releases: certified 'core' and not-certified 'full' (docs/examples/release/) | ✅ | the release pair added in Part 6 |
 | R53 | Setup instructions and API dependencies | README.md:348 One LLM config, key source, downloads; .env.example | read | ✅ | fixed after the audit (e1145e4); RAG model claim made exact |
 | R54 | How to run the tests | README.md:348-355; Makefile | make test / make lint green | ✅ |  |
 | R55 | Future features/optimisations | README.md:383 Future work | read | ✅ | stale item removed after the audit (e1145e4) |

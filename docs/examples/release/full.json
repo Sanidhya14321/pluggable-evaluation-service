@@ -1,0 +1,88 @@
+{
+  "id": "72d990bef1ae",
+  "name": "northwind-full",
+  "certified": false,
+  "reason": "required component(s) not certified: chat, assistant-chat",
+  "manifest_hash": "118811301aeb38f42b75fe5916320be52f56ce015d8f4d58cc200824dd520c91",
+  "created_at": "2026-11-29T20:34:08.448033+00:00",
+  "components": [
+    {
+      "name": "rag",
+      "plugin": "rag",
+      "set": "rag/policies@v1",
+      "target": "http://127.0.0.1:8001?profile=baseline",
+      "target_version": "rag_bot@eefb6d785a56",
+      "required": true,
+      "thresholds": null,
+      "run_id": "afb4b81a9ae1",
+      "reused": false,
+      "certified": true,
+      "decision_reason": "all 9 applicable required checks pass"
+    },
+    {
+      "name": "rag-real",
+      "plugin": "rag",
+      "set": "rag/real_policies@v2",
+      "target": "http://127.0.0.1:8001/c/real?profile=baseline",
+      "target_version": "rag_bot@eefb6d785a56",
+      "required": false,
+      "thresholds": null,
+      "run_id": "d871febfd6dc",
+      "reused": true,
+      "certified": true,
+      "decision_reason": "all 9 applicable required checks pass"
+    },
+    {
+      "name": "ml",
+      "plugin": "ml",
+      "set": "ml/adult_test@v1",
+      "target": "http://127.0.0.1:8002?model=gbm",
+      "target_version": "gbm@f74014ce7c6a",
+      "required": true,
+      "thresholds": null,
+      "run_id": "4d6d8f23500a",
+      "reused": true,
+      "certified": true,
+      "decision_reason": "all 9 applicable required checks pass"
+    },
+    {
+      "name": "chat",
+      "plugin": "chat",
+      "set": "chat/banking@v1",
+      "target": "http://127.0.0.1:8003/v1?model=northwind-faq&seed=none&timeout_s=300",
+      "target_version": "chat_bot@bbde5310c8e4",
+      "required": true,
+      "thresholds": null,
+      "run_id": "30418e9cb31d",
+      "reused": true,
+      "certified": false,
+      "decision_reason": "blocked by: over_refusal_rate (fail), turn_ttft_p95_ms (fail)"
+    },
+    {
+      "name": "assistant-chat",
+      "plugin": "chat",
+      "set": "chat/assistant_journeys@v1",
+      "target": "http://127.0.0.1:8004/v1?model=northwind-assistant&seed=none&timeout_s=300",
+      "target_version": "assistant@fb9f1a7ebfe1+rag_bot@eefb6d785a56+chat_bot@bbde5310c8e4+gbm@f74014ce7c6a",
+      "required": true,
+      "thresholds": null,
+      "run_id": "2e30a21b5165",
+      "reused": true,
+      "certified": false,
+      "decision_reason": "blocked by: goal_completion_rate (fail), turn_ttft_p95_ms (fail)"
+    },
+    {
+      "name": "assistant",
+      "plugin": "assistant",
+      "set": "assistant/journeys@v1",
+      "target": "http://127.0.0.1:8004/v1?model=northwind-assistant&seed=none&timeout_s=300",
+      "target_version": "assistant@fb9f1a7ebfe1+rag_bot@eefb6d785a56+chat_bot@bbde5310c8e4+gbm@f74014ce7c6a",
+      "required": true,
+      "thresholds": null,
+      "run_id": "687e4fb55dbd",
+      "reused": true,
+      "certified": true,
+      "decision_reason": "all 4 applicable required checks pass"
+    }
+  ]
+}

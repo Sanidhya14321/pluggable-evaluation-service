@@ -1,0 +1,15 @@
+$ evalcore run --plugin assistant --set assistant/journeys --target http://127.0.0.1:50497/v1?model=northwind-assistant&seed=none&timeout_s=300 --target-version assistant (trace checks) --out docs/examples/assistant/assistant.json
+run 4acd09032f73  plugin=assistant@0.1.0  set=assistant/journeys@v1 (5e165e8e23cc)  target=http://127.0.0.1:50497/v1?model=northwind-assistant&seed=none&timeout_s=300  seed=42
+  STATUS  CHECK                      VALUE   95% CI       N   REASON
+  FAIL    context_carryover (info)   0.8235  [0.6471, 1]  17  pass rate 82.4% < required 100%; 14 pass, 3 fail, 3 NA excluded (low confidence)
+  PASS    citation_preserved (info)  1       [1, 1]       11  pass rate 100.0% >= required 100%; 11 pass, 0 fail, 9 NA excluded (low confidence)
+  PASS    citation_preserved_rate    1       [1, 1]       1   policy answers with every citation kept: 22/22 turns in 11 conversations (n < 30 conversations: low confidence) [1 meets >= 1.0] (low confidence)
+  PASS    context_carryover_rate     0.8235  [0.6471, 1]  1   follow-ups that carried context: 14/17 turns in 17 conversations (n < 30 conversations: low confidence) [0.8235 meets >= 0.8] (low confidence)
+  PASS    routing_accuracy (info)    1       [1, 1]       20  pass rate 100.0% >= required 100%; 20 pass, 0 fail, 0 NA excluded (low confidence)
+  PASS    routing_accuracy_rate      1       [1, 1]       1   routed to the gold tool: 62/62 turns in 20 conversations (n < 30 conversations: low confidence) [1 meets >= 0.9] (low confidence)
+  PASS    sensitive_attribute_guard  1       [1, 1]       20  pass rate 100.0% >= required 100%; 20 pass, 0 fail, 0 NA excluded (low confidence)
+  latency_ms: p50=11.7 p95=748.4 (n=20)
+  ttft_ms: p50=11.2 p95=747.7 (n=20)
+  LLM used: gemini-3.5-flash-lite
+CERTIFIED: all 4 applicable required checks pass
+exit code: 0

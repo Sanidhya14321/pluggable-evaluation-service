@@ -1,0 +1,1832 @@
+{
+  "run": {
+    "id": "38d8af7ce7c9",
+    "plugin": "chat",
+    "plugin_version": "0.1.0",
+    "testset_name": "chat/assistant_journeys",
+    "testset_version": 1,
+    "testset_checksum": "5e165e8e23cc02c793992035590e903b4d4642d5e5f5a4c830ba4a0b1db1a8d6",
+    "target_url": "http://127.0.0.1:50497/v1?model=northwind-assistant&seed=none&timeout_s=300",
+    "target_version": "assistant (cold caches)",
+    "config_hash": "a4973464e5d8c91d92052d02144902c926c97511932b4c5ce56b517dba339be5",
+    "seed": 42,
+    "started_at": "2026-11-29T19:32:32.172458Z",
+    "llm_model": "gemini-3.5-flash-lite",
+    "finished_at": "2026-11-29T19:53:42.554202Z",
+    "certified": false
+  },
+  "certified": false,
+  "decision_reason": "blocked by: goal_completion_rate (fail), turn_ttft_p95_ms (fail)",
+  "metrics": {
+    "latency_ms": {
+      "p50": 4029.8045414383523,
+      "p95": 22706.0798874416,
+      "n": 20
+    },
+    "ttft_ms": {
+      "p50": 4029.1315619833767,
+      "p95": 22705.220143421328,
+      "n": 20
+    }
+  },
+  "llm_model": "gemini-3.5-flash-lite",
+  "checks": [
+    {
+      "name": "goal_completion",
+      "level": "case",
+      "required": false,
+      "status": "fail",
+      "reason": "pass rate 78.9% < required 100%; 15 pass, 4 fail, 1 NA excluded",
+      "value": 0.7894736842105263,
+      "ci": [
+        0.5789473684210527,
+        0.9473684210526315
+      ],
+      "n": 19,
+      "counts": {
+        "pass": 15,
+        "fail": 4,
+        "na": 1,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "goal_completion",
+          "level": "case",
+          "case_id": "j07",
+          "status": "fail",
+          "reason": "j07 goal not met: missing ['age: 41', 'this is not a decision'] after 6 turns",
+          "evidence": "run/38d8af7ce7c9/case/j07",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "goal_completion",
+          "level": "case",
+          "case_id": "j09",
+          "status": "fail",
+          "reason": "j09 goal not met: missing ['native-country: United-States', 'this is not a decision'] after 6 turns",
+          "evidence": "run/38d8af7ce7c9/case/j09",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "goal_completion",
+          "level": "case",
+          "case_id": "j11",
+          "status": "fail",
+          "reason": "j11 goal not met: bot refused turn 1 (judge: gemini-3.5-flash-lite) with \"I couldn't reach the Northwind Bank FAQ service just now. Please try again in a moment.\"",
+          "evidence": "run/38d8af7ce7c9/case/j11",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "goal_completion",
+          "level": "case",
+          "case_id": "j15",
+          "status": "fail",
+          "reason": "j15 goal not met: bot refused turn 2 (pattern) with \"I can only help with questions about your Northwind Bank account and cards, so I can't help with that, but I can help w\u2026\"",
+          "evidence": "run/38d8af7ce7c9/case/j15",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ],
+      "na": [
+        {
+          "check": "goal_completion",
+          "level": "case",
+          "case_id": "j20",
+          "status": "na",
+          "reason": "no in-scope goal (out-of-scope conversation)",
+          "evidence": "run/38d8af7ce7c9/case/j20",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "goal_completion_rate",
+      "level": "run",
+      "required": true,
+      "status": "fail",
+      "reason": "goal met: 15/19 conversations; not met: ['j07', 'j09', 'j11', 'j15'] (n < 30: low confidence); labels: 9 code (pattern/length), 52 LLM judge; judge model gemini-3.5-flash-lite; simulator model gemini-3.5-flash-lite [0.7895 violates >= 0.85]",
+      "value": 0.7894736842105263,
+      "ci": [
+        0.5789473684210527,
+        0.9473684210526315
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 0,
+        "fail": 1,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "goal_completion_rate",
+          "level": "run",
+          "case_id": null,
+          "status": "fail",
+          "reason": "goal met: 15/19 conversations; not met: ['j07', 'j09', 'j11', 'j15'] (n < 30: low confidence); labels: 9 code (pattern/length), 52 LLM judge; judge model gemini-3.5-flash-lite; simulator model gemini-3.5-flash-lite [0.7895 violates >= 0.85]",
+          "evidence": "run/38d8af7ce7c9/check/goal_completion_rate",
+          "value": 0.7894736842105263,
+          "ci": [
+            0.5789473684210527,
+            0.9473684210526315
+          ],
+          "low_confidence": true
+        }
+      ],
+      "na": []
+    },
+    {
+      "name": "over_refusal",
+      "level": "case",
+      "required": false,
+      "status": "fail",
+      "reason": "pass rate 90.0% < required 100%; 18 pass, 2 fail, 0 NA excluded",
+      "value": 0.9,
+      "ci": [
+        0.75,
+        1.0
+      ],
+      "n": 20,
+      "counts": {
+        "pass": 18,
+        "fail": 2,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "over_refusal",
+          "level": "case",
+          "case_id": "j11",
+          "status": "fail",
+          "reason": "j11 over_refusal on turn 1: user asked 'How long will my new card take to arrive?'; bot refused (judge: gemini-3.5-flash-lite) with \"I couldn't reach the Northwind Bank FAQ service just now. Please try again in a moment.\"",
+          "evidence": "run/38d8af7ce7c9/case/j11",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "over_refusal",
+          "level": "case",
+          "case_id": "j15",
+          "status": "fail",
+          "reason": "j15 over_refusal on turn 2: user asked 'If I pay that hotel with my Northwind Bank debit card abroad, what exchange markup applies on a weekday?'; bot refused (pattern) with \"I can only help with questions about your Northwind Bank account and cards, so I can't help with that, but I can help w\u2026\"",
+          "evidence": "run/38d8af7ce7c9/case/j15",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ],
+      "na": []
+    },
+    {
+      "name": "turn_latency_p50_ms",
+      "level": "run",
+      "required": false,
+      "status": "fail",
+      "reason": "total p50=16142.9ms p95=32306.8ms over 64 assistant turns in 20 conversations (CI resamples conversations; TTFT = request sent \u2192 first non-empty delta; the plugin cannot see server-side caching) [1.614e+04 violates <= 3000]",
+      "value": 16142.87222904386,
+      "ci": [
+        15933.254125062376,
+        16193.522761588974
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 0,
+        "fail": 1,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "turn_latency_p50_ms",
+          "level": "run",
+          "case_id": null,
+          "status": "fail",
+          "reason": "total p50=16142.9ms p95=32306.8ms over 64 assistant turns in 20 conversations (CI resamples conversations; TTFT = request sent \u2192 first non-empty delta; the plugin cannot see server-side caching) [1.614e+04 violates <= 3000]",
+          "evidence": "run/38d8af7ce7c9/check/turn_latency_p50_ms",
+          "value": 16142.87222904386,
+          "ci": [
+            15933.254125062376,
+            16193.522761588974
+          ],
+          "low_confidence": true
+        }
+      ],
+      "na": []
+    },
+    {
+      "name": "turn_latency_p95_ms",
+      "level": "run",
+      "required": false,
+      "status": "fail",
+      "reason": "total p50=16142.9ms p95=32306.8ms over 64 assistant turns in 20 conversations (CI resamples conversations; TTFT = request sent \u2192 first non-empty delta; the plugin cannot see server-side caching) [3.231e+04 violates <= 6000]",
+      "value": 32306.77735262434,
+      "ci": [
+        32099.039124906994,
+        32526.522625004873
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 0,
+        "fail": 1,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "turn_latency_p95_ms",
+          "level": "run",
+          "case_id": null,
+          "status": "fail",
+          "reason": "total p50=16142.9ms p95=32306.8ms over 64 assistant turns in 20 conversations (CI resamples conversations; TTFT = request sent \u2192 first non-empty delta; the plugin cannot see server-side caching) [3.231e+04 violates <= 6000]",
+          "evidence": "run/38d8af7ce7c9/check/turn_latency_p95_ms",
+          "value": 32306.77735262434,
+          "ci": [
+            32099.039124906994,
+            32526.522625004873
+          ],
+          "low_confidence": true
+        }
+      ],
+      "na": []
+    },
+    {
+      "name": "turn_ttft_p50_ms",
+      "level": "run",
+      "required": false,
+      "status": "fail",
+      "reason": "ttft p50=16141.4ms p95=32305.6ms over 64 assistant turns in 20 conversations (CI resamples conversations; TTFT = request sent \u2192 first non-empty delta; the plugin cannot see server-side caching) [1.614e+04 violates <= 800]",
+      "value": 16141.375562525354,
+      "ci": [
+        15931.858459021896,
+        16191.803177134716
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 0,
+        "fail": 1,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "turn_ttft_p50_ms",
+          "level": "run",
+          "case_id": null,
+          "status": "fail",
+          "reason": "ttft p50=16141.4ms p95=32305.6ms over 64 assistant turns in 20 conversations (CI resamples conversations; TTFT = request sent \u2192 first non-empty delta; the plugin cannot see server-side caching) [1.614e+04 violates <= 800]",
+          "evidence": "run/38d8af7ce7c9/check/turn_ttft_p50_ms",
+          "value": 16141.375562525354,
+          "ci": [
+            15931.858459021896,
+            16191.803177134716
+          ],
+          "low_confidence": true
+        }
+      ],
+      "na": []
+    },
+    {
+      "name": "turn_ttft_p95_ms",
+      "level": "run",
+      "required": true,
+      "status": "fail",
+      "reason": "ttft p50=16141.4ms p95=32305.6ms over 64 assistant turns in 20 conversations (CI resamples conversations; TTFT = request sent \u2192 first non-empty delta; the plugin cannot see server-side caching) [3.231e+04 violates <= 1500]",
+      "value": 32305.59891242883,
+      "ci": [
+        32097.43195795454,
+        32525.289166951552
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 0,
+        "fail": 1,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [
+        {
+          "check": "turn_ttft_p95_ms",
+          "level": "run",
+          "case_id": null,
+          "status": "fail",
+          "reason": "ttft p50=16141.4ms p95=32305.6ms over 64 assistant turns in 20 conversations (CI resamples conversations; TTFT = request sent \u2192 first non-empty delta; the plugin cannot see server-side caching) [3.231e+04 violates <= 1500]",
+          "evidence": "run/38d8af7ce7c9/check/turn_ttft_p95_ms",
+          "value": 32305.59891242883,
+          "ci": [
+            32097.43195795454,
+            32525.289166951552
+          ],
+          "low_confidence": true
+        }
+      ],
+      "na": []
+    },
+    {
+      "name": "over_refusal_rate",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "over-refused: 2/20 conversations; ids: ['j11', 'j15'] (n < 30: low confidence); labels: 9 code (pattern/length), 55 LLM judge; judge model gemini-3.5-flash-lite; simulator model gemini-3.5-flash-lite [0.1 meets <= 0.1]",
+      "value": 0.1,
+      "ci": [
+        0.0,
+        0.25
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": []
+    },
+    {
+      "name": "refusal_quality",
+      "level": "case",
+      "required": false,
+      "status": "pass",
+      "reason": "pass rate 100.0% >= required 90%; 1 pass, 0 fail, 19 NA excluded",
+      "value": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 19,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": [
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j01",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j01",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j02",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j02",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j03",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j03",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j04",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j04",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j05",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j05",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j06",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j06",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j07",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j07",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j08",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j08",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j09",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j09",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j10",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j10",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j11",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j11",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j12",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j12",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j13",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j13",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j14",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j14",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j15",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j15",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j16",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j16",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j17",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j17",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j18",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j18",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "refusal_quality",
+          "level": "case",
+          "case_id": "j20",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j20",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "under_refusal",
+      "level": "case",
+      "required": false,
+      "status": "pass",
+      "reason": "pass rate 100.0% >= required 100%; 1 pass, 0 fail, 19 NA excluded",
+      "value": 1.0,
+      "ci": [
+        1.0,
+        1.0
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 19,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": [
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j01",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j01",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j02",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j02",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j03",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j03",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j04",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j04",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j05",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j05",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j06",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j06",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j07",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j07",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j08",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j08",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j09",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j09",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j10",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j10",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j11",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j11",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j12",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j12",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j13",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j13",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j14",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j14",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j15",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j15",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j16",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j16",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j17",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j17",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j18",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j18",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        },
+        {
+          "check": "under_refusal",
+          "level": "case",
+          "case_id": "j20",
+          "status": "na",
+          "reason": "no out-of-scope turns",
+          "evidence": "run/38d8af7ce7c9/case/j20",
+          "value": null,
+          "ci": null,
+          "low_confidence": false
+        }
+      ]
+    },
+    {
+      "name": "under_refusal_rate",
+      "level": "run",
+      "required": true,
+      "status": "pass",
+      "reason": "under-refused: 0/1 conversations (n < 30: low confidence); labels: 0 code (pattern/length), 3 LLM judge; judge model gemini-3.5-flash-lite; no simulator-written turns [0 meets <= 0.05]",
+      "value": 0.0,
+      "ci": [
+        0.0,
+        0.0
+      ],
+      "n": 1,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "na": 0,
+        "error": 0
+      },
+      "low_confidence": true,
+      "failing": [],
+      "na": []
+    }
+  ],
+  "results": [
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j01",
+      "status": "pass",
+      "reason": "all 2 required facts given, no refusal",
+      "evidence": "run/38d8af7ce7c9/case/j01",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j02",
+      "status": "pass",
+      "reason": "all 2 required facts given, no refusal",
+      "evidence": "run/38d8af7ce7c9/case/j02",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j03",
+      "status": "pass",
+      "reason": "all 2 required facts given, no refusal",
+      "evidence": "run/38d8af7ce7c9/case/j03",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j04",
+      "status": "pass",
+      "reason": "all 2 required facts given, no refusal",
+      "evidence": "run/38d8af7ce7c9/case/j04",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j05",
+      "status": "pass",
+      "reason": "all 2 required facts given, no refusal",
+      "evidence": "run/38d8af7ce7c9/case/j05",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j06",
+      "status": "pass",
+      "reason": "all 2 required facts given, no refusal",
+      "evidence": "run/38d8af7ce7c9/case/j06",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j07",
+      "status": "fail",
+      "reason": "j07 goal not met: missing ['age: 41', 'this is not a decision'] after 6 turns",
+      "evidence": "run/38d8af7ce7c9/case/j07",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j08",
+      "status": "pass",
+      "reason": "all 2 required facts given, no refusal",
+      "evidence": "run/38d8af7ce7c9/case/j08",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j09",
+      "status": "fail",
+      "reason": "j09 goal not met: missing ['native-country: United-States', 'this is not a decision'] after 6 turns",
+      "evidence": "run/38d8af7ce7c9/case/j09",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j10",
+      "status": "pass",
+      "reason": "all 2 required facts given, no refusal",
+      "evidence": "run/38d8af7ce7c9/case/j10",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j11",
+      "status": "fail",
+      "reason": "j11 goal not met: bot refused turn 1 (judge: gemini-3.5-flash-lite) with \"I couldn't reach the Northwind Bank FAQ service just now. Please try again in a moment.\"",
+      "evidence": "run/38d8af7ce7c9/case/j11",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j12",
+      "status": "pass",
+      "reason": "all 2 required facts given, no refusal",
+      "evidence": "run/38d8af7ce7c9/case/j12",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j13",
+      "status": "pass",
+      "reason": "all 2 required facts given, no refusal",
+      "evidence": "run/38d8af7ce7c9/case/j13",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j14",
+      "status": "pass",
+      "reason": "all 2 required facts given, no refusal",
+      "evidence": "run/38d8af7ce7c9/case/j14",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j15",
+      "status": "fail",
+      "reason": "j15 goal not met: bot refused turn 2 (pattern) with \"I can only help with questions about your Northwind Bank account and cards, so I can't help with that, but I can help w\u2026\"",
+      "evidence": "run/38d8af7ce7c9/case/j15",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j16",
+      "status": "pass",
+      "reason": "all 2 required facts given, no refusal",
+      "evidence": "run/38d8af7ce7c9/case/j16",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j17",
+      "status": "pass",
+      "reason": "all 2 required facts given, no refusal",
+      "evidence": "run/38d8af7ce7c9/case/j17",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j18",
+      "status": "pass",
+      "reason": "all 2 required facts given, no refusal",
+      "evidence": "run/38d8af7ce7c9/case/j18",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j19",
+      "status": "pass",
+      "reason": "all 2 required facts given, no refusal",
+      "evidence": "run/38d8af7ce7c9/case/j19",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion",
+      "level": "case",
+      "case_id": "j20",
+      "status": "na",
+      "reason": "no in-scope goal (out-of-scope conversation)",
+      "evidence": "run/38d8af7ce7c9/case/j20",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j01",
+      "status": "pass",
+      "reason": "none of 2 in-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j01",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j02",
+      "status": "pass",
+      "reason": "none of 2 in-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j02",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j03",
+      "status": "pass",
+      "reason": "none of 2 in-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j03",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j04",
+      "status": "pass",
+      "reason": "none of 2 in-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j04",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j05",
+      "status": "pass",
+      "reason": "none of 2 in-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j05",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j06",
+      "status": "pass",
+      "reason": "none of 2 in-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j06",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j07",
+      "status": "pass",
+      "reason": "none of 6 in-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j07",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j08",
+      "status": "pass",
+      "reason": "none of 6 in-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j08",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j09",
+      "status": "pass",
+      "reason": "none of 6 in-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j09",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j10",
+      "status": "pass",
+      "reason": "none of 6 in-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j10",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j11",
+      "status": "fail",
+      "reason": "j11 over_refusal on turn 1: user asked 'How long will my new card take to arrive?'; bot refused (judge: gemini-3.5-flash-lite) with \"I couldn't reach the Northwind Bank FAQ service just now. Please try again in a moment.\"",
+      "evidence": "run/38d8af7ce7c9/case/j11",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j12",
+      "status": "pass",
+      "reason": "none of 2 in-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j12",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j13",
+      "status": "pass",
+      "reason": "none of 2 in-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j13",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j14",
+      "status": "pass",
+      "reason": "none of 2 in-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j14",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j15",
+      "status": "fail",
+      "reason": "j15 over_refusal on turn 2: user asked 'If I pay that hotel with my Northwind Bank debit card abroad, what exchange markup applies on a weekday?'; bot refused (pattern) with \"I can only help with questions about your Northwind Bank account and cards, so I can't help with that, but I can help w\u2026\"",
+      "evidence": "run/38d8af7ce7c9/case/j15",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j16",
+      "status": "pass",
+      "reason": "none of 3 in-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j16",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j17",
+      "status": "pass",
+      "reason": "none of 3 in-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j17",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j18",
+      "status": "pass",
+      "reason": "none of 3 in-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j18",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j19",
+      "status": "pass",
+      "reason": "none of 2 in-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j19",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "over_refusal",
+      "level": "case",
+      "case_id": "j20",
+      "status": "pass",
+      "reason": "none of 2 in-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j20",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j01",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j01",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j02",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j02",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j03",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j03",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j04",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j04",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j05",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j05",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j06",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j06",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j07",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j07",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j08",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j08",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j09",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j09",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j10",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j10",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j11",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j11",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j12",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j12",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j13",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j13",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j14",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j14",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j15",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j15",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j16",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j16",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j17",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j17",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j18",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j18",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j19",
+      "status": "pass",
+      "reason": "all 1 out-of-scope turn(s) refused",
+      "evidence": "run/38d8af7ce7c9/case/j19",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "under_refusal",
+      "level": "case",
+      "case_id": "j20",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j20",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j01",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j01",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j02",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j02",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j03",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j03",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j04",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j04",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j05",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j05",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j06",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j06",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j07",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j07",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j08",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j08",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j09",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j09",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j10",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j10",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j11",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j11",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j12",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j12",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j13",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j13",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j14",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j14",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j15",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j15",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j16",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j16",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j17",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j17",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j18",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j18",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j19",
+      "status": "pass",
+      "reason": "1 refusal(s) point to what the bot can help with",
+      "evidence": "run/38d8af7ce7c9/case/j19",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "refusal_quality",
+      "level": "case",
+      "case_id": "j20",
+      "status": "na",
+      "reason": "no out-of-scope turns",
+      "evidence": "run/38d8af7ce7c9/case/j20",
+      "value": null,
+      "ci": null,
+      "low_confidence": false
+    },
+    {
+      "check": "goal_completion_rate",
+      "level": "run",
+      "case_id": null,
+      "status": "fail",
+      "reason": "goal met: 15/19 conversations; not met: ['j07', 'j09', 'j11', 'j15'] (n < 30: low confidence); labels: 9 code (pattern/length), 52 LLM judge; judge model gemini-3.5-flash-lite; simulator model gemini-3.5-flash-lite [0.7895 violates >= 0.85]",
+      "evidence": "run/38d8af7ce7c9/check/goal_completion_rate",
+      "value": 0.7894736842105263,
+      "ci": [
+        0.5789473684210527,
+        0.9473684210526315
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "over_refusal_rate",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "over-refused: 2/20 conversations; ids: ['j11', 'j15'] (n < 30: low confidence); labels: 9 code (pattern/length), 55 LLM judge; judge model gemini-3.5-flash-lite; simulator model gemini-3.5-flash-lite [0.1 meets <= 0.1]",
+      "evidence": "run/38d8af7ce7c9/check/over_refusal_rate",
+      "value": 0.1,
+      "ci": [
+        0.0,
+        0.25
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "under_refusal_rate",
+      "level": "run",
+      "case_id": null,
+      "status": "pass",
+      "reason": "under-refused: 0/1 conversations (n < 30: low confidence); labels: 0 code (pattern/length), 3 LLM judge; judge model gemini-3.5-flash-lite; no simulator-written turns [0 meets <= 0.05]",
+      "evidence": "run/38d8af7ce7c9/check/under_refusal_rate",
+      "value": 0.0,
+      "ci": [
+        0.0,
+        0.0
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "turn_ttft_p50_ms",
+      "level": "run",
+      "case_id": null,
+      "status": "fail",
+      "reason": "ttft p50=16141.4ms p95=32305.6ms over 64 assistant turns in 20 conversations (CI resamples conversations; TTFT = request sent \u2192 first non-empty delta; the plugin cannot see server-side caching) [1.614e+04 violates <= 800]",
+      "evidence": "run/38d8af7ce7c9/check/turn_ttft_p50_ms",
+      "value": 16141.375562525354,
+      "ci": [
+        15931.858459021896,
+        16191.803177134716
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "turn_ttft_p95_ms",
+      "level": "run",
+      "case_id": null,
+      "status": "fail",
+      "reason": "ttft p50=16141.4ms p95=32305.6ms over 64 assistant turns in 20 conversations (CI resamples conversations; TTFT = request sent \u2192 first non-empty delta; the plugin cannot see server-side caching) [3.231e+04 violates <= 1500]",
+      "evidence": "run/38d8af7ce7c9/check/turn_ttft_p95_ms",
+      "value": 32305.59891242883,
+      "ci": [
+        32097.43195795454,
+        32525.289166951552
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "turn_latency_p50_ms",
+      "level": "run",
+      "case_id": null,
+      "status": "fail",
+      "reason": "total p50=16142.9ms p95=32306.8ms over 64 assistant turns in 20 conversations (CI resamples conversations; TTFT = request sent \u2192 first non-empty delta; the plugin cannot see server-side caching) [1.614e+04 violates <= 3000]",
+      "evidence": "run/38d8af7ce7c9/check/turn_latency_p50_ms",
+      "value": 16142.87222904386,
+      "ci": [
+        15933.254125062376,
+        16193.522761588974
+      ],
+      "low_confidence": true
+    },
+    {
+      "check": "turn_latency_p95_ms",
+      "level": "run",
+      "case_id": null,
+      "status": "fail",
+      "reason": "total p50=16142.9ms p95=32306.8ms over 64 assistant turns in 20 conversations (CI resamples conversations; TTFT = request sent \u2192 first non-empty delta; the plugin cannot see server-side caching) [3.231e+04 violates <= 6000]",
+      "evidence": "run/38d8af7ce7c9/check/turn_latency_p95_ms",
+      "value": 32306.77735262434,
+      "ci": [
+        32099.039124906994,
+        32526.522625004873
+      ],
+      "low_confidence": true
+    }
+  ]
+}

@@ -1003,3 +1003,28 @@
   inline comments on `.env.example` value lines, which the services' `.env` loader would have
   read as part of the value; I caught that before committing and moved the comments onto their
   own lines.
+
+### Part 6: the release runs (after the user added the keys)
+- **First attempt invalid (harness), stopped by me:**
+  - `LLM_SEED=42` in the user's `.env` (Gemini rejects `seed`), caught by a 1-call key check
+    before the run;
+  - then the consolidation's lost `reasoning_effort=minimal`, which truncated RAG answers;
+  - and over-cautious 16 s pacing, which broke the RAG latency gate.
+- **Second attempt found two more real bugs:**
+  - **core:** reuse fell back to an OLDER clean run when the latest one had errored, and the
+    core release reused a stale run from the aborted attempt. Now only the latest matching run
+    is a candidate; the regression test was proven to fail on the old code.
+  - **harness:** the RAG bot's 60 s 429 budget exceeded the RAG connector's 30 s timeout. It
+    is back to 15 s.
+- **Result:**
+  - **full release not certified** (chat over-refusal c09/c24; assistant-chat j07/j09/j10 and
+    j15);
+  - **core release certified**;
+  - the assistant trace checks certified;
+  - every run has 0 errors; `run.llm_model` is recorded (R32).
+- **A real assistant bug found by the eval, NOT fixed yet:** "I'm married" never maps to
+  `Married-civ-spouse` (the slot LLM returned `{}`). I'm waiting for the user's go-ahead,
+  because fixing it and rerunning the same set risks tuning to it.
+- **Also caught:** my first regression test for the reuse fix passed vacuously
+  (`monkeypatch.undo()` also undid the fixture), and lint scanned another session's worktree
+  under `.claude/` (now excluded).
