@@ -17,6 +17,7 @@ import threading
 
 from fastapi import APIRouter, FastAPI, HTTPException, Query
 
+from common.security import configure_logging, harden
 from rag_bot import config
 from rag_bot.index import CorpusMismatch, Index, build_or_load
 from rag_bot.llm import LLMClient, LLMError, LLMNotConfigured
@@ -160,7 +161,12 @@ def create_app(cfg: dict | None = None, index: Index | None = None, llm=None) ->
         return health_payload(corpus)
 
     app.include_router(router)
-    return app
+    return harden(
+        app,
+        service="rag_bot",
+        llm_paths={"/ask"},  # also /c/<corpus>/ask (suffix match)
+        required_secrets=["LLM_API_KEY", "LLM_DAILY_TOKEN_BUDGET"],
+    )
 
 
 class _Lazy:
@@ -176,6 +182,7 @@ class _Lazy:
 
 def __getattr__(name: str):  # `uvicorn rag_bot.app:app` builds the app lazily
     if name == "app":
+        configure_logging("rag_bot")
         globals()["app"] = create_app()
         return globals()["app"]
     raise AttributeError(name)

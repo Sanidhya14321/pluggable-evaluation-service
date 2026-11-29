@@ -25,6 +25,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
+from common.security import configure_logging, harden
 from ml_target import data
 
 MAX_ROWS = 5000
@@ -156,11 +157,13 @@ def create_app(models_dir: Path | None = None) -> FastAPI:
     def health() -> dict:
         return {"ok": True, "models": {n: m.meta["model_sha256"] for n, m in models.items()}}
 
-    return app
+    # 5,000 rows of ~350 bytes each: a 4 MB body limit; the model is not an LLM
+    return harden(app, service="ml_target", body_limit=4_000_000)
 
 
 def __getattr__(name: str):  # `uvicorn ml_target.app:app` builds the app lazily
     if name == "app":
+        configure_logging("ml_target")
         globals()["app"] = create_app()
         return globals()["app"]
     raise AttributeError(name)

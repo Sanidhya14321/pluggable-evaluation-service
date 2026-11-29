@@ -2,6 +2,7 @@
 timeouts, 5xx), returning a typed result or raising ToolError. No logic is copied from the
 services; the assistant only calls their public endpoints."""
 
+import os
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -10,6 +11,12 @@ import httpx
 from pydantic import BaseModel
 
 SENSITIVE = ("sex", "race")  # never model features, never asked for, never sent
+
+
+def _service_headers() -> dict[str, str]:
+    """The internal service key every target requires (common.security), when configured."""
+    key = os.environ.get("SERVICE_KEY")
+    return {"X-Service-Key": key} if key else {}
 
 
 class ToolError(RuntimeError):
@@ -78,8 +85,9 @@ class Tools:
         last = "no attempt"
         for _ in range(self.retries + 1):
             try:
+                headers = {**kw.pop("headers", {}), **_service_headers()}
                 with httpx.Client(transport=self.transport, timeout=self.timeout_s) as c:
-                    r = c.request(method, url, **kw)
+                    r = c.request(method, url, headers=headers, **kw)
                 if r.status_code < 500:
                     if r.status_code >= 400:
                         raise ToolError(tool, f"HTTP {r.status_code}: {r.text[:200]}")

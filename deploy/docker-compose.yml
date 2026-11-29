@@ -43,7 +43,7 @@ services:
 
   assistant:
     <<: *app
-    build: {context: ../apps/assistant}
+    build: {context: .., dockerfile: apps/assistant/Dockerfile}
     environment:
       RAG_URL: http://rag-bot:8000
       CHAT_URL: http://chat-bot:8000/v1
@@ -53,6 +53,6 @@ services:
     ports: ["8004:8000"]
 
   echo-target:
-    build: {context: ../apps/echo_target}
+    build: {context: .., dockerfile: apps/echo_target/Dockerfile}
     environment: {ECHO_VERSION: "1.0.0"}
     ports: ["8005:8000"]

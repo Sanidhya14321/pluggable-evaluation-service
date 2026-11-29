@@ -16,6 +16,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY data/policies /srv/data/policies
 COPY apps/rag_bot/ /srv/app/
+COPY common /srv/app/common
 RUN python -m rag_bot.index
 
 RUN useradd --create-home app && chown -R app /srv

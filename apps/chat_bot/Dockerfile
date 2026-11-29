@@ -20,6 +20,7 @@ COPY data/banking /srv/repo/data/banking
 RUN python /srv/repo/scripts/data/fetch_banking_data.py --check
 
 COPY apps/chat_bot/ ./
+COPY common ./common
 RUN python -m chat_bot.scope_gate
 
 RUN useradd --create-home app && chown -R app /srv

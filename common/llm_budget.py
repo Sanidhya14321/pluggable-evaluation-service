@@ -40,13 +40,16 @@ class Budget:
                 )
 
     def charge(self, data: dict | None, messages: list[dict] | None = None) -> int:
-        usage = (data or {}).get("usage") or {}
+        """Never raises: a malformed provider body is the caller's error to report, not ours."""
+        data = data if isinstance(data, dict) else {}
+        usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
         tokens = usage.get("total_tokens")
-        if not isinstance(tokens, int):
-            text = "".join(str(m.get("content", "")) for m in messages or [])
-            text += str(
-                ((data or {}).get("choices") or [{}])[0].get("message", {}).get("content", "")
-            )
+        if not isinstance(tokens, int) or tokens < 0:
+            text = "".join(str(m.get("content", "")) for m in messages or [] if isinstance(m, dict))
+            try:
+                text += str(data["choices"][0]["message"].get("content") or "")
+            except (KeyError, IndexError, TypeError, AttributeError):
+                pass
             tokens = max(1, len(text) // 4)
         with self._lock:
             self._roll()

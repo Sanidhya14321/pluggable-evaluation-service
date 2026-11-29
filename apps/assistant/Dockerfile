@@ -8,9 +8,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8000 EVAL_SEED=42 \
     ASSISTANT_ENV_FILE=/nonexistent
 
 WORKDIR /srv/assistant
-COPY requirements.txt ./requirements.txt
+COPY apps/assistant/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
-COPY . ./
+COPY apps/assistant/ ./
+COPY common ./common
 
 RUN useradd --create-home app && mkdir -p .cache && chown -R app /srv
 USER app

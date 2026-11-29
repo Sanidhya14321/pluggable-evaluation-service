@@ -50,7 +50,9 @@ DOCS_PATHS = {"/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"}
 _REDACTIONS = [
     (
         re.compile(
-            r"(authorization|x-service-key|x-api-key|cookie)(\"?\s*[:=]\s*\"?)[^\s\",}]+", re.I
+            r"(authorization|x-service-key|x-api-key|x-bff-secret|cookie)(\"?\s*[:=]\s*\"?)"
+            r"(?:(?:bearer|basic)\s+)?[^\s\",}]+",
+            re.I,
         ),
         r"\1\2[redacted]",
     ),
@@ -212,9 +214,20 @@ class Guard:
         )
         self.prod = prod
         self.service_key = service_key
+        self.internal_per_minute = int(os.environ.get("RATE_LIMIT_INTERNAL_PER_MIN", "1200"))
+        self.bff_secret = (os.environ.get("EVAL_BFF_SECRET") or "").encode() or None
         self.limiter = RateLimiter()
         self.access = logging.getLogger(f"{service}.access")
         self.inline = html_inline_script_paths
+
+    def _end_user_ip(self, scope, headers: dict[bytes, bytes]) -> str:
+        """The frontend's backend calls from one egress IP for every user; when it proves
+        itself (X-BFF-Secret) its X-Client-IP is the end user's, so limits stay per user."""
+        sent = headers.get(b"x-bff-secret")
+        client = headers.get(b"x-client-ip", b"").decode("latin-1").strip()
+        if self.bff_secret and sent and hmac.compare_digest(sent, self.bff_secret) and client:
+            return client[:64]
+        return _client_ip(scope)
 
     async def _reply(self, send, status: int, body: dict, extra: list | None = None) -> None:
         payload = json.dumps({**body, "request_id": REQUEST_ID.get()}).encode()
@@ -257,15 +270,21 @@ class Guard:
 
         try:
             if method != "OPTIONS" and path not in self.public:
+                is_llm = any(path == p or path.endswith(p) for p in self.llm)
                 if self.service_key is not None:
                     got = headers.get(b"x-service-key", b"")
                     if not hmac.compare_digest(got, self.service_key.encode()):
                         return await self._reply(
                             send_wrapped, 401, {"error": "service key required"}
                         )
-                limit = self.llm_per_minute if path in self.llm else self.per_minute
-                for key in filter(None, (f"ip:{_client_ip(scope)}", _credential(headers))):
-                    ok, retry = self.limiter.allow(f"{key}:{path in self.llm}", limit)
+                    # internal callers (evalcore, the assistant, the BFF): one generous budget
+                    keys, limit = ["svc"], self.internal_per_minute
+                else:
+                    limit = self.llm_per_minute if is_llm else self.per_minute
+                    ip = self._end_user_ip(scope, headers)
+                    keys = [k for k in (f"ip:{ip}", _credential(headers)) if k]
+                for key in keys:
+                    ok, retry = self.limiter.allow(f"{key}:{is_llm}", limit)
                     if not ok:
                         return await self._reply(
                             send_wrapped,
@@ -276,20 +295,34 @@ class Guard:
             declared = headers.get(b"content-length")
             if declared is not None and (not declared.isdigit() or int(declared) > self.body_limit):
                 return await self._reply(send_wrapped, 413, {"error": "request body too large"})
-            seen = {"n": 0}
-
-            async def receive_limited():
+            # Read the body first, bounded (a chunked body has no Content-Length), then replay
+            # it: an over-limit body is refused before the app sees a byte of it.
+            body, more = [], True
+            while more:
                 msg = await receive()
-                if msg["type"] == "http.request":
-                    seen["n"] += len(msg.get("body", b""))
-                    if seen["n"] > self.body_limit:
-                        raise _TooLarge
-                return msg
+                if msg["type"] != "http.request":
+                    break
+                body.append(msg.get("body", b""))
+                more = msg.get("more_body", False)
+                if sum(map(len, body)) > self.body_limit:
+                    return await self._reply(send_wrapped, 413, {"error": "request body too large"})
+            replay = [{"type": "http.request", "body": b"".join(body), "more_body": False}]
+
+            async def receive_replayed():
+                return replay.pop() if replay else await receive()
+
+            started_box = {"started": False}
+
+            async def send_tracked(msg):
+                started_box["started"] |= msg["type"] == "http.response.start"
+                await send_wrapped(msg)
 
             try:
-                await self.app(scope, receive_limited, send_wrapped)
-            except _TooLarge:
-                await self._reply(send_wrapped, 413, {"error": "request body too large"})
+                await self.app(scope, receive_replayed, send_tracked)
+            except Exception as exc:  # generic body + request id; details only in the log
+                log.error("unhandled %s on %s", type(exc).__name__, path, exc_info=exc)
+                if not started_box["started"]:
+                    await self._reply(send_wrapped, 500, {"error": "internal error"})
         finally:
             self.access.info(
                 "%s %s %s",
@@ -306,10 +339,6 @@ class Guard:
                 },
             )
             REQUEST_ID.reset(token)
-
-
-class _TooLarge(Exception):
-    pass
 
 
 # --------------------------------------------------------------------------- errors
@@ -403,8 +432,10 @@ def harden(
         public_paths=set(public_paths),
         llm_paths=set(llm_paths),
         body_limit=body_limit,
-        per_minute=per_minute or int(os.environ.get("RATE_LIMIT_PER_MIN", "120")),
-        llm_per_minute=llm_per_minute or int(os.environ.get("RATE_LIMIT_LLM_PER_MIN", "20")),
+        per_minute=per_minute
+        or int(os.environ.get("RATE_LIMIT_PER_MIN", "120" if prod else "600")),
+        llm_per_minute=llm_per_minute
+        or int(os.environ.get("RATE_LIMIT_LLM_PER_MIN", "20" if prod else "120")),
         prod=prod,
         service_key=(os.environ.get("SERVICE_KEY") or None) if require_service_key else None,
         html_inline_script_paths=set(html_inline_script_paths),

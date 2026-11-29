@@ -25,6 +25,8 @@ from pathlib import Path
 
 import httpx
 
+from common.llm_budget import BUDGET
+
 
 class LLMNotConfigured(RuntimeError):
     pass
@@ -144,6 +146,7 @@ class LLMClient:
                 f"LLM circuit open after {self.breaker_failures} consecutive failures; "
                 f"not calling the API for {st['open_until'] - self.clock():.0f}s"
             )
+        BUDGET.check()  # daily token budget → 429 (common.llm_budget)
         try:
             data = self._post(body)
         except LLMError:
@@ -152,6 +155,7 @@ class LLMClient:
                 st["open_until"], st["fails"] = self.clock() + self.breaker_cooldown_s, 0
             raise
         st["fails"] = 0
+        BUDGET.charge(data, body.get("messages"))
         return data
 
     rate_limit_waits: int = 3

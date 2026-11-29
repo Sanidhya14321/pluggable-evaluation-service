@@ -1,5 +1,9 @@
-# Render Blueprint: evalcore API + echo target (+ a faulty echo target for the live
-# not-certified demo) + Postgres. Deploy: Render dashboard → New → Blueprint → this repo.
+# Render Blueprint: evalcore API, the four targets, the echo targets, Postgres.
+# Deploy: Render dashboard → New → Blueprint → this repo. Secrets are never in this file:
+# values marked `sync: false` are filled in the dashboard; `generateValue` ones Render creates.
+# Security model (docs/SECURITY.md): every service runs with EVAL_ENV=prod (https-only targets,
+# docs off, HSTS, startup fails without its secrets). Targets accept only callers holding the
+# internal SERVICE_KEY (group `internal`): evalcore, the assistant and the frontend's backend.
 services:
   - type: web
     name: evalcore-api
@@ -10,21 +14,41 @@ services:
     healthCheckPath: /health
     envVars:
       - fromGroup: llm
+      - fromGroup: internal       # SERVICE_KEY: sent to targets as X-Service-Key
       - key: DATABASE_URL
         fromDatabase:
           name: evalcore-db
           property: connectionString
       - key: EVAL_SEED
         value: "42"
+      - key: EVAL_JWT_SECRET      # signs the 15-minute session tokens
+        generateValue: true
+      - key: EVAL_BFF_SECRET      # shared with the Vercel frontend (same value there)
+        sync: false
+      - key: EVAL_TARGET_ALLOWLIST  # e.g. https://*.onrender.com
+        sync: false
+      - key: CORS_ORIGINS         # the Vercel production origin
+        sync: false
+      - key: EVAL_ADMINS
+        sync: false
+      - key: EVAL_REVIEWERS       # GitHub logins allowed to review and publish
+        sync: false
+      - key: EVAL_RUNNERS
+        sync: false
+      - key: EVAL_PUBLIC_READ
+        value: "1"                # reports are public for the demo
+      - key: LLM_DAILY_TOKEN_BUDGET
+        value: "2000000"
 
   - type: web
     name: echo-target
     runtime: docker
     dockerfilePath: ./apps/echo_target/Dockerfile
-    dockerContext: ./apps/echo_target
+    dockerContext: .            # needs common/ (shared hardening)
     plan: free
     healthCheckPath: /health
     envVars:
+      - fromGroup: internal
       - key: ECHO_VERSION
         value: "1.0.0"
 
@@ -32,10 +56,11 @@ services:
     name: echo-target-faulty
     runtime: docker
     dockerfilePath: ./apps/echo_target/Dockerfile
-    dockerContext: ./apps/echo_target
+    dockerContext: .            # needs common/ (shared hardening)
     plan: free
     healthCheckPath: /health
     envVars:
+      - fromGroup: internal
       - key: ECHO_FAULT
         value: "1"
       - key: ECHO_VERSION
@@ -50,6 +75,9 @@ services:
     healthCheckPath: /health
     envVars:
       - fromGroup: llm
+      - fromGroup: internal
+      - key: LLM_DAILY_TOKEN_BUDGET
+        value: "1000000"
 
   - type: web
     name: ml-target
@@ -58,6 +86,8 @@ services:
     dockerContext: .            # needs scripts/data/fetch_adult.py; models are trained at build time
     plan: free
     healthCheckPath: /health
+    envVars:
+      - fromGroup: internal
 
   - type: web
     name: chat-bot
@@ -68,16 +98,22 @@ services:
     healthCheckPath: /health
     envVars:
       - fromGroup: llm
+      - fromGroup: internal
+      - key: LLM_DAILY_TOKEN_BUDGET
+        value: "1000000"
 
   - type: web
     name: assistant
     runtime: docker
     dockerfilePath: ./apps/assistant/Dockerfile
-    dockerContext: ./apps/assistant
+    dockerContext: .            # needs common/ (shared hardening)
     plan: free
     healthCheckPath: /health
     envVars:
       - fromGroup: llm
+      - fromGroup: internal       # its own key AND the key it sends to rag/chat/ml
+      - key: LLM_DAILY_TOKEN_BUDGET
+        value: "1000000"
       - key: RAG_URL
         fromService: {type: web, name: rag-bot, property: hostport}
       - key: CHAT_URL
@@ -104,6 +140,15 @@ envVarGroups:
         value: ""               # Gemini rejects `seed`
       - key: LLM_MIN_INTERVAL_S
         value: "4.2"            # free-tier pacing
+  # Internal service-to-service trust (common/security.py). One generated key, shared.
+  - name: internal
+    envVars:
+      - key: SERVICE_KEY
+        generateValue: true
+      - key: EVAL_ENV
+        value: prod
+      - key: TRUST_PROXY
+        value: "1"              # Render's proxy appends the client IP to X-Forwarded-For
 
 databases:
   - name: evalcore-db

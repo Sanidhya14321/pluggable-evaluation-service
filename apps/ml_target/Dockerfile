@@ -14,6 +14,7 @@ RUN pip install --no-cache-dir -r requirements.txt httpx
 
 COPY scripts/data/fetch_adult.py /srv/repo/scripts/data/fetch_adult.py
 COPY apps/ml_target/ ./
+COPY common ./common
 RUN python /srv/repo/scripts/data/fetch_adult.py \
  && python -m ml_target.data \
  && python -m ml_target.train

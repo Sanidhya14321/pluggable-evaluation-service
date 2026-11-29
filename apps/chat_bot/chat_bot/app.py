@@ -24,25 +24,33 @@ import time
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field, field_validator
 
 from chat_bot import config, prompt, scope_gate
 from chat_bot.llm import LLMClient, LLMError, LLMNotConfigured
 from chat_bot.pipeline import BadRequest, Bot, Reply
+from common.bounds import OpenAIParams, check_messages
+from common.llm_budget import LLMBudgetExceeded
+from common.security import configure_logging, harden
 
 log = logging.getLogger("chat_bot")
 WORDS_PER_CHUNK = 3
 
 
-class ChatRequest(BaseModel):
-    model_config = ConfigDict(extra="allow")  # unknown OpenAI fields are accepted and ignored
+class ChatRequest(OpenAIParams):
+    """Known OpenAI parameters are accepted (OpenAIParams); any other field is rejected."""
 
-    model: str
+    model: str = Field(max_length=100)
     messages: list[dict] = Field(min_length=1)
     temperature: float | None = Field(default=None, ge=0, le=2)
     seed: int | None = None
     stream: bool = False
-    max_tokens: int | None = Field(default=None, ge=1)
+    max_tokens: int | None = Field(default=None, ge=1, le=32768)  # clamped to the server budget
+
+    @field_validator("messages")
+    @classmethod
+    def _bounded(cls, v: list[dict]) -> list[dict]:
+        return check_messages(v)
 
 
 def error(status: int, message: str, kind: str, code: str | None = None, param=None):
@@ -143,8 +151,11 @@ def create_app(
             reply = bot.respond(req.messages, req.model, req.max_tokens)
         except BadRequest as exc:
             return error(400, str(exc), "invalid_request_error", param="messages")
+        except LLMBudgetExceeded:
+            raise  # → 429 (common.security)
         except LLMError as exc:
-            return error(502, f"upstream LLM error: {exc}", "upstream_error")
+            log.warning("upstream LLM error: %s", exc)  # the detail stays in the server log
+            return error(502, "upstream LLM error", "upstream_error")
         except LLMNotConfigured as exc:
             return error(503, str(exc), "server_error")
         cid, created = completion_id(req.model, req.messages), int(time.time())
@@ -172,12 +183,17 @@ def create_app(
             "x_guardrail": reply.guardrail(),
         }
 
-    return app
+    return harden(
+        app,
+        service="chat_bot",
+        llm_paths={"/v1/chat/completions"},
+        required_secrets=["LLM_API_KEY", "LLM_DAILY_TOKEN_BUDGET"],
+    )
 
 
 def __getattr__(name: str):  # `uvicorn chat_bot.app:app` builds the app on first access only
     if name == "app":
-        logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+        configure_logging("chat_bot")
         globals()["app"] = create_app()
         return globals()["app"]
     raise AttributeError(name)
