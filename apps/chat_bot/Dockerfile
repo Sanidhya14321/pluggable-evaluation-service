@@ -1,4 +1,4 @@
-# chat-bot. Build from the repo root (it needs scripts/fetch_banking_data.py and data/banking):
+# chat-bot. Build from the repo root (it needs scripts/data/fetch_banking_data.py and data/banking):
 #   docker build -f apps/chat_bot/Dockerfile -t chat-bot .
 # At IMAGE BUILD time: BANKING77 + CLINC150 are downloaded at pinned commits and sha256-checked
 # (--check also proves data/banking/* rebuilds byte-identically), the pinned embedding model is
@@ -15,9 +15,9 @@ WORKDIR /srv/repo/apps/chat_bot
 COPY apps/chat_bot/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY scripts/fetch_banking_data.py /srv/repo/scripts/fetch_banking_data.py
+COPY scripts/data/fetch_banking_data.py /srv/repo/scripts/data/fetch_banking_data.py
 COPY data/banking /srv/repo/data/banking
-RUN python /srv/repo/scripts/fetch_banking_data.py --check
+RUN python /srv/repo/scripts/data/fetch_banking_data.py --check
 
 COPY apps/chat_bot/ ./
 RUN python -m chat_bot.scope_gate

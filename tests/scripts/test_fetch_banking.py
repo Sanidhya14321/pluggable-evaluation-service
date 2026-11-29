@@ -14,7 +14,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 D = ROOT / "data" / "banking"
-spec = importlib.util.spec_from_file_location("fb", ROOT / "scripts" / "fetch_banking_data.py")
+spec = importlib.util.spec_from_file_location(
+    "fb", ROOT / "scripts" / "data" / "fetch_banking_data.py"
+)
 fb = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fb)
 
@@ -86,7 +88,7 @@ def test_scope_draft_flags_dataset_labels_for_review():
 @pytest.mark.skipif(not os.environ.get("RUN_NETWORK_TESTS"), reason="set RUN_NETWORK_TESTS=1")
 def test_rebuild_is_byte_identical():
     r = subprocess.run(
-        [sys.executable, "scripts/fetch_banking_data.py", "--check"],
+        [sys.executable, "scripts/data/fetch_banking_data.py", "--check"],
         cwd=ROOT,
         capture_output=True,
         text=True,

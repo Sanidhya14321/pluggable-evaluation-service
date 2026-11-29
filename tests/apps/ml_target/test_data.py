@@ -98,7 +98,7 @@ def test_load_split_guards_the_held_out_test_and_checks_hashes(cfg):
 RAW = data.load_config()["raw_dir"]
 
 
-@pytest.mark.skipif(not (RAW / "adult.data").exists(), reason="run scripts/fetch_adult.py")
+@pytest.mark.skipif(not (RAW / "adult.data").exists(), reason="run scripts/data/fetch_adult.py")
 def test_real_build_counts_balance_and_determinism(tmp_path, capsys):
     cfg = {**data.load_config(), "out_dir": tmp_path / "a"}
     m1 = data.build(cfg)

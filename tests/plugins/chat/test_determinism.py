@@ -3,7 +3,7 @@
 1. In-process: the published chat/banking set, twice through evalcore.runner, against a
    deterministic OpenAI-compatible fake (with simulator + judge fakes and a fixed clock). Every
    verdict is compared, timing included: nothing is excluded.
-2. Recorded: the two real northwind-faq runs written by scripts/chat_eval.py
+2. Recorded: the two real northwind-faq runs written by scripts/eval/chat_eval.py
    (docs/examples/chat/faq.json, faq_rerun.json), compared on every content verdict. Timing
    is wall-clock and the rerun is served from the bot's cache, so it is reported, not diffed
    (the same rule as Part 2's rag rerun)."""
@@ -109,7 +109,7 @@ def _content(rep: dict) -> dict:
 
 @pytest.mark.skipif(
     not (EXAMPLES / "faq.json").exists() or not (EXAMPLES / "faq_rerun.json").exists(),
-    reason="run scripts/chat_eval.py first (needs the live bot and an evaluator LLM)",
+    reason="run scripts/eval/chat_eval.py first (needs the live bot and an evaluator LLM)",
 )
 def test_recorded_northwind_runs_have_identical_content_verdicts():
     a = json.loads((EXAMPLES / "faq.json").read_text())

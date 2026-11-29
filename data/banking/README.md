@@ -4,8 +4,8 @@ Real banking queries for the scoped bank-FAQ chatbot (Option B, Part 4). There i
 code yet; this folder only stages the data.
 
 ```bash
-python scripts/fetch_banking_data.py           # download at pinned commits, build the files below
-python scripts/fetch_banking_data.py --check   # rebuild in a temp dir; exit 1 unless byte-identical
+python scripts/data/fetch_banking_data.py           # download at pinned commits, build the files below
+python scripts/data/fetch_banking_data.py --check   # rebuild in a temp dir; exit 1 unless byte-identical
 ```
 The outputs are deterministic for a given `EVAL_SEED` (default 42). `manifest.json` pins every
 input file and output by sha256.

@@ -1,5 +1,6 @@
-"""scripts/validate_real_testset.py: rules on fixtures, and the repo draft when the real corpus
-has been built locally (GitLab pages are not committed, so CI may not have it)."""
+"""scripts/testsets/validate_real_testset.py: rules on fixtures, and the repo draft when the
+real corpus has been built locally (GitLab pages are not committed, so CI may not have
+it)."""
 
 import importlib.util
 import json
@@ -8,7 +9,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-spec = importlib.util.spec_from_file_location("vrt", ROOT / "scripts" / "validate_real_testset.py")
+spec = importlib.util.spec_from_file_location(
+    "vrt", ROOT / "scripts" / "testsets" / "validate_real_testset.py"
+)
 vrt = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(vrt)
 

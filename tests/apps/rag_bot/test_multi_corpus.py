@@ -1,7 +1,7 @@
 """Part 2b step 2: two corpora in one bot, sturdier chunker, synthetic ids untouched.
 
 The real corpus holds GitHub pages (committed) plus GitLab pages only if fetched locally
-(scripts/fetch_real_corpus.py), so these tests assert properties that hold either way."""
+(scripts/data/fetch_real_corpus.py), so these tests assert properties that hold either way."""
 
 import pytest
 from fastapi.testclient import TestClient

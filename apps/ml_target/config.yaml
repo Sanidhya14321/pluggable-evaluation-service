@@ -1,7 +1,7 @@
 # ml_target configuration. Paths are relative to this file. EVAL_SEED (env) overrides seed.
 seed: 42
 valid_fraction: 0.2            # official adult.data → stratified 80/20 train/valid
-raw_dir: ../../.cache/raw      # scripts/fetch_adult.py (sha256-pinned)
+raw_dir: ../../.cache/raw      # scripts/data/fetch_adult.py (sha256-pinned)
 out_dir: ../../.cache/ml       # train/valid/test parquet + manifest.json
 models_dir: models             # step 2 artefacts
 

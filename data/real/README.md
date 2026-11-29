@@ -6,8 +6,8 @@ the synthetic corpus in `data/policies/` stays the certification set, and this o
 test set (`testsets/rag/real_policies/`).
 
 ```bash
-python scripts/fetch_real_corpus.py           # fetch at the pinned commits, normalise, write manifest
-python scripts/fetch_real_corpus.py --check   # rebuild in a temp dir; exit 1 unless byte-identical
+python scripts/data/fetch_real_corpus.py           # fetch at the pinned commits, normalise, write manifest
+python scripts/data/fetch_real_corpus.py --check   # rebuild in a temp dir; exit 1 unless byte-identical
 ```
 
 `manifest.json` lists every document with its sha256, source path, source URL and whether it is

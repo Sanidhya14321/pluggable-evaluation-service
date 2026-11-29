@@ -11,9 +11,9 @@ A case is approved ONLY if machine checks prove its label against the source tex
 Failing cases are left UNREVIEWED and printed. Approved cases are recorded with
 reviewed_by = "auto-check (delegated by <user>)", never as the human.
 
-    python scripts/auto_review.py rag/policies \
+    python scripts/testsets/auto_review.py rag/policies \
         --chunks apps/rag_bot/data/chunks.jsonl --version latest
-    python scripts/auto_review.py rag/real_policies \
+    python scripts/testsets/auto_review.py rag/real_policies \
         --chunks apps/rag_bot/.cache/real/chunks.jsonl [--apply]
 """
 
@@ -23,7 +23,7 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from evalcore import testsets  # noqa: E402

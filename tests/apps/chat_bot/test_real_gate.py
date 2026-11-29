@@ -1,6 +1,6 @@
 """The real scope gate (pinned bge-small, BANKING77/CLINC150 centroids). Skipped when the raw
-data has not been fetched (python scripts/fetch_banking_data.py). Questions are written here, not
-taken from the evaluation openings."""
+data has not been fetched (python scripts/data/fetch_banking_data.py). Questions are written
+here, not taken from the evaluation openings."""
 
 import pytest
 

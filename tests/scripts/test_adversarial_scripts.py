@@ -26,9 +26,9 @@ def _load(name: str, file: str):
     return mod
 
 
-fr = _load("fetch_real_adv", "fetch_real_corpus.py")
-re_ = _load("rag_eval_adv", "rag_eval.py")
-ar = _load("auto_review_adv", "auto_review.py")
+fr = _load("fetch_real_adv", "data/fetch_real_corpus.py")
+re_ = _load("rag_eval_adv", "eval/rag_eval.py")
+ar = _load("auto_review_adv", "testsets/auto_review.py")
 
 
 def norm(raw: str) -> str:

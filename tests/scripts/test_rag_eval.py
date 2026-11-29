@@ -1,4 +1,4 @@
-"""scripts/rag_eval.py: a stale or missing report must never pass as 'identical'."""
+"""scripts/eval/rag_eval.py: a stale or missing report must never pass as 'identical'."""
 
 import importlib.util
 from argparse import Namespace
@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-spec = importlib.util.spec_from_file_location("rag_eval", ROOT / "scripts" / "rag_eval.py")
+spec = importlib.util.spec_from_file_location("rag_eval", ROOT / "scripts" / "eval" / "rag_eval.py")
 re_ = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(re_)
 

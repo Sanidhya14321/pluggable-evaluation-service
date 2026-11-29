@@ -6,7 +6,7 @@
 - len(scripted) ≤ max_turns ≤ 6
 - composition 12 in_scope / 5 id_oos / 4 ood / 3 mixed, ids c01..c24; in-scope covers ≥ 8 areas
 Lives in scripts/ (not the plugin) because it reads apps/chat_bot: the plugin must not.
-Run: python scripts/validate_chat_testset.py [path]   (default: the draft, else v1)"""
+Run: python scripts/testsets/validate_chat_testset.py [path]   (default: the draft, else v1)"""
 
 import json
 import re
@@ -14,7 +14,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from plugins.chat.facts import fact_present  # noqa: E402
 

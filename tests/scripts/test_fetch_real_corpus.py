@@ -1,4 +1,4 @@
-"""scripts/fetch_real_corpus.py: normaliser behaviour (offline) + pinned reproducibility."""
+"""scripts/data/fetch_real_corpus.py: normaliser behaviour (offline) + pinned reproducibility."""
 
 import importlib.util
 import json
@@ -11,7 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location(
-    "fetch_real", ROOT / "scripts" / "fetch_real_corpus.py"
+    "fetch_real", ROOT / "scripts" / "data" / "fetch_real_corpus.py"
 )
 fr = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fr)
@@ -111,7 +111,7 @@ def test_gitlab_pages_are_never_committable():
 @pytest.mark.skipif(not os.environ.get("RUN_NETWORK_TESTS"), reason="set RUN_NETWORK_TESTS=1")
 def test_pinned_fetch_is_byte_identical():
     r = subprocess.run(
-        [sys.executable, "scripts/fetch_real_corpus.py", "--check"],
+        [sys.executable, "scripts/data/fetch_real_corpus.py", "--check"],
         cwd=ROOT,
         capture_output=True,
         text=True,

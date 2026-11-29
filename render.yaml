@@ -4,7 +4,7 @@ services:
   - type: web
     name: evalcore-api
     runtime: docker
-    dockerfilePath: ./Dockerfile
+    dockerfilePath: ./deploy/evalcore.Dockerfile
     dockerContext: .
     plan: free
     healthCheckPath: /health
@@ -69,10 +69,18 @@ services:
         value: low
 
   - type: web
+    name: ml-target
+    runtime: docker
+    dockerfilePath: ./apps/ml_target/Dockerfile
+    dockerContext: .            # needs scripts/data/fetch_adult.py; models are trained at build time
+    plan: free
+    healthCheckPath: /health
+
+  - type: web
     name: chat-bot
     runtime: docker
     dockerfilePath: ./apps/chat_bot/Dockerfile
-    dockerContext: .            # needs scripts/fetch_banking_data.py + data/banking; gate baked in
+    dockerContext: .            # needs scripts/data/fetch_banking_data.py + data/banking; gate baked in
     plan: starter               # torch + bge-small need ~600 MB RAM; free (512 MB) is too tight
     healthCheckPath: /health
     envVars:

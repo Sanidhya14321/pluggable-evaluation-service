@@ -26,8 +26,17 @@ evalcore/        CORE — app-agnostic. Never imports plugins/ or apps/.
 plugins/
   rag/  chat/  ml/   each: connector.py, checks.py, plugin.py (registers both)
   echo/              toy plugin proving pluggability — keep it tiny
-apps/
-  rag_bot/  chat_bot/  ml_target/   the systems under test (separate services)
+apps/            one self-contained service each: Dockerfile, requirements.txt, config.yaml,
+                 <package>/, tuning/ (dev-only), README
+  rag_bot/  chat_bot/  ml_target/   the systems under test
+  echo_target/                       toy target for the echo plugin
+  assistant/                         Part 5 orchestrator over the three (thin, no copied logic)
+deploy/          evalcore.Dockerfile, docker-compose.yml (whole stack), stack.sh (Apple container)
+render.yaml      Render Blueprint (stays at the root: Render reads it there)
+scripts/
+  data/          fetch_*.py — pinned, sha256-checked, byte-identical rebuilds (--check)
+  testsets/      draft_* / validate_* / build_* / auto_review — test-set authoring
+  eval/          rag_eval / ml_eval / chat_eval — end-to-end runs → docs/examples/
 testsets/        versioned JSON test sets (published ones are read-only)
 configs/thresholds/<plugin>.yaml
 web/             report UI

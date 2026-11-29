@@ -3,7 +3,7 @@
 - answerable ⇔ gold ids; answerable cases have key facts; multi cases have >= 2 gold chunks
 - unanswerable cases: none of verified_absent_terms appears in ANY real chunk
 - composition: 12 single, 6 confusable, 4 multi, 8 unanswerable; both sources represented
-Run: python scripts/validate_real_testset.py [path]
+Run: python scripts/testsets/validate_real_testset.py [path]
 (needs: make fetch-real && make rag-ingest CORPUS=real)"""
 
 import json
@@ -11,7 +11,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CHUNKS = ROOT / "apps" / "rag_bot" / ".cache" / "real" / "chunks.jsonl"
 WANT = {"single": 12, "confusable": 6, "multi": 4, "unanswerable": 8}
 

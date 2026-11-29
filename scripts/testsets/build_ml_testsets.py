@@ -1,7 +1,7 @@
 """Build the two ml test sets from .cache/ml/manifest.json: hash-pinned references, no rows.
 
-    python scripts/build_ml_testsets.py              # write drafts + run the automated checks
-    python scripts/build_ml_testsets.py --publish    # ... then review (delegated) and publish
+    python scripts/testsets/build_ml_testsets.py            # write drafts + run automated checks
+    python scripts/testsets/build_ml_testsets.py --publish  # ... then review (delegated), publish
 
   ml/adult_test               sensitive_attribute = sex
   ml/adult_test_no_sensitive  same data, no sensitive attribute (fairness checks → NA)
@@ -20,7 +20,7 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from evalcore import testsets  # noqa: E402

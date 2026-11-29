@@ -1,7 +1,7 @@
 """Fetch UCI Adult (census income) for Option C, verified against pinned sha256s.
 
-    python scripts/fetch_adult.py            # download into .cache/raw/ (skips verified files)
-    python scripts/fetch_adult.py --check    # verify the cached files only, no network
+    python scripts/data/fetch_adult.py            # download into .cache/raw/ (skips verified files)
+    python scripts/data/fetch_adult.py --check    # verify the cached files only, no network
 
 Licence: CC BY 4.0 (UCI Machine Learning Repository, dataset 2, doi:10.24432/C5XW20).
 Becker, B. & Kohavi, R. (1996). Adult. Source, checksums and licence: data/adult/README.md.
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import httpx
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / ".cache" / "raw"
 BASE = "https://archive.ics.uci.edu/ml/machine-learning-databases/adult/"
 FILES = {  # sha256 of the files as served on 2026-11-29

@@ -100,7 +100,7 @@ The synthetic `chunks.jsonl` stayed byte-identical throughout.
 - **r23:** replaced by a topic verified absent from the corpus.
 
 The other 26 cases keep the human review. The 4 edited cases are marked
-`auto-check (delegated by sanidhyavats)`, after `scripts/auto_review.py` proved their gold ids,
+`auto-check (delegated by sanidhyavats)`, after `scripts/testsets/auto_review.py` proved their gold ids,
 key facts and quotes against the chunk text. v1 is kept and its results are not rewritten.
 
 **Expected effect, written down before the run:**
@@ -179,7 +179,7 @@ The same test set (`rag/real_policies@2`), the same evaluator and thresholds, an
 (commits `3d2ccd3`, `0abcffd`):
 1. **Source labels on chunks.** Each real chunk's title line now starts with its source
    ("GitLab: Global Travel and Expense Policy > …"). Chunk ids are unchanged, and all 30 gold
-   labels still validate (`scripts/auto_review.py`). Synthetic chunks are byte-identical.
+   labels still validate (`scripts/testsets/auto_review.py`). Synthetic chunks are byte-identical.
 2. **Real gate re-tuned on the dev set:** 0.68 → 0.71.
 3. **Prompt:**
    - partial answers are allowed, and saying a policy "does not specify" something is

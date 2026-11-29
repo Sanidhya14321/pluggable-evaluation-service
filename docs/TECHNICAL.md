@@ -173,7 +173,7 @@
   `apps/ml_target/ml_target/` (a nested package), the same layout as `rag_bot`, so the service
   runs as `uvicorn ml_target.app:app` from `apps/ml_target`.
 - **No OpenML fallback.** OpenML "adult" v2 merges the official train and test files, so the
-  held-out `adult.test` split can't be rebuilt from it. `scripts/fetch_adult.py` fails loudly if
+  held-out `adult.test` split can't be rebuilt from it. `scripts/data/fetch_adult.py` fails loudly if
   UCI is unreachable.
 - **Provenance id.** Every cleaned row keeps `row_id` (`train:<line>` / `test:<line>`). This is
   how "no test rows in train/valid" is checked. Adult contains identical rows across the two
@@ -274,7 +274,7 @@ held-out runs.
   checksum therefore freezes the data hash and the declarations. The plugin re-hashes the data
   on load (`plugins/ml/dataset.py`), and a mismatch errors the run.
 - **Review of the ml sets.** The brief calls them human-authored configuration to be reviewed
-  and published. `scripts/build_ml_testsets.py --publish` reviews them as
+  and published. `scripts/testsets/build_ml_testsets.py --publish` reviews them as
   `auto-check (delegated by <user>)`, following the project's rule for delegated reviews, and
   only after automated checks pass:
   - the hashes and row counts match;
@@ -452,7 +452,7 @@ held-out runs.
     (`transfer_into_account`, area 3), and its goal and scripted follow-up are a top-up
     (area 4).
   - `fact_sections` names the faq.md section that holds each required fact. The validator
-    (`scripts/validate_chat_testset.py`) checks it, so a reviewer can verify a fact by
+    (`scripts/testsets/validate_chat_testset.py`) checks it, so a reviewer can verify a fact by
     reading one section.
 
 ### The chat plugin (step 4)

@@ -5,7 +5,7 @@
 | source | UCI Machine Learning Repository, dataset 2, <https://archive.ics.uci.edu/dataset/2/adult> (files from <https://archive.ics.uci.edu/ml/machine-learning-databases/adult/>) |
 | citation | Becker, B. & Kohavi, R. (1996). *Adult*. UCI Machine Learning Repository. doi:10.24432/C5XW20 |
 | licence | CC BY 4.0, as stated on the UCI dataset page (`adult.names` states none) |
-| fetched | 2026-11-29 by `python scripts/fetch_adult.py`; `--check` verifies the cache |
+| fetched | 2026-11-29 by `python scripts/data/fetch_adult.py`; `--check` verifies the cache |
 | cached at | `.cache/raw/` (gitignored, not committed) |
 
 | file | rows | sha256 |

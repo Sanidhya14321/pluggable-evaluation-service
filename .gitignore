@@ -29,7 +29,7 @@ models/*.pkl
 .DS_Store
 
 # Real-world corpus (Part 2b): GitLab handbook pages are reproduced locally by
-# scripts/fetch_real_corpus.py but NOT redistributed (licence for the handbook text is not stated).
+# scripts/data/fetch_real_corpus.py but NOT redistributed (licence for the handbook text is not stated).
 data/real/policies/GL-*.md
 
 # Option C model artefacts: rebuilt by `python -m ml_target.train` (baked into the image)

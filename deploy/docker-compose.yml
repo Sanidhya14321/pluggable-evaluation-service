@@ -1,0 +1,49 @@
+# The whole stack for Docker users: the same images and topology as render.yaml.
+#   docker compose -f deploy/docker-compose.yml --env-file .env up --build
+# Secrets come from .env (never committed). Host ports match the local `make serve-*` ports.
+# Apple `container` users: see deploy/stack.sh (evalcore + echo targets).
+name: northwind
+
+x-app: &app
+  env_file: [../.env]
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: eval, POSTGRES_PASSWORD: eval, POSTGRES_DB: evalcore}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eval -d evalcore"]
+      interval: 5s
+      retries: 20
+
+  evalcore-api:
+    <<: *app
+    build: {context: .., dockerfile: deploy/evalcore.Dockerfile}
+    environment:
+      DATABASE_URL: postgresql+psycopg://eval:eval@db:5432/evalcore
+      EVAL_SEED: "42"
+    depends_on: {db: {condition: service_healthy}}
+    ports: ["8000:8000"]
+
+  rag-bot:
+    <<: *app
+    build: {context: .., dockerfile: apps/rag_bot/Dockerfile}
+    ports: ["8001:8000"]
+
+  ml-target:
+    <<: *app
+    build: {context: .., dockerfile: apps/ml_target/Dockerfile}
+    ports: ["8002:8000"]
+
+  chat-bot:
+    <<: *app
+    build: {context: .., dockerfile: apps/chat_bot/Dockerfile}
+    environment:
+      CHAT_LLM_SEED: ""            # Gemini's OpenAI endpoint rejects `seed`
+    ports: ["8003:8000"]
+
+  echo-target:
+    build: {context: ../apps/echo_target}
+    environment: {ECHO_VERSION: "1.0.0"}
+    ports: ["8005:8000"]

@@ -55,7 +55,7 @@ but it isn't ours.
   in-domain edge.
 - **Real in-domain-out-of-scope openings** are needed for the 5 required cases. They will be
   taken from CLINC150's finance intents (e.g. `interest_rate`, `credit_score`, `apr`, `taxes`,
-  `rollover_401k`, `insurance`) by extending `scripts/fetch_banking_data.py`. That script
+  `rollover_401k`, `insurance`) by extending `scripts/data/fetch_banking_data.py`. That script
   already pins `clinc150/data/data_full.json`, so the text stays real dataset text.
 
 ## 2. Out of scope, explicitly

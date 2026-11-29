@@ -145,13 +145,13 @@ $ echo $?
 - **Saving API calls:**
   - `cd apps/rag_bot && python -m tuning.retrieval_eval --corpus real` measures retrieval
     offline, with no LLM.
-  - `scripts/rag_eval.py --resume` re-runs only incomplete runs.
+  - `scripts/eval/rag_eval.py --resume` re-runs only incomplete runs.
   - The bot's circuit breaker stops calling a provider that keeps failing.
 
-### Option C: tabular classifiers on UCI Adult (`python scripts/ml_eval.py`)
+### Option C: tabular classifiers on UCI Adult (`python scripts/eval/ml_eval.py`)
 ```
 make ml-data ml-train                  # fetch (sha256-pinned) → clean → 80/20 train/valid → train
-python scripts/ml_eval.py              # starts ml_target, runs 5 evaluations → docs/examples/ml/
+python scripts/eval/ml_eval.py              # starts ml_target, runs 5 evaluations → docs/examples/ml/
 ```
 
 | run | model | test set | exit | result |
@@ -228,7 +228,7 @@ make chat-eval                         # all four runs below → docs/examples/c
 The target is any OpenAI base URL plus `?model=…`. Optional settings: `api_key_env=<ENV NAME>`,
 `header=Name:Value`, `temperature` (default 0) and `seed` (default `EVAL_SEED`; `seed=none`
 omits it). The evaluator's simulated user and refusal judge need `CHAT_SIM_*` (and optionally
-`CHAT_JUDGE_*`) in `.env`. `scripts/chat_eval.py` falls back to the bot's upstream settings and
+`CHAT_JUDGE_*`) in `.env`. `scripts/eval/chat_eval.py` falls back to the bot's upstream settings and
 says so in the summary.
 
 | run | target | expected | result |
@@ -272,7 +272,7 @@ full transcript, with per-turn TTFT and the raw SSE payloads.
 | GitHub site policies: 15 pages | `data/real/policies/GH-*.md` | CC0-1.0 | yes | `make fetch-real` |
 | GitLab Handbook: 45 people, travel, expense and security pages | `data/real/policies/GL-*.md` | **not stated for the handbook text** (repo LICENSE covers "the GitLab Software" only) | **no**, reproduced locally at pinned commit `3f489816` | `make fetch-real` |
 | UCI Adult (census income), Option C | `.cache/raw/` (source, sha256s, licence in `data/adult/README.md`) | CC BY 4.0 | **no** (cached, sha256-pinned) | `make ml-data` |
-| BANKING77 + CLINC150 seeds for the Part 4 chatbot | `data/banking/` | CC BY 4.0 / CC BY 3.0 (BANKING77-OOS: no licence → only its intent list is used) | yes | `python scripts/fetch_banking_data.py` |
+| BANKING77 + CLINC150 seeds for the Part 4 chatbot | `data/banking/` | CC BY 4.0 / CC BY 3.0 (BANKING77-OOS: no licence → only its intent list is used) | yes | `python scripts/data/fetch_banking_data.py` |
 
 - **Real corpus is for robustness testing only.** It checks that the core and the `rag` plugin cope
   with messy documents *without code changes*, and has its own test set
@@ -296,7 +296,7 @@ The API is published on `localhost:9100` (UI at `/ui/runs`), and the targets on 
 ## Deploy (Render)
 1. Push this repo to GitHub.
 2. Render dashboard → **New → Blueprint**, then pick the repo. `render.yaml` creates:
-   - `evalcore-api`: Docker, from `./Dockerfile`. `DATABASE_URL` is wired to the database.
+   - `evalcore-api`: Docker, from `deploy/evalcore.Dockerfile`. `DATABASE_URL` is wired to the database.
    - `echo-target` and `echo-target-faulty`: Docker, from `apps/echo_target/Dockerfile`. The
      faulty one sets `ECHO_FAULT=1`.
    - `evalcore-db`: Postgres. `postgres://` URLs are normalised to `postgresql+psycopg://`.

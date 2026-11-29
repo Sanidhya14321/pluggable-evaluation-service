@@ -6,7 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from scripts.validate_chat_testset import FAQ, PUBLISHED, faq_sections, load_seeds, validate
+from scripts.testsets.validate_chat_testset import (
+    FAQ,
+    PUBLISHED,
+    faq_sections,
+    load_seeds,
+    validate,
+)
 
 SECTIONS = faq_sections(FAQ.read_text())
 SEEDS = load_seeds()
@@ -28,8 +34,8 @@ def test_published_set_is_valid_and_human_reviewed():
 
 
 def test_published_cases_match_the_generator():
-    """The reviewed content is exactly what scripts/draft_chat_testset.py builds."""
-    from scripts.draft_chat_testset import build
+    """The reviewed content is exactly what scripts/testsets/draft_chat_testset.py builds."""
+    from scripts.testsets.draft_chat_testset import build
 
     def strip(cases):
         return [{k: v for k, v in c.items() if k not in REVIEW} for c in cases]

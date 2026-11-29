@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Local container stack with Apple `container` (same images as Render):
 #   Postgres + evalcore-api + echo-target + echo-target-faulty.
-# Usage: scripts/stack.sh up | test | down
+# Usage: deploy/stack.sh up | test | down
 # `test` runs both evaluations from inside the API container (container-to-container, like
 # Render), checks the exit codes, and fails if either verdict is not the expected one.
 set -euo pipefail
@@ -22,7 +22,7 @@ up() {
   down >/dev/null 2>&1 || true
   mkdir -p .cache && : >"$LOG"
   echo "building images (log: $LOG)…"
-  quiet container build -t evalcore-api:local -f Dockerfile .
+  quiet container build -t evalcore-api:local -f deploy/evalcore.Dockerfile .
   quiet container build -t echo-target:local -f apps/echo_target/Dockerfile apps/echo_target
   quiet container run -d --name ev-db -e POSTGRES_USER=eval -e POSTGRES_PASSWORD=eval \
     -e POSTGRES_DB=evalcore postgres:16-alpine

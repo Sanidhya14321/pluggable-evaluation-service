@@ -1,7 +1,7 @@
 """Fetch, licence-check and normalise the real-world policy corpus (Part 2b, step 1).
 
-    python scripts/fetch_real_corpus.py            # fetch (if needed) + normalise + manifest
-    python scripts/fetch_real_corpus.py --check    # re-run into a temp dir; fail unless identical
+    python scripts/data/fetch_real_corpus.py            # fetch (if needed) + normalise + manifest
+    python scripts/data/fetch_real_corpus.py --check    # re-run in a temp dir; fail unless same
 
 Sources are pinned to commit SHAs and each LICENSE file is pinned by sha256: if a licence file
 changes, the script stops instead of continuing. Raw clones live in .cache/raw/ (gitignored) and
@@ -24,7 +24,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / ".cache" / "raw"
 OUT = ROOT / "data" / "real"
 RETRIEVED_AT = "2026-11-28"  # when these pins were chosen; fixed so reruns are byte-identical

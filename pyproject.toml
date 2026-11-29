@@ -52,9 +52,9 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.per-file-ignores]
 # a data table of verbatim policy sentences: wrapping them would break the verbatim check
-"scripts/draft_real_testset.py" = ["E501"]
+"scripts/testsets/draft_real_testset.py" = ["E501"]
 # pinned sha256 values, URLs and the literal text of the generated scope_draft.md
-"scripts/fetch_banking_data.py" = ["E501"]
+"scripts/data/fetch_banking_data.py" = ["E501"]
 
 [tool.ruff.lint.isort]
 # separate services import their own package as first-party

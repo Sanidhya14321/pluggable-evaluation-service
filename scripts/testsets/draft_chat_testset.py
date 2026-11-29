@@ -5,18 +5,18 @@ required fact against apps/chat_bot/knowledge/faq.md, then reviews and publishes
 Openings are real dataset utterances, copied verbatim from data/banking/seed_utterances.jsonl
 by seed id. Follow-ups, personas and goals are written by the LLM (hence source="llm").
 Refusal labels cover scripted turns only (opening = turn 1, follow_ups = 2, 3, …).
-The script refuses to write the draft unless scripts/validate_chat_testset.py passes.
-Run: python scripts/draft_chat_testset.py"""
+The script refuses to write the draft unless scripts/testsets/validate_chat_testset.py passes.
+Run: python scripts/testsets/draft_chat_testset.py"""
 
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from evalcore.models import Case, TestSet  # noqa: E402
 from evalcore.testsets import save_draft  # noqa: E402
-from scripts.validate_chat_testset import FAQ, faq_sections, load_seeds, validate  # noqa: E402
+from scripts.testsets.validate_chat_testset import FAQ, faq_sections, load_seeds, validate  # noqa: E402
 
 NAME = "chat/banking"
 

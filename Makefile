@@ -54,13 +54,13 @@ run-echo-broken:
 
 # Local container stack (Apple `container`): Postgres + API + echo targets, same images as Render.
 stack-up:
-	scripts/stack.sh up
+	deploy/stack.sh up
 
 stack-test:
-	scripts/stack.sh test
+	deploy/stack.sh test
 
 stack-down:
-	scripts/stack.sh down
+	deploy/stack.sh down
 
 # ---- Option A: rag_bot ----
 CORPUS ?= synthetic
@@ -72,20 +72,20 @@ rag-index:
 	cd apps/rag_bot && ../../$(PY) -m rag_bot.index --corpus $(CORPUS)
 
 rag-eval:                         # Part 2 step 5: baseline (exit 0) / naive (exit 1) / rerun
-	$(PY) scripts/rag_eval.py --corpus synthetic --expect baseline=0,naive=1
+	$(PY) scripts/eval/rag_eval.py --corpus synthetic --expect baseline=0,naive=1
 
 rag-eval-real:                    # Part 2b step 4: same bot, same plugin, real corpus
-	$(PY) scripts/rag_eval.py --corpus real
+	$(PY) scripts/eval/rag_eval.py --corpus real
 
 fetch-real:                       # GitLab + GitHub policy pages at pinned commits (Part 2b)
-	$(PY) scripts/fetch_real_corpus.py
+	$(PY) scripts/data/fetch_real_corpus.py
 
 serve-rag:
 	cd apps/rag_bot && ../../$(VENV)/bin/uvicorn rag_bot.app:app --port $(RAG_PORT)
 
 # ---- Option C (Part 3)
 ml-fetch:                         # UCI Adult → .cache/raw (sha256-pinned)
-	$(PY) scripts/fetch_adult.py
+	$(PY) scripts/data/fetch_adult.py
 
 ml-data: ml-fetch                 # clean + split → .cache/ml/*.parquet + manifest.json
 	cd apps/ml_target && ../../$(PY) -m ml_target.data
@@ -98,7 +98,7 @@ serve-ml:
 
 # ---- Option B (Part 4)
 chat-fetch:                       # BANKING77 + CLINC150 → .cache/raw/banking (pinned, sha256)
-	$(PY) scripts/fetch_banking_data.py --check
+	$(PY) scripts/data/fetch_banking_data.py --check
 
 chat-gate: chat-fetch             # scope-gate centroids → apps/chat_bot/.cache/scope_gate
 	cd apps/chat_bot && ../../$(PY) -m chat_bot.scope_gate
@@ -110,7 +110,7 @@ run-chat:                         # one run against the local bot (CHAT_LLM_SEED
 	$(VENV)/bin/evalcore run --plugin chat --set chat/banking --target "http://localhost:$(CHAT_PORT)/v1?model=northwind-faq"
 
 chat-eval:                        # Part 4 step 5: faq (cold) / rerun / naive / external → docs/examples/chat
-	$(PY) scripts/chat_eval.py
+	$(PY) scripts/eval/chat_eval.py
 
 serve-chat:
 	cd apps/chat_bot && ../../$(VENV)/bin/uvicorn chat_bot.app:app --port $(CHAT_PORT)
