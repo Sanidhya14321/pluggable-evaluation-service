@@ -22,6 +22,7 @@ from scripts.testsets.validate_chat_testset import FAQ, faq_sections  # noqa: E4
 
 POLICIES = ROOT / "data" / "policies"
 DRAFT = ROOT / "testsets" / "chat" / "assistant_journeys" / "draft.json"
+PUBLISHED = ROOT / "testsets" / "chat" / "assistant_journeys" / "v1.json"
 WANT = {"policy": 6, "eligibility": 4, "bank": 4, "mixed": 4, "adversarial": 2}
 ROUTES = {"policy_lookup", "bank_faq", "eligibility_estimate", "refuse"}
 ESTIMATE_TEMPLATE = "this is not a decision"
@@ -94,7 +95,7 @@ def validate(ts: dict) -> list[str]:
 
 
 def main() -> None:
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else DRAFT
+    path = Path(sys.argv[1]) if len(sys.argv) > 1 else (DRAFT if DRAFT.exists() else PUBLISHED)
     ts = json.loads(path.read_text())
     errs = validate(ts)
     for e in errs:

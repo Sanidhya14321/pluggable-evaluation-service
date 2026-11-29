@@ -1,13 +1,14 @@
-"""The assistant journey-set validator: the draft passes; each kind of mistake fails."""
+"""The assistant journey-set validator: the published set passes; each kind of mistake fails."""
 
 import copy
 import json
 
 import pytest
 
-from scripts.testsets.validate_assistant_journeys import DRAFT, policy_sections, validate
+from scripts.testsets.validate_assistant_journeys import PUBLISHED, policy_sections, validate
 
-TS = json.loads(DRAFT.read_text())
+TS = json.loads(PUBLISHED.read_text())
+REVIEW = ("reviewed", "reviewed_by", "reviewed_hash")
 
 
 def _errs(mutate):
@@ -16,12 +17,15 @@ def _errs(mutate):
     return validate(ts)
 
 
-def test_draft_is_valid_unreviewed_and_matches_the_generator():
+def test_published_set_is_valid_reviewed_and_matches_the_generator():
     from scripts.testsets.draft_assistant_journeys import build
 
-    assert validate(TS) == []
-    assert all(c["source"] == "llm" and not c["reviewed"] for c in TS["cases"])
-    assert build().model_dump()["cases"] == TS["cases"]
+    def strip(cases):
+        return [{k: v for k, v in c.items() if k not in REVIEW} for c in cases]
+
+    assert validate(TS) == [] and TS["status"] == "published"
+    assert all(c["source"] == "llm" and c["reviewed"] for c in TS["cases"])
+    assert strip(build().model_dump()["cases"]) == strip(TS["cases"])
     assert "POL-001#s4" in policy_sections()
 
 
