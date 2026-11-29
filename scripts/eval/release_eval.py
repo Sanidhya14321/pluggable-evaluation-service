@@ -28,7 +28,10 @@ from scripts.eval import assistant_eval, chat_eval  # noqa: E402
 VENV = ROOT / ".venv" / "bin"
 OUT = ROOT / "docs" / "examples" / "release"
 PORTS = {"rag": 8001, "ml": 8002, "chat": 8003, "assistant": 8004}
-PACE = assistant_eval.PACE
+# Pace by load: during the rag components only rag_bot calls the LLM (4.2 s, as when it
+# certified); chat_bot, the assistant and the evaluator share the quota in their components.
+PACE = "8"
+RAG_PACE = "4.2"
 
 
 def tree(path: str) -> str:
@@ -37,7 +40,7 @@ def tree(path: str) -> str:
     ).stdout.strip()[:12]
 
 
-def release(name: str, manifest: str) -> int:
+def release(name: str, manifest: str, force: bool = False) -> int:
     out = OUT / f"{name}.json"
     cmd = [
         str(VENV / "evalcore"),
@@ -46,7 +49,7 @@ def release(name: str, manifest: str) -> int:
         manifest,
         "--out",
         str(out.relative_to(ROOT)),
-    ]
+    ] + (["--force-rerun"] if force else [])
     t0 = time.perf_counter()
     p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     (OUT / f"{name}.txt").write_text(
@@ -69,6 +72,7 @@ def main() -> None:
     if dirty:
         sys.exit(f"commit first: version labels name committed trees, but these changed:\n{dirty}")
     chat_eval.load_env_file(Path(os.environ.get("CHAT_ENV_FILE") or ROOT / ".env"))
+    os.environ.setdefault("LLM_REASONING_EFFORT", "minimal")  # see .env.example
     os.environ.setdefault("CHAT_SIM_MIN_INTERVAL_S", PACE)
     chat_eval.evaluator_env()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -83,7 +87,7 @@ def main() -> None:
                 "rag_bot.app:app",
                 "apps/rag_bot",
                 PORTS["rag"],
-                {**common, "RAG_LLM_MIN_INTERVAL_S": PACE, "RAG_LLM_RATE_LIMIT_BUDGET_S": "60"},
+                {**common, "RAG_LLM_MIN_INTERVAL_S": RAG_PACE, "RAG_LLM_RATE_LIMIT_BUDGET_S": "60"},
                 logs / "rel_rag.log",
             )
         )
@@ -145,7 +149,9 @@ def main() -> None:
         )
         print("versions:", versions, flush=True)
         codes = {
-            "full": release("full", "releases/local-full.yaml"),
+            # force: never reuse a run made under other settings (e.g. an aborted attempt);
+            # the core release then reuses THESE runs (same checksum + version + config)
+            "full": release("full", "releases/local-full.yaml", force=True),
             "core": release("core", "releases/local-core.yaml"),
         }
     finally:
