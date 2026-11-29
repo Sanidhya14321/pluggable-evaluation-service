@@ -13,7 +13,11 @@ stack=/etc/evalsvc/stack.env
 owner="$(awk -F= '$1=="IMAGE_OWNER" {print $2}' "$stack")"
 login="$(awk -F= '$1=="GHCR_USER" {print $2}' "$stack")"
 domain="$(awk -F= '$1=="DOMAIN" {print $2}' "$stack")"
-[[ $owner =~ ^[a-z0-9][a-z0-9-]*$ && $login =~ ^[a-zA-Z0-9][a-zA-Z0-9-]*$ ]]
+[[ $owner =~ ^[a-z0-9][a-z0-9-]*$ ]]
+public_images="$(awk -F= '$1=="GHCR_PUBLIC" {print $2}' "$stack")"
+if [[ $public_images != 1 ]]; then
+  [[ $login =~ ^[a-zA-Z0-9][a-zA-Z0-9-]*$ ]]
+fi
 [[ $domain =~ ^[a-z0-9][a-z0-9.-]+[a-z0-9]$ ]]
 region="$(awk -F= '$1=="AWS_REGION" {print $2}' "$stack")"
 [[ $region =~ ^[a-z]{2}(-[a-z]+)+-[0-9]+$ ]]
@@ -45,7 +49,9 @@ printf 'LLM_SEED=\n' >> /etc/evalsvc/llm.env
 export DOCKER_CONFIG
 DOCKER_CONFIG="$(mktemp -d)"
 trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-parameter GHCR_READ_TOKEN | docker login ghcr.io --username "$login" --password-stdin
+if [[ $public_images != 1 ]]; then
+  parameter GHCR_READ_TOKEN | docker login ghcr.io --username "$login" --password-stdin
+fi
 
 root=/opt/evalsvc
 release="$root/releases/$sha"

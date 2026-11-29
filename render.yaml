@@ -6,7 +6,7 @@ services:
     dockerfilePath: ./deploy/evalcore.Dockerfile
     dockerContext: .
     plan: free
-    region: oregon
+    region: singapore
     autoDeployTrigger: "off"
     healthCheckPath: /health
     envVars:
