@@ -138,4 +138,4 @@ after the audit" are later facts. Machine checks: [verify_core](verification/cor
 | ID | Requirement (from the brief) | Where it lives | Evidence | Status | Note |
 |---|---|---|---|---|---|
 | R57 | Code is small enough to walk through and change live | evalcore 2055 LOC, plugins 2668 LOC | AST scan: every check ≤ 32 lines | ✅ |  |
-| R58 | Edge cases behave sensibly when poked live | tests/test_adversarial_*.py, tests/plugins/*/test_adversarial_*.py | `test_target_down_connection_refused_is_error_and_not_certified`, `test_empty_and_duplicate_sets_cannot_be_published` | ✅ | in-process/local, not live |
+| R58 | Edge cases behave sensibly when poked live | tests/test_adversarial_*.py, tests/plugins/*/test_adversarial_*.py | `test_target_down_connection_refused_is_error_and_not_certified`, `test_empty_and_duplicate_sets_cannot_be_published` | ✅ | in-process/local, not live; all 13 demo edge cases run: [edge-cases.txt](verification/edge-cases.txt), [DEMO.md](DEMO.md) |
