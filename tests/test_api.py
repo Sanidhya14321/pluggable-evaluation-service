@@ -8,14 +8,15 @@ from fastapi.testclient import TestClient
 from evalcore import db
 from evalcore.api import create_app
 from evalcore.models import Case
+from tests.conftest import auth_headers
 
 
 @pytest.fixture
-def client(stub_plugin_env, publish_set, tmp_path):
+def client(stub_plugin_env, publish_set, tmp_path, allow_stub_targets):
     publish_set("s", "fake", [Case(id="ok", input={"x": 1}), Case(id="bad", input={"x": -5}),
                               Case(id="skip", input={})])  # fmt: skip
     engine = db.get_engine(f"sqlite:///{tmp_path / 'api.db'}")
-    return TestClient(create_app(engine))
+    return TestClient(create_app(engine), headers=auth_headers(engine, "runner"))
 
 
 def _links(html: str) -> list[str]:
@@ -43,7 +44,7 @@ def test_json_endpoints(client):
 
 
 def test_post_runs_config_error_is_400(client):
-    res = client.post("/runs", json={"plugin": "nope", "set": "s", "target": "http://x"})
+    res = client.post("/runs", json={"plugin": "nope", "set": "s", "target": "http://stub"})
     assert res.status_code == 400 and "not registered" in res.json()["detail"]
 
 

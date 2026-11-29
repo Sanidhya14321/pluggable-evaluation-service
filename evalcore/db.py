@@ -77,6 +77,37 @@ class Result(SQLModel, table=True):
     data_json: str | None = None  # Verdict.data: structured evidence for the report UI
 
 
+class ApiKey(SQLModel, table=True):
+    """A machine credential. Only sha256(salt + secret) is stored; the key is shown once."""
+
+    __tablename__ = "api_key"
+    id: str = Field(primary_key=True)
+    name: str
+    role: str
+    salt: str
+    hash: str
+    created_by: str
+    created_at: datetime
+    revoked_at: datetime | None = None
+    last_used_at: datetime | None = None
+
+
+class AuditEvent(SQLModel, table=True):
+    """Who did what, when, from where: reviews, publishes, forks, runs, releases, keys,
+    sign-ins and denied attempts. Never holds secrets or case content."""
+
+    __tablename__ = "audit_event"
+    id: int | None = Field(default=None, primary_key=True)
+    at: datetime = Field(index=True)
+    actor: str = Field(index=True)
+    actor_kind: str
+    action: str = Field(index=True)
+    target: str
+    outcome: str = "ok"
+    ip: str | None = None
+    detail_json: str = "{}"
+
+
 def normalize_url(url: str) -> str:
     for prefix in ("postgres://", "postgresql://"):
         if url.startswith(prefix):

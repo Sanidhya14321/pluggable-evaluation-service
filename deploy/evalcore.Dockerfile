@@ -14,6 +14,7 @@ WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY evalcore ./evalcore
 COPY plugins ./plugins
+COPY common ./common
 RUN pip install --no-cache-dir ".[postgres]"
 
 COPY web/templates ./web/templates

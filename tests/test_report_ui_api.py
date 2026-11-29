@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from evalcore import db, decide, testsets
 from evalcore.api import create_app
 from evalcore.models import DATA_MAX_BYTES, Case, TestSet, Verdict
+from tests.conftest import auth_headers
 
 
 # --------------------------------------------------------------------------- Verdict.data
@@ -119,10 +120,11 @@ def test_publish_still_refuses_with_the_same_reason(ts_root):
 
 # --------------------------------------------------------------------------- API
 @pytest.fixture
-def client(stub_plugin_env, publish_set, ts_root, tmp_path):
+def client(stub_plugin_env, publish_set, ts_root, tmp_path, allow_stub_targets):
     publish_set("grp/s", "fake", [Case(id="ok", input={"x": 1}), Case(id="bad", input={"x": -5})])
     testsets.fork("grp/s", ts_root)
-    return TestClient(create_app(db.get_engine(f"sqlite:///{tmp_path / 'api.db'}")))
+    engine = db.get_engine(f"sqlite:///{tmp_path / 'api.db'}")
+    return TestClient(create_app(engine), headers=auth_headers(engine, "runner"))
 
 
 def test_nested_sets_are_mirrored_at_startup(client):
@@ -144,10 +146,12 @@ def test_draft_endpoint_and_404(client):
     assert client.get("/testsets/nope/draft").status_code == 404
 
 
-def test_review_and_publish_are_not_writable_over_http(client):
-    """Until reviewer auth exists (Step 3), no endpoint may mark cases reviewed or publish."""
-    for path in ("/testsets/grp/s/review", "/testsets/grp/s/publish", "/testsets/grp/s/draft"):
-        assert client.post(path, json={}).status_code in (404, 405)
+def test_review_and_publish_need_the_reviewer_role(client):
+    """The client holds a runner key: review and publish are refused server-side (403)."""
+    ok = {"case_ids": ["ok"], "decision": "approve"}
+    assert client.post("/testsets/grp/s/review", json=ok).status_code == 403
+    assert client.post("/testsets/grp/s/publish").status_code == 403
+    assert client.post("/testsets/grp/s/draft", json={}).status_code == 405  # no such write
 
 
 def test_check_view_has_threshold_and_failing_context(client):
@@ -198,7 +202,7 @@ def test_draft_endpoint_refuses_path_traversal(client, tmp_path):
         "/testsets/grp/..%2F..%2Fx/draft",
     ):
         res = client.get(path)
-        assert res.status_code == 404 and res.json() == {"detail": "no such draft"}, path
+        assert res.status_code == 404 and res.json()["detail"] == "no such draft", path
 
 
 def test_catalog_survives_a_tampered_version(client, ts_root):

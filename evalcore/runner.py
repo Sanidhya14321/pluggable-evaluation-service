@@ -281,6 +281,8 @@ def execute(
         ValueError,
     ) as e:
         raise ConfigError(str(e)) from e
+    if key := os.environ.get("EVAL_TARGET_SERVICE_KEY"):  # targets require it (common/security)
+        target = target.model_copy(update={"headers": {**target.headers, "X-Service-Key": key}})
     outcome = run(ts, plug, target, th, seed=seed)
     save(engine, outcome)
     return outcome

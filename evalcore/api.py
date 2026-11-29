@@ -9,26 +9,67 @@ UI:    /ui/runs → /ui/runs/{id} → (click 1) /ui/runs/{id}/checks/{check}
 import logging
 import os
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any, Literal
+from urllib.parse import parse_qsl, urlsplit
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Engine
 
-from evalcore import db, registry, release, report, runner, testsets
+from common import ssrf
+from common.security import harden
+from evalcore import auth, db, registry, release, report, runner, testsets
+from evalcore.auth import Principal
 from evalcore.models import TargetConfig
 
 WEB_DIR = Path(os.environ.get("EVAL_WEB_DIR", Path(__file__).resolve().parents[1] / "web"))
 
 
+Name = Annotated[str, Field(min_length=1, max_length=200)]
+
+
 class RunRequest(BaseModel):
-    plugin: str
-    set: str  # NAME[@VERSION]
-    target: str
-    target_version: str | None = None
-    seed: int | None = None
+    model_config = ConfigDict(extra="forbid")
+    plugin: Name
+    set: Name  # NAME[@VERSION]
+    target: str = Field(min_length=1, max_length=2000)
+    target_version: str | None = Field(default=None, max_length=200)
+    seed: int | None = Field(default=None, ge=0, le=2**32 - 1)
+
+
+class TokenRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    github_login: str = Field(pattern=r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
+
+
+class ReviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    case_ids: list[Name] = Field(min_length=1, max_length=500)
+    decision: Literal["approve", "reject"]
+
+
+class EditRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    input: dict[str, Any] | None = None
+    expected: dict[str, Any] | None = None
+    tags: list[Annotated[str, Field(max_length=100)]] | None = Field(default=None, max_length=50)
+
+
+class KeyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9 _.:-]+$")
+    role: Literal["viewer", "reviewer", "runner", "admin"]
+
+
+def check_target(url: str) -> None:
+    """SSRF guard on a user-supplied target: the URL itself and any URL-valued query parameter
+    (e.g. a traces_url) must pass the allowlist + public-address check (common/ssrf.py)."""
+    ssrf.check_url(url)
+    for _, value in parse_qsl(urlsplit(url).query):
+        if value.lower().startswith(("http://", "https://")):
+            ssrf.check_url(value)
 
 
 def sync_testsets(engine: Engine, root: Path | None = None) -> int:
@@ -49,6 +90,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     eng = engine or db.get_engine()
     sync_testsets(eng)
     app = FastAPI(title="evalcore")
+    READ = auth.require(eng, "read")
+    REVIEW = auth.require(eng, "review")
+    RUN = auth.require(eng, "run")
+    ADMIN = auth.require(eng, "admin")
+    read = APIRouter(dependencies=[Depends(READ)])
     templates = Jinja2Templates(directory=str(WEB_DIR / "templates"))
 
     def _loaded(run_id: str):
@@ -79,7 +125,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def health() -> dict:
         return {"ok": True}
 
-    @app.get("/plugins")
+    @read.get("/plugins")
     def plugins() -> list[dict]:
         return [
             {
@@ -91,11 +137,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             for name, p in sorted(registry.discover().items())
         ]
 
-    @app.get("/testsets")
+    @read.get("/testsets")
     def list_testsets() -> list[dict]:
         return [r.model_dump(exclude={"body_json", "id"}) for r in db.list_testsets(eng)]
 
-    @app.get("/testsets/catalog")
+    @read.get("/testsets/catalog")
     def testset_catalog() -> list[dict]:
         """Every set on disk: its published versions (checksum, size) and its draft, if any.
         Read-only: reviewing and publishing need a reviewer identity (docs/SECURITY.md A01)."""
@@ -106,8 +152,16 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                 try:
                     ts = testsets.load_published(name, v)
                 except testsets.TestSetError as exc:  # a tampered file: shown, not hidden
-                    versions.append({"version": v, "checksum": None, "published_at": None,
-                                     "cases": None, "plugin": None, "error": str(exc)})  # fmt: skip
+                    versions.append(
+                        {
+                            "version": v,
+                            "checksum": None,
+                            "published_at": None,
+                            "cases": None,
+                            "plugin": None,
+                            "error": str(exc),
+                        }
+                    )
                     continue
                 versions.append(
                     {
@@ -126,7 +180,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             out.append({"name": name, "versions": versions[::-1], "draft": draft})
         return out
 
-    @app.get("/testsets/{name:path}/draft")
+    @read.get("/testsets/{name:path}/draft")
     def testset_draft(name: str) -> dict:
         try:
             if testsets.has_draft(name):
@@ -136,7 +190,21 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         raise HTTPException(404, "no such draft")
 
     @app.post("/runs", status_code=201)
-    def create_run(req: RunRequest) -> dict:
+    def create_run(req: RunRequest, request: Request, who: Principal = Depends(RUN)) -> dict:
+        ip = auth.client_ip(request)
+        try:
+            check_target(req.target)
+        except ssrf.TargetNotAllowed as exc:
+            auth.audit(
+                eng,
+                who,
+                "run.create",
+                req.target,
+                outcome="denied",
+                ip=ip,
+                detail={"reason": str(exc)},
+            )
+            raise HTTPException(400, f"target not allowed: {exc}") from exc
         target = TargetConfig(url=req.target, version=req.target_version)
         try:
             out = runner.execute(
@@ -144,27 +212,35 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             )
         except runner.ConfigError as exc:
             raise HTTPException(400, str(exc)) from exc
+        auth.audit(
+            eng,
+            who,
+            "run.create",
+            out.run.id,
+            ip=ip,
+            detail={"plugin": req.plugin, "set": req.set, "certified": out.run.certified},
+        )
         return report.build(out.run, out.results)
 
-    @app.get("/runs")
+    @read.get("/runs")
     def runs() -> list[dict]:
         return [
             r.model_dump(mode="json", exclude={"decision_json", "metrics_json"})
             for r in report.list_runs(eng)
         ]
 
-    @app.get("/runs/{run_id}")
+    @read.get("/runs/{run_id}")
     def get_run(run_id: str) -> dict:
         return _report(run_id)
 
-    @app.get("/runs/{run_id}/checks/{name}")
+    @read.get("/runs/{run_id}/checks/{name}")
     def get_check(run_id: str, name: str) -> dict:
         view = report.check_view(eng, *_loaded(run_id), name)
         if view is None:
             raise HTTPException(404, f"check {name} not in run {run_id}")
         return view
 
-    @app.get("/runs/{run_id}/cases/{case_id}")
+    @read.get("/runs/{run_id}/cases/{case_id}")
     def get_case(run_id: str, case_id: str) -> dict:
         return _case(run_id, case_id)
 
@@ -175,23 +251,23 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             raise HTTPException(404, f"release {release_id} not found")
         return release.release_dict(rec)
 
-    @app.get("/releases")
+    @read.get("/releases")
     def releases() -> list[dict]:
         return [release.release_view(eng, r) for r in release.list_releases(eng)]
 
-    @app.get("/releases/{release_id}")
+    @read.get("/releases/{release_id}")
     def get_release(release_id: str) -> dict:
         rec = release.load_release(eng, release_id)
         if rec is None:
             raise HTTPException(404, f"release {release_id} not found")
         return release.release_view(eng, rec)
 
-    @app.get("/ui/releases", response_class=HTMLResponse)
+    @read.get("/ui/releases", response_class=HTMLResponse)
     def ui_releases(request: Request):
         rels = [release.release_dict(r) for r in release.list_releases(eng)]
         return templates.TemplateResponse(request, "releases.html", {"releases": rels})
 
-    @app.get("/ui/releases/{release_id}", response_class=HTMLResponse)
+    @read.get("/ui/releases/{release_id}", response_class=HTMLResponse)
     def ui_release(request: Request, release_id: str):
         return templates.TemplateResponse(request, "release.html", {"rel": _release(release_id)})
 
@@ -199,21 +275,168 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def root():
         return RedirectResponse("/ui/runs")
 
-    @app.get("/ui/runs", response_class=HTMLResponse)
+    @read.get("/ui/runs", response_class=HTMLResponse)
     def ui_runs(request: Request):
         return templates.TemplateResponse(request, "runs.html", {"runs": report.list_runs(eng)})
 
-    @app.get("/ui/runs/{run_id}", response_class=HTMLResponse)
+    @read.get("/ui/runs/{run_id}", response_class=HTMLResponse)
     def ui_run(request: Request, run_id: str):
         return templates.TemplateResponse(request, "run.html", {"r": _report(run_id)})
 
-    @app.get("/ui/runs/{run_id}/checks/{name}", response_class=HTMLResponse)
+    @read.get("/ui/runs/{run_id}/checks/{name}", response_class=HTMLResponse)
     def ui_check(request: Request, run_id: str, name: str):
         rep, chk = _check(run_id, name)
         return templates.TemplateResponse(request, "check.html", {"r": rep, "c": chk})
 
-    @app.get("/ui/runs/{run_id}/cases/{case_id}", response_class=HTMLResponse)
+    @read.get("/ui/runs/{run_id}/cases/{case_id}", response_class=HTMLResponse)
     def ui_case(request: Request, run_id: str, case_id: str):
         return templates.TemplateResponse(request, "case.html", {"d": _case(run_id, case_id)})
+
+    # ------------------------------------------------------------------ auth
+    @app.post("/auth/token")
+    def token(req: TokenRequest, request: Request, x_bff_secret: str | None = Header(default=None)):
+        """Called by the frontend's backend after GitHub sign-in (never by browsers)."""
+        auth.verify_bff(x_bff_secret)
+        tok, roles = auth.issue_token(req.github_login)
+        who = Principal(f"github:{req.github_login.lower()}", "user", roles)
+        auth.audit(
+            eng,
+            who,
+            "auth.signin",
+            who.subject,
+            ip=auth.client_ip(request),
+            detail={"roles": sorted(roles)},
+        )
+        return {
+            "access_token": tok,
+            "token_type": "bearer",
+            "expires_in": auth.TOKEN_TTL_S,
+            "roles": sorted(roles),
+        }
+
+    @app.get("/auth/me")
+    def me(who: Principal = Depends(READ)) -> dict:
+        return {"subject": who.subject, "kind": who.kind, "roles": sorted(who.roles)}
+
+    @app.post("/auth/keys", status_code=201)
+    def create_key(req: KeyRequest, request: Request, who: Principal = Depends(ADMIN)) -> dict:
+        key, rec = auth.create_key(eng, name=req.name, role=req.role, created_by=who.subject)
+        auth.audit(
+            eng,
+            who,
+            "key.create",
+            rec.id,
+            ip=auth.client_ip(request),
+            detail={"name": rec.name, "role": rec.role},
+        )
+        return {
+            "id": rec.id,
+            "name": rec.name,
+            "role": rec.role,
+            "key": key,
+            "note": "shown once; store it as a secret",
+        }
+
+    @app.get("/auth/keys")
+    def keys(who: Principal = Depends(ADMIN)) -> list[dict]:
+        return auth.list_keys(eng)
+
+    @app.delete("/auth/keys/{key_id}", status_code=204)
+    def revoke(key_id: str, request: Request, who: Principal = Depends(ADMIN)) -> None:
+        if not auth.revoke_key(eng, key_id):
+            raise HTTPException(404, "no such active key")
+        auth.audit(eng, who, "key.revoke", key_id, ip=auth.client_ip(request))
+
+    @app.get("/audit")
+    def audit_log(limit: int = 200, who: Principal = Depends(ADMIN)) -> list[dict]:
+        return auth.list_audit(eng, max(1, min(limit, 1000)))
+
+    # ------------------------------------------------------------------ review (reviewer role)
+    def _write(action: str, name: str, request: Request, who: Principal, fn, detail=None):
+        try:
+            out = fn()
+        except testsets.TestSetError as exc:
+            auth.audit(
+                eng,
+                who,
+                action,
+                name,
+                outcome="refused",
+                ip=auth.client_ip(request),
+                detail={"reason": str(exc)[:300], **(detail or {})},
+            )
+            raise HTTPException(409, str(exc)) from exc
+        auth.audit(eng, who, action, name, ip=auth.client_ip(request), detail=detail)
+        return out
+
+    @app.post("/testsets/{name:path}/review")
+    def review_cases(
+        name: str, req: ReviewRequest, request: Request, who: Principal = Depends(REVIEW)
+    ) -> dict:
+        if req.decision == "approve":  # reviewed_by is the authenticated identity, never the body
+
+            def fn():
+                return testsets.review(name, req.case_ids, by=who.subject)
+        else:
+
+            def fn():
+                return testsets.reject(name, req.case_ids)
+
+        _write(f"review.{req.decision}", name, request, who, fn, {"case_ids": req.case_ids})
+        return testsets.draft_view(name)
+
+    @app.post("/testsets/{name:path}/cases/{case_id}")
+    def edit(
+        name: str,
+        case_id: str,
+        req: EditRequest,
+        request: Request,
+        who: Principal = Depends(REVIEW),
+    ) -> dict:
+        changes = req.model_dump(exclude_none=True)
+        _write(
+            "case.edit",
+            f"{name}/{case_id}",
+            request,
+            who,
+            lambda: testsets.edit_case(name, case_id, changes),
+            {"fields": sorted(changes)},
+        )
+        return testsets.draft_view(name)
+
+    @app.post("/testsets/{name:path}/fork", status_code=201)
+    def fork(name: str, request: Request, who: Principal = Depends(REVIEW)) -> dict:
+        _write("testset.fork", name, request, who, lambda: testsets.fork(name))
+        return testsets.draft_view(name)
+
+    @app.post("/testsets/{name:path}/publish", status_code=201)
+    def publish(name: str, request: Request, who: Principal = Depends(REVIEW)) -> dict:
+        ts = _write("testset.publish", name, request, who, lambda: testsets.publish(name))
+        db.save_testset(eng, ts)
+        auth.audit(
+            eng,
+            who,
+            "testset.published",
+            f"{ts.name}@v{ts.version}",
+            ip=auth.client_ip(request),
+            detail={"checksum": ts.checksum},
+        )
+        return {"name": ts.name, "version": ts.version, "checksum": ts.checksum}
+
+    app.include_router(read)
+    harden(
+        app,
+        service="evalcore",
+        llm_paths={"/runs"},
+        required_secrets=["EVAL_JWT_SECRET", "EVAL_BFF_SECRET", "DATABASE_URL"],
+        require_service_key=False,
+    )
+    # ------------------------------------------------------------------ docs behind auth (prod)
+    if ssrf.is_prod():  # harden() removed the public /docs and /openapi.json; re-add it signed-in
+        SIGNED_IN = auth.require(eng, "read", allow_anonymous=False)
+
+        @app.get("/openapi.json", include_in_schema=False)
+        def openapi(who: Principal = Depends(SIGNED_IN)) -> dict:
+            return app.openapi()
 
     return app

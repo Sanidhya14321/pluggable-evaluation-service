@@ -185,6 +185,45 @@ def review(
     return ts
 
 
+def reject(name: str, case_ids: list[str], root: Path | None = None) -> TestSet:
+    """Drop cases from the draft (a reviewer's 'reject'). The published versions are untouched."""
+    ts = load_draft(name, root)
+    known = {c.id for c in ts.cases}
+    if unknown := set(case_ids) - known:
+        raise TestSetError(f"unknown case ids: {sorted(unknown)}")
+    ts = ts.model_copy(update={"cases": [c for c in ts.cases if c.id not in set(case_ids)]})
+    save_draft(ts, root)
+    return ts
+
+
+EDITABLE = ("input", "expected", "tags")
+
+
+def edit_case(
+    name: str, case_id: str, changes: dict[str, Any], root: Path | None = None
+) -> TestSet:
+    """Change one case in the draft, forking the latest published version first when there is
+    no draft (published sets never change). The edited case is unreviewed again."""
+    if bad := set(changes) - set(EDITABLE):
+        raise TestSetError(f"only {EDITABLE} can be edited, not {sorted(bad)}")
+    if not has_draft(name, root):
+        fork(name, root)
+    ts = load_draft(name, root)
+    if case_id not in {c.id for c in ts.cases}:
+        raise TestSetError(f"unknown case id: {case_id}")
+    cases = [
+        c.model_copy(
+            update={**changes, "reviewed": False, "reviewed_by": None, "reviewed_hash": None}
+        )
+        if c.id == case_id
+        else c
+        for c in ts.cases
+    ]
+    ts = TestSet.model_validate(ts.model_copy(update={"cases": cases}).model_dump())
+    save_draft(ts, root)
+    return ts
+
+
 def _refuse_unpublishable(name: str, draft: TestSet, root: Path | None) -> str:
     """Raise the reason `draft` cannot be published; else return its checksum."""
     if not draft.cases:

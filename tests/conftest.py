@@ -27,6 +27,21 @@ def publish_set(ts_root):
 
 
 @pytest.fixture
+def allow_stub_targets(monkeypatch):
+    """Allowlist the fake target http://stub and resolve it to a public address (no DNS)."""
+    monkeypatch.setenv("EVAL_TARGET_ALLOWLIST", "http://stub:80")
+    monkeypatch.setattr("common.ssrf._resolve", lambda host, port: ["93.184.216.34"])
+
+
+def auth_headers(engine, role: str = "runner") -> dict[str, str]:
+    """A real API key for `role` (stored hashed, as in production)."""
+    from evalcore import auth
+
+    key, _ = auth.create_key(engine, name=f"test-{role}", role=role, created_by="test")
+    return {"Authorization": f"Bearer {key}"}
+
+
+@pytest.fixture
 def stub_plugin_env(monkeypatch, tmp_path, ts_root):
     """Register tests.fakes:plugin as the only installed plugin and give it thresholds."""
     from importlib.metadata import EntryPoint
