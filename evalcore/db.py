@@ -4,9 +4,10 @@ SQLite locally; Postgres when DATABASE_URL points at one (postgres:// URLs are n
 
 import json
 import os
-from datetime import datetime
+from datetime import UTC, datetime
 
-from sqlalchemy import Engine, UniqueConstraint
+from sqlalchemy import Engine, UniqueConstraint, text
+from sqlalchemy.engine import make_url
 from sqlmodel import Field, Session, SQLModel, create_engine, select
 
 from evalcore.models import TestSet
@@ -83,12 +84,61 @@ def normalize_url(url: str) -> str:
     return url
 
 
-def get_engine(url: str | None = None) -> Engine:
+class AuditEvent(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    occurred_at: datetime
+    actor: str
+    action: str
+    subject: str
+
+
+def audit(engine: Engine, actor: str, action: str, subject: str) -> None:
+    with Session(engine) as session:
+        session.add(
+            AuditEvent(occurred_at=datetime.now(UTC), actor=actor, action=action, subject=subject)
+        )
+        session.commit()
+
+
+def get_engine(url: str | None = None, *, migrate: bool = False) -> Engine:
     """Engine for DATABASE_URL (default local SQLite); creates tables if missing."""
     url = normalize_url(url or os.environ.get("DATABASE_URL", DEFAULT_URL))
     kwargs = {"connect_args": {"check_same_thread": False}} if url.startswith("sqlite") else {}
     engine = create_engine(url, **kwargs)
-    SQLModel.metadata.create_all(engine)
+    if not (migrate or os.getenv("EVAL_PRODUCTION") == "1"):
+        SQLModel.metadata.create_all(engine)
+        return engine
+    parsed = make_url(url)
+    if parsed.get_backend_name() != "postgresql" or parsed.query.get("sslmode") not in {
+        "require",
+        "verify-ca",
+        "verify-full",
+    }:
+        raise RuntimeError("Evalcore production storage requires Postgres with TLS")
+    engine = engine.execution_options(schema_translate_map={None: "evalcore"})
+    with engine.begin() as conn:
+        if migrate:
+            conn.execute(text("SELECT pg_advisory_xact_lock(420001)"))
+            SQLModel.metadata.create_all(conn)
+            conn.execute(
+                text(
+                    "CREATE TABLE IF NOT EXISTS evalcore.deployment_schema_version "
+                    "(version integer PRIMARY KEY)"
+                )
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO evalcore.deployment_schema_version VALUES (1) "
+                    "ON CONFLICT DO NOTHING"
+                )
+            )
+        elif (
+            conn.scalar(
+                text("SELECT version FROM evalcore.deployment_schema_version WHERE version = 1")
+            )
+            != 1
+        ):
+            raise RuntimeError("Run the production schema migration before deploying evalcore")
     return engine
 
 

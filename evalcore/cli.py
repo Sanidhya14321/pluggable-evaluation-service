@@ -3,9 +3,11 @@ Exit codes: 0 ok/certified · 1 not certified · 2 config/usage error."""
 
 import getpass
 import json
+import os
 from pathlib import Path
 from typing import Annotated
 
+import httpx
 import typer
 
 from evalcore import db, registry, release, report, runner, testsets
@@ -104,8 +106,21 @@ def release_cmd(
         m = release.load_manifest(manifest)
     except release.ReleaseError as exc:
         _fail(str(exc))
-    rec = release.run_release(db.get_engine(db_url), m, seed=seed, force=force_rerun)
-    rel = release.release_dict(rec)
+    if base := os.getenv("EVAL_REMOTE_API"):
+        try:
+            response = httpx.post(
+                f"{base.rstrip('/')}/releases",
+                json=m.model_dump(),
+                headers={"Authorization": f"Bearer {os.environ['EVAL_RUNNER_API_KEY']}"},
+                timeout=5400,
+            )
+            response.raise_for_status()
+            rel = response.json()
+        except (httpx.HTTPError, KeyError, ValueError) as exc:
+            _fail(f"remote certification failed ({type(exc).__name__})")
+    else:
+        rec = release.run_release(db.get_engine(db_url), m, seed=seed, force=force_rerun)
+        rel = release.release_dict(rec)
     if out:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(rel, indent=2) + "\n")

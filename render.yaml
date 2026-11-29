@@ -1,110 +1,36 @@
-# Render Blueprint: evalcore API + echo target (+ a faulty echo target for the live
-# not-certified demo) + Postgres. Deploy: Render dashboard → New → Blueprint → this repo.
 services:
   - type: web
     name: evalcore-api
     runtime: docker
+    branch: main
     dockerfilePath: ./deploy/evalcore.Dockerfile
     dockerContext: .
     plan: free
+    region: oregon
+    autoDeployTrigger: "off"
     healthCheckPath: /health
     envVars:
-      - fromGroup: llm
-      - key: DATABASE_URL
-        fromDatabase:
-          name: evalcore-db
-          property: connectionString
+      - key: EVAL_PRODUCTION
+        value: "1"
       - key: EVAL_SEED
         value: "42"
-
-  - type: web
-    name: echo-target
-    runtime: docker
-    dockerfilePath: ./apps/echo_target/Dockerfile
-    dockerContext: ./apps/echo_target
-    plan: free
-    healthCheckPath: /health
-    envVars:
-      - key: ECHO_VERSION
-        value: "1.0.0"
-
-  - type: web
-    name: echo-target-faulty
-    runtime: docker
-    dockerfilePath: ./apps/echo_target/Dockerfile
-    dockerContext: ./apps/echo_target
-    plan: free
-    healthCheckPath: /health
-    envVars:
-      - key: ECHO_FAULT
-        value: "1"
-      - key: ECHO_VERSION
-        value: "1.0.0-faulty"
-
-  - type: web
-    name: rag-bot
-    runtime: docker
-    dockerfilePath: ./apps/rag_bot/Dockerfile
-    dockerContext: .            # needs data/policies; model + index are baked in at build time
-    plan: starter               # torch + bge-small need ~600 MB RAM; free (512 MB) is too tight
-    healthCheckPath: /health
-    envVars:
-      - fromGroup: llm
-
-  - type: web
-    name: ml-target
-    runtime: docker
-    dockerfilePath: ./apps/ml_target/Dockerfile
-    dockerContext: .            # needs scripts/data/fetch_adult.py; models are trained at build time
-    plan: free
-    healthCheckPath: /health
-
-  - type: web
-    name: chat-bot
-    runtime: docker
-    dockerfilePath: ./apps/chat_bot/Dockerfile
-    dockerContext: .            # needs scripts/data/fetch_banking_data.py + data/banking; gate baked in
-    plan: starter               # torch + bge-small need ~600 MB RAM; free (512 MB) is too tight
-    healthCheckPath: /health
-    envVars:
-      - fromGroup: llm
-
-  - type: web
-    name: assistant
-    runtime: docker
-    dockerfilePath: ./apps/assistant/Dockerfile
-    dockerContext: ./apps/assistant
-    plan: free
-    healthCheckPath: /health
-    envVars:
-      - fromGroup: llm
-      - key: RAG_URL
-        fromService: {type: web, name: rag-bot, property: hostport}
-      - key: CHAT_URL
-        fromService: {type: web, name: chat-bot, property: hostport}   # /v1 added by config
-      - key: ML_URL
-        fromService: {type: web, name: ml-target, property: hostport}
-      - key: ASSISTANT_DATABASE_URL
-        fromDatabase: {name: evalcore-db, property: connectionString}
-
-envVarGroups:
-  # ONE LLM configuration for the whole application (see .env.example). Fill the two keys in
-  # the Render dashboard (Env Groups → llm); nothing secret is in this file.
-  - name: llm
-    envVars:
-      - key: LLM_MODEL
-        value: gemini-3.5-flash-lite
+      - key: DATABASE_URL
+        sync: false
+      - key: TARGET_ALLOWLIST
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: INTERNAL_SERVICE_KEY
+        sync: false
+      - key: EVAL_READER_API_KEY
+        sync: false
+      - key: EVAL_RUNNER_API_KEY
+        sync: false
       - key: LLM_BASE_URL
-        value: https://generativelanguage.googleapis.com/v1beta/openai
+        sync: false
+      - key: LLM_MODEL
+        sync: false
       - key: LLM_API_KEY
         sync: false
-      - key: LLM_API_KEY_FALLBACK
-        sync: false
       - key: LLM_SEED
-        value: ""               # Gemini rejects `seed`
-      - key: LLM_MIN_INTERVAL_S
-        value: "4.2"            # free-tier pacing
-
-databases:
-  - name: evalcore-db
-    plan: free
+        value: ""

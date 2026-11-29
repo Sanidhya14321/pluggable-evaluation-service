@@ -1,26 +1,33 @@
-# evalcore-api: FastAPI + report UI. Plugins are installed alongside the core and found via
-# entry points; published test sets and thresholds ship in the image and are mirrored into
-# the database at startup (so an empty Postgres is seeded automatically).
-FROM python:3.11-slim
-
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PORT=8000 \
-    EVAL_WEB_DIR=/app/web \
-    EVAL_TESTSETS_DIR=/app/testsets \
-    EVAL_CONFIGS_DIR=/app/configs/thresholds
-
+FROM python:3.11-slim AS build
+ENV PATH=/opt/venv/bin:$PATH
+ENV OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY evalcore ./evalcore
 COPY plugins ./plugins
-RUN pip install --no-cache-dir ".[postgres]"
+RUN python -m venv /opt/venv && pip install --no-cache-dir ".[postgres,ml]"
+COPY scripts/data/fetch_adult.py ./scripts/data/fetch_adult.py
+COPY apps/ml_target/config.yaml ./apps/ml_target/
+COPY apps/ml_target/ml_target ./apps/ml_target/ml_target
+RUN pip install --no-cache-dir --target /build-deps --no-deps scikit-learn==1.9.1 \
+    scipy threadpoolctl joblib narwhals cloudpickle
+RUN python scripts/data/fetch_adult.py \
+ && PYTHONPATH=/build-deps:apps/ml_target python -m ml_target.data
 
-COPY web ./web
+FROM python:3.11-slim
+ENV PATH=/opt/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    PORT=8000 EVAL_WEB_DIR=/app/web EVAL_TESTSETS_DIR=/app/testsets \
+    EVAL_CONFIGS_DIR=/app/configs/thresholds
+WORKDIR /app
+RUN useradd --create-home --uid 10001 app && chown app /app
+COPY --from=build /opt/venv /opt/venv
+COPY --from=build /app/.cache/ml /app/.cache/ml
+COPY evalcore ./evalcore
+COPY plugins ./plugins
+COPY web/templates ./web/templates
 COPY configs ./configs
 COPY testsets ./testsets
-
-RUN useradd --create-home app && chown -R app /app
+COPY deploy/neon/migrate.py ./deploy/neon/migrate.py
 USER app
 EXPOSE 8000
-CMD ["sh", "-c", "uvicorn evalcore.api:create_app --factory --host 0.0.0.0 --port ${PORT} --proxy-headers"]
+CMD ["sh", "-c", "exec uvicorn evalcore.api:create_app --factory --host 0.0.0.0 --port ${PORT} --proxy-headers"]

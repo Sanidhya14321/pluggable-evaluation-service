@@ -17,7 +17,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 from sqlalchemy import Engine
 
-from evalcore import db, registry, release, report, runner, testsets
+from evalcore import db, registry, release, report, runner, security, testsets
 from evalcore.models import TargetConfig
 
 WEB_DIR = Path(os.environ.get("EVAL_WEB_DIR", Path(__file__).resolve().parents[1] / "web"))
@@ -47,8 +47,10 @@ def sync_testsets(engine: Engine, root: Path | None = None) -> int:
 
 def create_app(engine: Engine | None = None) -> FastAPI:
     eng = engine or db.get_engine()
-    sync_testsets(eng)
+    if not security.production():
+        sync_testsets(eng)
     app = FastAPI(title="evalcore")
+    security.configure(app)
     templates = Jinja2Templates(directory=str(WEB_DIR / "templates"))
 
     def _loaded(run_id: str):
@@ -77,7 +79,8 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     # ------------------------------------------------------------------ JSON
     @app.get("/health")
     def health() -> dict:
-        return {"ok": True}
+        sha = os.getenv("RENDER_GIT_COMMIT")
+        return {"ok": True, "git_sha": sha} if sha else {"ok": True}
 
     @app.get("/plugins")
     def plugins() -> list[dict]:
@@ -104,6 +107,8 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             )
         except runner.ConfigError as exc:
             raise HTTPException(400, str(exc)) from exc
+        if security.production():
+            db.audit(eng, "runner", "run", out.run.id)
         return report.build(out.run, out.results)
 
     @app.get("/runs")
@@ -130,6 +135,21 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         rec = release.load_release(eng, release_id)
         if rec is None:
             raise HTTPException(404, f"release {release_id} not found")
+        return release.release_dict(rec)
+
+    @app.post("/releases", status_code=201)
+    def create_release(manifest: release.Manifest) -> dict:
+        if not security.production():
+            raise HTTPException(404, "Remote certification is disabled")
+        if len(manifest.components) > 12 or any(c.thresholds for c in manifest.components):
+            raise HTTPException(400, "Use bundled thresholds and up to 12 components")
+        try:
+            for c in manifest.components:
+                security.authorize_target(TargetConfig(url=c.target, version=c.target_version))
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        rec = release.run_release(eng, manifest, force=True)
+        db.audit(eng, "runner", "release", rec.id)
         return release.release_dict(rec)
 
     @app.get("/releases")

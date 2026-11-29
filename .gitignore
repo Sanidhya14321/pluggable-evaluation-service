@@ -34,3 +34,11 @@ data/real/policies/GL-*.md
 
 # Option C model artefacts: rebuilt by `python -m ml_target.train` (baked into the image)
 apps/ml_target/models/
+
+# Next.js frontend
+web/node_modules/
+web/.next/
+web/.vercel/
+web/.env*
+web/playwright-report/
+web/test-results/
