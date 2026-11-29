@@ -56,9 +56,10 @@ def test_run_level_summary_records_min_and_max():
     assert d.checks[0].threshold == {"min": 1.0, "max": 5.0}
 
 
-def test_reported_check_without_bounds_has_no_threshold():
-    d = decide.decide([_Row("pass", 3.0)], {}, {"c": "run"}, seed=42)
-    assert d.checks[0].threshold is None
+def test_pass_fail_gate_records_an_empty_threshold_not_none():
+    """{} = recorded, no numeric bound; None is reserved for decisions made before Part 6."""
+    d = decide.decide([_Row("pass", 3.0)], {"c": {"required": True}}, {"c": "run"}, seed=42)
+    assert d.checks[0].threshold == {}
 
 
 def test_old_decisions_without_threshold_still_load():

@@ -8,7 +8,7 @@ import yaml
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-from evalcore import db, release, testsets
+from evalcore import db, release, report, testsets
 from evalcore.cli import app as cli
 from evalcore.models import Case
 
@@ -153,6 +153,28 @@ def test_release_page_links_each_component_to_its_run(env):
     assert c.get(f"/releases/{rec.id}").json()["certified"] is True
     assert rec.id in c.get("/ui/releases").text
     assert c.get("/ui/releases/nope").status_code == 404
+
+
+def test_release_json_links_failing_checks_and_run_facts(env):
+    """The release view names each component's failing checks (click 1 → check, click 2 →
+    case) and carries the run's test-set checksum and times, read from the stored run."""
+    from evalcore.api import create_app
+
+    eng = db.get_engine()
+    rec = release.run_release(
+        eng, manifest(env, [comp("g", "good"), comp("b", "bad", required=False)])
+    )
+    c = TestClient(create_app(eng))
+    comps = {x["name"]: x for x in c.get(f"/releases/{rec.id}").json()["components"]}
+    assert comps["g"]["failing_checks"] == []
+    assert comps["b"]["failing_checks"] == [
+        {"name": "x_positive", "status": "fail", "required": True}
+    ]
+    run = report.load(eng, comps["b"]["run_id"])[0]
+    assert comps["b"]["run"]["testset_checksum"] == run.testset_checksum
+    assert comps["b"]["run"]["started_at"] == run.started_at.isoformat()
+    assert c.get("/releases").json()[0]["components"][0]["run"] is not None
+    assert c.get("/releases/nope").status_code == 404
 
 
 def test_manifest_expands_env_vars_and_refuses_unset_ones(env, monkeypatch):

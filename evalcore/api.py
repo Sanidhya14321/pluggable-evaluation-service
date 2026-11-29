@@ -168,11 +168,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     @app.get("/releases")
     def releases() -> list[dict]:
-        return [release.release_dict(r) for r in release.list_releases(eng)]
+        return [release.release_view(eng, r) for r in release.list_releases(eng)]
 
     @app.get("/releases/{release_id}")
     def get_release(release_id: str) -> dict:
-        return _release(release_id)
+        rec = release.load_release(eng, release_id)
+        if rec is None:
+            raise HTTPException(404, f"release {release_id} not found")
+        return release.release_view(eng, rec)
 
     @app.get("/ui/releases", response_class=HTMLResponse)
     def ui_releases(request: Request):

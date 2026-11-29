@@ -28,6 +28,17 @@ fmt:
 	$(VENV)/bin/ruff check --fix .
 	$(VENV)/bin/ruff format .
 
+# ---- Frontend (web/: Next.js; talks to evalcore at EVALCORE_URL, default :8000) ----
+.PHONY: web-install web-dev web-check web-api-types
+web-install:
+	cd web && npm ci
+web-dev:                          # needs `make serve` (evalcore on :8000) in another shell
+	cd web && npm run dev
+web-check:                        # typecheck + eslint (no HTML sinks) + vitest + production build
+	cd web && npm run check && npm run build
+web-api-types:                    # regenerate web/lib/openapi.d.ts after an API change
+	cd web && EVALCORE_PYTHON=$(abspath $(PY)) npm run gen:api
+
 serve:
 	$(VENV)/bin/uvicorn evalcore.api:create_app --factory --reload --port 8000
 

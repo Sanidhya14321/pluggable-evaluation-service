@@ -758,3 +758,57 @@ held-out runs.
   doesn't call, record their pinned model id. `Run.llm_model` and the report header then name
   it (rule 9 and R32), cached answer or not. Runs recorded before this change show
   `llm_model = None`, and their judge model is named only in the check reasons.
+
+## Part 6 step 2: the frontend (`web/`)
+
+### Decisions
+- **What the core gives the UI, so the UI never computes a metric.** These are app-agnostic
+  additions; core-guardian reviews them.
+  - `CheckSummary.threshold` is the threshold in force at decision time. `{}` means a
+    pass/fail gate with no numeric bound. `null` means the run was decided before thresholds
+    were recorded, and the UI says "not recorded".
+  - `Verdict.data` is optional structured evidence: the table a reason was written from
+    (pass/fail only, finite JSON, ≤ 64 KB). It is stored in `Result.data_json` and added to
+    existing databases by `db.add_missing_columns`, an additive migration that only adds
+    nullable columns.
+  - `release_view` adds each component's test-set checksum, run times and failing checks,
+    read from the stored run.
+  - `check_view` adds the input, expected and output of up to 50 failing cases.
+- **The latency/TTFT chart plots every sample, sorted, with the API's p50/p95 as reference
+  lines.** It does no binning or averaging in the browser.
+- **Server components for every read-only page.** The browser never calls evalcore. The
+  assistant playground goes through route handlers in `web/app/api/assistant/` (a
+  backend-for-frontend), which bound the input: ≤ 30 user/assistant messages of ≤ 4,000
+  characters, no client-sent system prompt, trace ids by pattern, no redirects, timeouts.
+- **Charts** (Recharts) load through `next/dynamic`, so pages without a chart never download
+  them. Each chart is `aria-hidden` and paired with a real data table.
+
+### Assumptions
+- **Review and publish stay off HTTP until reviewer sign-in exists (step 3).** Adding
+  unauthenticated write endpoints would recreate the A01 gap in `docs/SECURITY.md`. A test
+  asserts that no such route exists.
+- **The test-set source badge shows the values the data holds: `human` or `llm`.** The
+  `dataset` label from the brief is supported, but no case uses it today.
+- **OpenAPI types cover paths, parameters and request bodies.** Most responses are plain
+  dicts in FastAPI, so zod is what types and validates response bodies.
+- **Pinned TypeScript 5.9.3, not 7.0.** 7.0 is the native compiler, and Next's type check
+  uses the TypeScript JS API.
+- **Pinned eslint 9.** eslint-config-next's plugins do not yet declare eslint 10 support.
+
+### JS budget (measured, not met everywhere)
+Measured with Chrome over CDP against `next start`; this is compressed bytes on the wire.
+
+| Page | JS |
+|---|---|
+| Dashboard, run, case, review, playground | 201–204 KB |
+| Check pages with a chart | ~335 KB |
+
+- Most of the base is framework: about 150 KB gzipped for react-dom plus the Next runtime.
+- The extra on chart pages is Recharts, which the brief names. It is code-split and loads
+  after first paint.
+- Going below ~200 KB on chart pages would need a lighter chart library or hand-drawn SVG.
+  That is recorded here as a deviation, not hidden.
+
+### Fixed along the way
+- **`testsets.names()` only listed top-level directories.** API startup therefore mirrored
+  only `echo` into the database. It now finds nested sets (`rag/policies`).

@@ -128,11 +128,13 @@ class CheckSummary(BaseModel):
     threshold: dict[str, float] | None = None
 
 
-def threshold_of(cfg: dict[str, Any], level: str) -> dict[str, float] | None:
+def threshold_of(cfg: dict[str, Any], level: str) -> dict[str, float]:
+    """{} means "recorded: no numeric bound" (the check's own pass/fail decides); None on a
+    CheckSummary means the decision predates recording thresholds."""
     out = {k: float(cfg[k]) for k in ("min", "max", "min_pass_rate") if k in cfg}
     if level == "case":
         out.setdefault("min_pass_rate", 1.0)  # the default applied by summarize_case_level
-    return out or None
+    return out
 
 
 class Decision(BaseModel):

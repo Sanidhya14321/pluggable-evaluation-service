@@ -16,7 +16,7 @@ COPY evalcore ./evalcore
 COPY plugins ./plugins
 RUN pip install --no-cache-dir ".[postgres]"
 
-COPY web ./web
+COPY web/templates ./web/templates
 COPY configs ./configs
 COPY testsets ./testsets
 

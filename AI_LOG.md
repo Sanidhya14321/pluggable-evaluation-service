@@ -1026,3 +1026,55 @@
     `sha256(conversation)`. They are guessable, and read/delete needs no auth (an IDOR). The
     playground's `innerHTML` leaves `tid` unescaped. rag_bot echoes upstream LLM error text in
     its 502/503 bodies.
+
+### ui: step 2: the frontend (web/, Next.js)
+- **Prompt:** the Part 6 brief, step 2: a Next.js App Router app (TypeScript strict), with
+  - Tailwind and Radix,
+  - TanStack Query,
+  - an openapi-typescript client,
+  - Recharts,
+  - zod at the edge,
+  - seven pages,
+  - plugin views with a generic fallback,
+  - accessibility, responsiveness and a performance budget.
+- **Built:**
+  - **Core additions (app-agnostic):** `CheckSummary.threshold`, optional `Verdict.data`
+    (stored in `Result.data_json` through an additive migration), `release_view`,
+    `check_view`, and read-only catalog and draft endpoints.
+  - **ML plugin:** fills `data` with its reliability, group and PSI tables.
+  - **Builtin latency/TTFT checks:** carry their samples.
+  - **`web/`:** all seven pages, 34 vitest tests, and an eslint rule against HTML sinks.
+- **What the AI got wrong, and how it was caught:**
+  - **The worktree came from a stale base.** It was cut 25 commits behind main
+    (`evalcore/release.py` was missing). Caught when a file read failed; rebased before any
+    Step 2 code.
+  - **App vocabulary in core.** My docstring in `testsets.py` used the word "refusal". The
+    architecture test caught it.
+  - **"Threshold not recorded" was untrue for pass/fail gates.** Core returned `None` both
+    for "no numeric bound" and for "run predates recording". Caught by reading the run-page
+    screenshot (`consistent_model`). Fixed with `{}` versus `null`, plus a test.
+  - **A first "mobile" check proved nothing.** Headless Chrome on macOS has a 500px minimum
+    window, so `--window-size=375` screenshots were crops of a 500px layout. Caught by
+    measuring `innerWidth` with a probe page. Re-measured with Playwright at a true 375px:
+    all 14 pages fit.
+  - **The real mobile bug.** Grids with only `md:`/`lg:` columns use an implicit `auto`
+    column at small widths, which grows to the longest URL. Fixed with a base `grid-cols-1`
+    and `minmax(0,…)` columns.
+  - **Seeding first ran from the wrong place.** Its ML runs errored, because the dataset path
+    resolves against the code's repo root (the worktree, with no `.cache`). The runner
+    reported every check as `error`, as it should, and the seed was redone with the data
+    linked.
+  - **The JS budget is not met on chart pages.** They are ~335 KB because of Recharts; the
+    base is ~201 KB, mostly framework. Recorded as a deviation in TECHNICAL.md, not claimed
+    as met.
+- **Found, not caused:**
+  - `testsets.names()` missed nested sets, so API startup mirrored only `echo`. Fixed.
+  - `tests/apps/rag_bot/test_multi_corpus.py::test_real_chunks_use_slug_ids_and_breadcrumbs`
+    requires the locally fetched GitLab pages (`GL-001`), although its docstring says it
+    holds "either way". It fails in any clean checkout. Not fixed here.
+- **Verified:**
+  - On a snapshot of the real DB with a release reusing 6 real runs, all 19 failing checks
+    on the release page open (click 1), and all 10 case-level ones reach a failing case
+    (click 2).
+  - Every check page of the 6 runs renders, and every N/A check shows its reason.
+  - The review queue disables Publish with the core's exact reason.

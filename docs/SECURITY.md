@@ -147,6 +147,27 @@ Checked in the code on 2026-11-30:
 - **S6 (verify):** pip-audit, npm audit, Dependabot, bandit, eslint-security, gitleaks,
   Playwright plus axe, Lighthouse and a ZAP baseline. Results get recorded here.
 
+## 5a. Progress log
+
+**S2 (frontend) done, 2026-12-01.** This changes the current state of these rows:
+- **A01:** review and publish are still not over HTTP. The new endpoints are read-only:
+  `/testsets/catalog` and `/testsets/{name}/draft`. A test asserts that POSTs to review,
+  publish or draft are 404/405. The review queue UI is read-only until S3.
+- **A05 XSS and LLM05:**
+  - The new frontend renders answers, chunks, transcripts and JSON as React text only.
+  - eslint fails the build on `dangerouslySetInnerHTML`, `innerHTML`/`outerHTML` and
+    `insertAdjacentHTML`.
+  - Citations come from the structured `citations` array.
+  - A unit test renders `<img onerror>`/`<script>` in an answer and asserts that no element
+    is created.
+  - The old `playground.html` (the `tid` sink) is still served by the assistant. It is
+    replaced by `/playground` and gets removed or escaped in S5.
+- **LLM10 (partial):**
+  - The browser reaches the assistant only through the BFF route `/api/assistant/chat`.
+    That route enforces ≤ 30 user/assistant messages of ≤ 4,000 characters, a 200 KB body,
+    no client-sent `system` role, a trace-id pattern, `redirect: "error"` and timeouts.
+  - Rate limits and authentication on it are still S3/S4.
+
 ## 6. Assumptions
 
 - "Current edition" means OWASP Top 10:**2025** and LLM Top 10 **2025**, the latest

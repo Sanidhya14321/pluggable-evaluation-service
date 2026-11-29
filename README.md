@@ -365,9 +365,40 @@ The API is published on `localhost:9100` (UI at `/ui/runs`), and the targets on 
     Hugging Face on first use by rag_bot and chat_bot;
   - the real-world corpus (`make fetch-real`) is optional.
 
+## Frontend (`web/`, Next.js)
+A Next.js app (App Router, TypeScript strict) for releases, run reports, test-set review and
+the assistant playground, built to be deployed on Vercel (project root `web/`). It holds no
+business logic: every number comes from the evalcore API, and every response is validated
+with zod (`web/lib/schemas.ts`) before it is rendered.
+```bash
+make serve                       # evalcore on :8000 (another shell)
+make web-install && make web-dev # http://localhost:3000; EVALCORE_URL / ASSISTANT_URL: web/.env.example
+make web-check                   # typecheck, eslint (no HTML sinks), vitest, production build
+```
+- **Two clicks:** release → a component's failing check (click 1) → a failing case (click 2).
+- **Honesty:**
+  - N/A renders as "N/A — reason", never as 0 or an empty cell;
+  - errors look like failures;
+  - the 95% CI bar with its threshold marker and the low-confidence pill are always shown;
+  - latency appears only as p50/p95.
+- **Plugin views** (`web/components/plugins/<name>/`) are picked by the plugin name from the
+  API:
+  - RAG: retrieved chunks with the gold chunks highlighted, and citations linked to the
+    chunk text;
+  - ML: reliability curve, per-group TPR / selection rate, PSI per feature with its bands;
+  - chat and assistant: the transcript with per-turn labels, route and TTFT.
+
+  An unknown plugin falls back to the generic views, so it needs no frontend change.
+- **Review queue** (`/testsets/<name>/review`): one case at a time with keyboard shortcuts.
+  Publishing stays disabled, showing the core's own reason, until every case is reviewed.
+  Approve, edit, reject and publish need reviewer sign-in, which arrives with Part 6 step 3;
+  until then the queue is read-only.
+- **Types:** `make web-api-types` regenerates `web/lib/openapi.d.ts` from the FastAPI schema.
+
 ## How to run tests
 ```bash
 make lint test
+make web-check
 ```
 - `tests/test_architecture.py` fails the build if `evalcore/` imports from `plugins/` or
   `apps/`, or uses app vocabulary (chunk, conversation, auc, refusal).
