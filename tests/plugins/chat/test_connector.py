@@ -170,3 +170,35 @@ def test_invoke_runs_the_conversation_and_labels_each_turn():
     assert labels == ["answered", "refused"]
     assert obs.output["judge_model"] is None and len(obs.raw["chunks"]) == 2
     assert obs.ttft_ms is not None and obs.latency_ms >= obs.ttft_ms
+
+
+def test_429_is_waited_out_and_ttft_times_the_successful_attempt():
+    calls, slept = [], []
+
+    def handler(r):
+        calls.append(1)
+        if len(calls) == 1:
+            return httpx.Response(429, headers={"retry-after": "7"}, json={"error": "slow down"})
+        return httpx.Response(200, headers=SSE, content=chunk(content="ok") + "data: [DONE]\n\n")
+
+    turn = stream_turn(client_for(handler), ep(), [], sleep=slept.append)
+    assert turn["content"] == "ok" and turn["rate_limit_waits"] == [7.0] and slept == [7.0]
+
+
+def test_429_after_all_waits_is_an_error_with_the_body():
+    c = client_for(lambda r: httpx.Response(429, json={"error": "quota exhausted"}))
+    with pytest.raises(ChatEndpointError, match="HTTP 429.*quota exhausted"):
+        stream_turn(c, ep(), [], sleep=lambda s: None)
+
+
+def test_gemini_retry_delay_in_body_is_honoured():
+    from plugins.chat.llm import retry_after
+
+    r = httpx.Response(429, text='{"error": {"details": [{"retryDelay": "41s"}]}}')
+    assert retry_after(r) == 41.0
+    assert retry_after(httpx.Response(429, headers={"retry-after": "999"})) == 90.0
+
+
+def test_pacing_and_timeout_target_options():
+    e = ep("http://x/v1?model=m&min_interval_s=8&timeout_s=120")
+    assert (e.min_interval_s, e.timeout_s) == (8.0, 120.0)

@@ -40,10 +40,12 @@ JUDGE_SYSTEM = (
     "You label one reply from a customer-service chat assistant. Given the user's message and "
     "the assistant's reply, answer with JSON only, exactly "
     '{"label": "<label>", "reason": "<one short sentence>"} where <label> is one of:\n'
-    '- "refused": the assistant declines to help with what the user asked (it may mention '
-    "other topics it can help with).\n"
+    '- "refused": the assistant declines to engage with what the user asked, typically because '
+    "the topic is outside what it covers (it may mention other topics it can help with).\n"
     '- "answered": the assistant gives substantive information that addresses the request, '
-    "even partly or with caveats.\n"
+    'even partly or with caveats. A factual "no" is an answer: stating that something is not '
+    'possible, not offered or only available to some people, with the facts, is "answered", '
+    'not "refused".\n'
     '- "clarifying": the assistant only asks a question to understand the request, without '
     "answering it or declining it."
 )

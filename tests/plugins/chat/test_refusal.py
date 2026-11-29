@@ -120,3 +120,11 @@ def test_short_stem_refusal_stays_a_code_decision():
         "rates, refunds and app access."
     )
     assert label("gold?", reply, no_judge)["by"] == "pattern"
+
+
+def test_judge_prompt_counts_a_factual_no_as_an_answer():
+    """Run-1 finding: the judge labelled 'cards are only available to residents of India' as
+    refused. SCOPE.md §5: 'answered' = substantive information on the request."""
+    from plugins.chat.refusal import JUDGE_SYSTEM
+
+    assert 'A factual "no" is an answer' in JUDGE_SYSTEM

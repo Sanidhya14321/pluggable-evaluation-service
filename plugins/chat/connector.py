@@ -6,7 +6,9 @@ Target URL: the base URL including the API version path, plus query settings, e.
     https://generativelanguage.googleapis.com/v1beta/openai?model=gemini-x&api_key_env=GEMINI_KEY
 Query (or target.params): model (required), api_key_env (NAME of an env var, never the key),
 temperature (default 0), seed (default EVAL_SEED), max_tokens, header=Name:Value (repeatable;
-target.headers are added too).
+target.headers are added too), timeout_s (default target.timeout_s), min_interval_s (pause
+between requests, for rate-limited endpoints; default 0). A 429 is waited out per Retry-After
+(up to 3 times, ≤ 90 s each) and TTFT is timed from the attempt that succeeded.
 
 One case = one conversation driven by the seeded simulator. Per assistant turn it records the
 full text, ttft_ms (request sent → first NON-EMPTY content delta), total_ms, and the raw `data:`
@@ -26,7 +28,7 @@ from urllib.parse import parse_qs, urlsplit, urlunsplit
 import httpx
 
 from evalcore.models import Case, Observation, TargetConfig
-from plugins.chat.llm import PinnedLLM
+from plugins.chat.llm import PinnedLLM, retry_after
 from plugins.chat.refusal import Judge, label
 from plugins.chat.simulator import Simulator
 
@@ -44,6 +46,7 @@ class Endpoint:
     seed: int | None = None
     max_tokens: int | None = None
     timeout_s: float = 30.0
+    min_interval_s: float = 0.0
 
     def public(self) -> dict[str, Any]:
         """What is safe to store as evidence: header names, never values."""
@@ -53,6 +56,8 @@ class Endpoint:
             "temperature": self.temperature,
             "seed": self.seed,
             "max_tokens": self.max_tokens,
+            "timeout_s": self.timeout_s,
+            "min_interval_s": self.min_interval_s,
             "header_names": sorted(self.headers),
         }
 
@@ -81,7 +86,8 @@ def endpoint(target: TargetConfig) -> Endpoint:
         temperature=float(one.get("temperature", 0)),
         seed=None if seed in ("", "none") else int(seed),
         max_tokens=int(one["max_tokens"]) if one.get("max_tokens") else None,
-        timeout_s=target.timeout_s,
+        timeout_s=float(one.get("timeout_s") or target.timeout_s),
+        min_interval_s=float(one.get("min_interval_s") or 0),
     )
 
 
@@ -124,13 +130,39 @@ def _parse_sse(lines, clock: Callable[[], float], t0: float) -> dict[str, Any]:
     return {"content": "".join(parts), "ttft_ms": ttft, "hint_guardrail": hint, "chunks": raw}
 
 
-def stream_turn(client: httpx.Client, ep: Endpoint, messages, clock=time.perf_counter) -> dict:
-    """One assistant turn: {content, ttft_ms, total_ms, streamed, hint_guardrail, chunks}."""
+MAX_429_WAITS = 3
+_LAST_CALL: dict[str, float] = {}  # base_url → monotonic time of the last request (pacing)
+
+
+def stream_turn(
+    client: httpx.Client, ep: Endpoint, messages, clock=time.perf_counter, sleep=time.sleep
+) -> dict:
+    """One assistant turn: {content, ttft_ms, total_ms, streamed, hint_guardrail, chunks,
+    rate_limit_waits}. A 429 is waited out (Retry-After); timing restarts for each attempt."""
+    waits: list[float] = []
+    for attempt in range(MAX_429_WAITS + 1):
+        if ep.min_interval_s:
+            gap = ep.min_interval_s - (time.monotonic() - _LAST_CALL.get(ep.base_url, -1e9))
+            if gap > 0:
+                sleep(gap)
+            _LAST_CALL[ep.base_url] = time.monotonic()
+        turn = _attempt(client, ep, messages, clock, final=attempt == MAX_429_WAITS)
+        if "retry_after_s" not in turn:
+            return {**turn, "rate_limit_waits": waits}
+        waits.append(turn["retry_after_s"])
+        sleep(turn["retry_after_s"])
+    raise AssertionError("unreachable: the final attempt raises on 429")
+
+
+def _attempt(client, ep: Endpoint, messages, clock, final: bool = False) -> dict:
     url = f"{ep.base_url}/chat/completions"
     t0 = clock()
     with client.stream(
         "POST", url, json=_body(ep, messages), headers=ep.headers, timeout=ep.timeout_s
     ) as r:
+        if r.status_code == 429 and not final:
+            r.read()
+            return {"retry_after_s": retry_after(r, default=5.0)}
         if r.status_code >= 400:
             r.read()
             raise ChatEndpointError(f"HTTP {r.status_code} from {url}: {r.text[:300]}")

@@ -76,6 +76,7 @@ class LLMClient:
             reasoning_effort=_env("REASONING_EFFORT", d.get("reasoning_effort")) or None,
             cache_dir=Path(os.environ.get("CHAT_LLM_CACHE_DIR", ".cache/chat_llm")),
             min_interval_s=float(_env("MIN_INTERVAL_S") or 0),
+            rate_limit_budget_s=float(_env("RATE_LIMIT_BUDGET_S") or 15.0),
         )
 
     def scoped(self, namespace: str, max_tokens: int | None = None) -> "LLMClient":

@@ -12,6 +12,7 @@ Env, per role prefix (CHAT_SIM for the simulated user, CHAT_JUDGE for the judge)
 import hashlib
 import json
 import os
+import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -26,6 +27,21 @@ FALLBACK = {"CHAT_JUDGE": "CHAT_SIM"}
 
 class LLMConfigError(RuntimeError):
     pass
+
+
+MAX_RETRY_WAIT_S = 90.0
+
+
+def retry_after(resp: httpx.Response, default: float = 2.0) -> float:
+    """Seconds a 429/503 asks us to wait: the Retry-After header, else Google's
+    `"retryDelay": "47s"` in the body (Gemini sends no header); capped at MAX_RETRY_WAIT_S."""
+    raw = resp.headers.get("retry-after")
+    if raw is None and (m := re.search(r'"retryDelay":\s*"(\d+(?:\.\d+)?)s"', resp.text)):
+        raw = m.group(1)
+    try:
+        return min(MAX_RETRY_WAIT_S, max(0.5, float(raw))) if raw is not None else default
+    except ValueError:
+        return default
 
 
 def _env(prefix: str, name: str, default: str | None = None) -> str | None:
@@ -99,6 +115,6 @@ class PinnedLLM:
                 resp = client.post(f"{self.base_url}/chat/completions", json=body, headers=headers)
                 if resp.status_code not in (429, 503) or attempt == 3:
                     break
-                time.sleep(2**attempt * max(self.min_interval_s, 1.0))
+                time.sleep(retry_after(resp, default=2**attempt * max(self.min_interval_s, 1.0)))
         resp.raise_for_status()
         return resp.json()["choices"][0]["message"]["content"] or ""
