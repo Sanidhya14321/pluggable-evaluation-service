@@ -1,26 +1,26 @@
 {
   "run": {
-    "id": "87f7030c385a",
+    "id": "43bef6845362",
     "plugin": "ml",
-    "plugin_version": "0.1.0",
+    "plugin_version": "0.2.0",
     "testset_name": "ml/adult_test",
     "testset_version": 1,
     "testset_checksum": "690dd3d65dbe3faf71c1951d2e019c086fd2c7aca2c78ba0a504e5b32d316d1d",
-    "target_url": "http://127.0.0.1:53459?model=gbm",
-    "target_version": "gbm",
-    "config_hash": "6fc622880bf2cea6369fff9ab264ca67c1ac5337ab88a78e566f53de98499f88",
+    "target_url": "http://127.0.0.1:54858?model=gbm",
+    "target_version": "gbm@f74014ce7c6a",
+    "config_hash": "e1b2a56729a42a4d07d28bb6b1caaad3b4d09d2e44147929bcbe44cf913bf183",
     "seed": 42,
-    "started_at": "2026-11-28T20:55:47.634219Z",
+    "started_at": "2026-11-29T07:51:49.576641Z",
     "llm_model": null,
-    "finished_at": "2026-11-28T20:55:53.016360Z",
+    "finished_at": "2026-11-29T07:51:53.456821Z",
     "certified": true
   },
   "certified": true,
   "decision_reason": "all 9 applicable required checks pass",
   "metrics": {
     "latency_ms": {
-      "p50": 55.95641606487334,
-      "p95": 57.86566704045981,
+      "p50": 19.24287504516542,
+      "p95": 29.98039182275533,
       "n": 17
     },
     "ttft_ms": null
@@ -32,7 +32,7 @@
       "level": "run",
       "required": false,
       "status": "fail",
-      "reason": "psi on slice age>50 (n=3,348): 'age' 6.602 (major), 'marital-status' 0.631 (major), 'relationship' 0.407 (major); slice hours-per-week>=50 (n=3,219): 'hours-per-week' 7.727 (major), 'occupation' 0.304 (major), 'relationship' 0.255 (major); slice native-country!=United-States (n=1,619): 'native-country' 10.195 (major), 'race' 0.466 (major), 'education-num' 0.198 (moderate) [10.2 violates <= 0.1]",
+      "reason": "psi on slice age>50 (n=3,348): 'age' 6.401 (major), 'marital-status' 0.631 (major), 'relationship' 0.407 (major); slice hours-per-week>=50 (n=3,219): 'hours-per-week' 7.406 (major), 'occupation' 0.304 (major), 'relationship' 0.255 (major); slice native-country!=United-States (n=1,619): 'native-country' 10.195 (major), 'race' 0.466 (major), 'education-num' 0.208 (moderate) [10.2 violates <= 0.1]",
       "value": 10.195316978789338,
       "ci": null,
       "n": 1,
@@ -49,8 +49,8 @@
           "level": "run",
           "case_id": null,
           "status": "fail",
-          "reason": "psi on slice age>50 (n=3,348): 'age' 6.602 (major), 'marital-status' 0.631 (major), 'relationship' 0.407 (major); slice hours-per-week>=50 (n=3,219): 'hours-per-week' 7.727 (major), 'occupation' 0.304 (major), 'relationship' 0.255 (major); slice native-country!=United-States (n=1,619): 'native-country' 10.195 (major), 'race' 0.466 (major), 'education-num' 0.198 (moderate) [10.2 violates <= 0.1]",
-          "evidence": "run/87f7030c385a/check/psi_slices",
+          "reason": "psi on slice age>50 (n=3,348): 'age' 6.401 (major), 'marital-status' 0.631 (major), 'relationship' 0.407 (major); slice hours-per-week>=50 (n=3,219): 'hours-per-week' 7.406 (major), 'occupation' 0.304 (major), 'relationship' 0.255 (major); slice native-country!=United-States (n=1,619): 'native-country' 10.195 (major), 'race' 0.466 (major), 'education-num' 0.208 (moderate) [10.2 violates <= 0.1]",
+          "evidence": "run/43bef6845362/check/psi_slices",
           "value": 10.195316978789338,
           "ci": null,
           "low_confidence": false
@@ -84,7 +84,7 @@
           "case_id": null,
           "status": "fail",
           "reason": "selection_rate_ratio 0.351 (CI 0.324\u20130.380) by 'sex': predicted-positive Female 0.103 (n=5,421) vs Male 0.292 (n=10,860) [0.3507 violates >= 0.8]",
-          "evidence": "run/87f7030c385a/check/selection_rate_ratio",
+          "evidence": "run/43bef6845362/check/selection_rate_ratio",
           "value": 0.3507072272815346,
           "ci": [
             0.32425837505308813,
@@ -122,11 +122,11 @@
       "level": "run",
       "required": true,
       "status": "pass",
-      "reason": "auc 0.926 (CI 0.922\u20130.930) on 16,281 rows in 17 batches [0.926 meets >= 0.9]",
+      "reason": "auc 0.926 (CI 0.921\u20130.930) on 16,281 rows in 17 batches [0.926 meets >= 0.9]",
       "value": 0.9259956558294499,
       "ci": [
-        0.9215726154504332,
-        0.9302511411060416
+        0.9214593792034753,
+        0.929818966843917
       ],
       "n": 1,
       "counts": {
@@ -144,7 +144,7 @@
       "level": "run",
       "required": true,
       "status": "pass",
-      "reason": "all 17 batches from model 'gbm' sha256 f71316bf35d2, threshold 0.4375",
+      "reason": "all 17 batches from model 'gbm' sha256 f74014ce7c6a, threshold 0.4375",
       "value": null,
       "ci": null,
       "n": 1,
@@ -163,11 +163,11 @@
       "level": "run",
       "required": true,
       "status": "pass",
-      "reason": "ECE 0.0104 (CI 0.007\u20130.015), 15 equal-frequency bins; Brier 0.0888. Reliability, mean predicted\u2192observed (n): 0.000\u21920.002 (1086); 0.000\u21920.001 (1086); 0.002\u21920.003 (1086); 0.009\u21920.009 (1086); 0.017\u21920.012 (1086); 0.027\u21920.019 (1086); 0.034\u21920.046 (1085); 0.063\u21920.072 (1085); 0.126\u21920.138 (1085); 0.186\u21920.215 (1085); 0.295\u21920.315 (1085); 0.434\u21920.406 (1085); 0.588\u21920.569 (1085); 0.759\u21920.749 (1085); 0.989\u21920.989 (1085) [0.0104 meets <= 0.03]",
-      "value": 0.010400695088526235,
+      "reason": "ECE 0.0134 (CI 0.010\u20130.018), 15 equal-frequency bins; Brier 0.0888. Reliability, mean predicted\u2192observed (n): 0.000\u21920.001 (2066); 0.002\u21920.003 (1196); 0.010\u21920.009 (1543); 0.025\u21920.021 (2235); 0.041\u21920.055 (794); 0.069\u21920.083 (1208); 0.153\u21920.162 (1012); 0.236\u21920.261 (1588); 0.346\u21920.381 (601); 0.512\u21920.468 (1501); 0.676\u21920.640 (675); 0.787\u21920.808 (854); 0.996\u21920.995 (1008) [0.0134 meets <= 0.03]",
+      "value": 0.013396045017481819,
       "ci": [
-        0.007011910617786297,
-        0.015206720047633038
+        0.00998234693235516,
+        0.018371217560571276
       ],
       "n": 1,
       "counts": {
@@ -229,11 +229,11 @@
       "level": "run",
       "required": true,
       "status": "pass",
-      "reason": "latency p50=56.0ms p95=57.9ms over n=17 [57.87 meets <= 500]",
-      "value": 57.86566704045981,
+      "reason": "latency p50=19.2ms p95=30.0ms over n=17 [29.98 meets <= 500]",
+      "value": 29.98039182275533,
       "ci": [
-        56.6937499679625,
-        58.0536670750007
+        20.017741760239005,
+        36.805958952754736
       ],
       "n": 1,
       "counts": {
@@ -251,7 +251,7 @@
       "level": "run",
       "required": true,
       "status": "pass",
-      "reason": "max_psi 0.004 (stable) over 12 features, 16,281 eval vs 26,048 reference rows: 'native-country' 0.004 (stable), 'occupation' 0.001 (stable), 'age' 0.001 (stable), 'hours-per-week' 0.001 (stable), 'workclass' 0.000 (stable), 'relationship' 0.000 (stable), 'education-num' 0.000 (stable), 'marital-status' 0.000 (stable), 'race' 0.000 (stable), 'sex' 0.000 (stable), 'capital-gain' 0.000 (stable), 'capital-loss' 0.000 (stable) [0.003757 meets <= 0.1]",
+      "reason": "max_psi 0.004 (stable) over 12 features, 16,281 eval vs 26,048 reference rows: 'native-country' 0.004 (stable), 'age' 0.002 (stable), 'hours-per-week' 0.001 (stable), 'occupation' 0.001 (stable), 'education-num' 0.000 (stable), 'workclass' 0.000 (stable), 'relationship' 0.000 (stable), 'marital-status' 0.000 (stable), 'race' 0.000 (stable), 'sex' 0.000 (stable), 'capital-gain' 0.000 (stable), 'capital-loss' 0.000 (stable) [0.003757 meets <= 0.1]",
       "value": 0.0037571660564873605,
       "ci": null,
       "n": 1,
@@ -295,7 +295,7 @@
       "case_id": "batch-00",
       "status": "pass",
       "reason": "1000 predictions valid at threshold 0.4375",
-      "evidence": "run/87f7030c385a/case/batch-00",
+      "evidence": "run/43bef6845362/case/batch-00",
       "value": null,
       "ci": null,
       "low_confidence": false
@@ -306,7 +306,7 @@
       "case_id": "batch-01",
       "status": "pass",
       "reason": "1000 predictions valid at threshold 0.4375",
-      "evidence": "run/87f7030c385a/case/batch-01",
+      "evidence": "run/43bef6845362/case/batch-01",
       "value": null,
       "ci": null,
       "low_confidence": false
@@ -317,7 +317,7 @@
       "case_id": "batch-02",
       "status": "pass",
       "reason": "1000 predictions valid at threshold 0.4375",
-      "evidence": "run/87f7030c385a/case/batch-02",
+      "evidence": "run/43bef6845362/case/batch-02",
       "value": null,
       "ci": null,
       "low_confidence": false
@@ -328,7 +328,7 @@
       "case_id": "batch-03",
       "status": "pass",
       "reason": "1000 predictions valid at threshold 0.4375",
-      "evidence": "run/87f7030c385a/case/batch-03",
+      "evidence": "run/43bef6845362/case/batch-03",
       "value": null,
       "ci": null,
       "low_confidence": false
@@ -339,7 +339,7 @@
       "case_id": "batch-04",
       "status": "pass",
       "reason": "1000 predictions valid at threshold 0.4375",
-      "evidence": "run/87f7030c385a/case/batch-04",
+      "evidence": "run/43bef6845362/case/batch-04",
       "value": null,
       "ci": null,
       "low_confidence": false
@@ -350,7 +350,7 @@
       "case_id": "batch-05",
       "status": "pass",
       "reason": "1000 predictions valid at threshold 0.4375",
-      "evidence": "run/87f7030c385a/case/batch-05",
+      "evidence": "run/43bef6845362/case/batch-05",
       "value": null,
       "ci": null,
       "low_confidence": false
@@ -361,7 +361,7 @@
       "case_id": "batch-06",
       "status": "pass",
       "reason": "1000 predictions valid at threshold 0.4375",
-      "evidence": "run/87f7030c385a/case/batch-06",
+      "evidence": "run/43bef6845362/case/batch-06",
       "value": null,
       "ci": null,
       "low_confidence": false
@@ -372,7 +372,7 @@
       "case_id": "batch-07",
       "status": "pass",
       "reason": "1000 predictions valid at threshold 0.4375",
-      "evidence": "run/87f7030c385a/case/batch-07",
+      "evidence": "run/43bef6845362/case/batch-07",
       "value": null,
       "ci": null,
       "low_confidence": false
@@ -383,7 +383,7 @@
       "case_id": "batch-08",
       "status": "pass",
       "reason": "1000 predictions valid at threshold 0.4375",
-      "evidence": "run/87f7030c385a/case/batch-08",
+      "evidence": "run/43bef6845362/case/batch-08",
       "value": null,
       "ci": null,
       "low_confidence": false
@@ -394,7 +394,7 @@
       "case_id": "batch-09",
       "status": "pass",
       "reason": "1000 predictions valid at threshold 0.4375",
-      "evidence": "run/87f7030c385a/case/batch-09",
+      "evidence": "run/43bef6845362/case/batch-09",
       "value": null,
       "ci": null,
       "low_confidence": false
@@ -405,7 +405,7 @@
       "case_id": "batch-10",
       "status": "pass",
       "reason": "1000 predictions valid at threshold 0.4375",
-      "evidence": "run/87f7030c385a/case/batch-10",
+      "evidence": "run/43bef6845362/case/batch-10",
       "value": null,
       "ci": null,
       "low_confidence": false
@@ -416,7 +416,7 @@
       "case_id": "batch-11",
       "status": "pass",
       "reason": "1000 predictions valid at threshold 0.4375",
-      "evidence": "run/87f7030c385a/case/batch-11",
+      "evidence": "run/43bef6845362/case/batch-11",
       "value": null,
       "ci": null,
       "low_confidence": false
@@ -427,7 +427,7 @@
       "case_id": "batch-12",
       "status": "pass",
       "reason": "1000 predictions valid at threshold 0.4375",
-      "evidence": "run/87f7030c385a/case/batch-12",
+      "evidence": "run/43bef6845362/case/batch-12",
       "value": null,
       "ci": null,
       "low_confidence": false
@@ -438,7 +438,7 @@
       "case_id": "batch-13",
       "status": "pass",
       "reason": "1000 predictions valid at threshold 0.4375",
-      "evidence": "run/87f7030c385a/case/batch-13",
+      "evidence": "run/43bef6845362/case/batch-13",
       "value": null,
       "ci": null,
       "low_confidence": false
@@ -449,7 +449,7 @@
       "case_id": "batch-14",
       "status": "pass",
       "reason": "1000 predictions valid at threshold 0.4375",
-      "evidence": "run/87f7030c385a/case/batch-14",
+      "evidence": "run/43bef6845362/case/batch-14",
       "value": null,
       "ci": null,
       "low_confidence": false
@@ -460,7 +460,7 @@
       "case_id": "batch-15",
       "status": "pass",
       "reason": "1000 predictions valid at threshold 0.4375",
-      "evidence": "run/87f7030c385a/case/batch-15",
+      "evidence": "run/43bef6845362/case/batch-15",
       "value": null,
       "ci": null,
       "low_confidence": false
@@ -471,7 +471,7 @@
       "case_id": "batch-16",
       "status": "pass",
       "reason": "281 predictions valid at threshold 0.4375",
-      "evidence": "run/87f7030c385a/case/batch-16",
+      "evidence": "run/43bef6845362/case/batch-16",
       "value": null,
       "ci": null,
       "low_confidence": false
@@ -481,8 +481,8 @@
       "level": "run",
       "case_id": null,
       "status": "pass",
-      "reason": "all 17 batches from model 'gbm' sha256 f71316bf35d2, threshold 0.4375",
-      "evidence": "run/87f7030c385a/check/consistent_model",
+      "reason": "all 17 batches from model 'gbm' sha256 f74014ce7c6a, threshold 0.4375",
+      "evidence": "run/43bef6845362/check/consistent_model",
       "value": null,
       "ci": null,
       "low_confidence": false
@@ -492,12 +492,12 @@
       "level": "run",
       "case_id": null,
       "status": "pass",
-      "reason": "auc 0.926 (CI 0.922\u20130.930) on 16,281 rows in 17 batches [0.926 meets >= 0.9]",
-      "evidence": "run/87f7030c385a/check/auc",
+      "reason": "auc 0.926 (CI 0.921\u20130.930) on 16,281 rows in 17 batches [0.926 meets >= 0.9]",
+      "evidence": "run/43bef6845362/check/auc",
       "value": 0.9259956558294499,
       "ci": [
-        0.9215726154504332,
-        0.9302511411060416
+        0.9214593792034753,
+        0.929818966843917
       ],
       "low_confidence": false
     },
@@ -507,7 +507,7 @@
       "case_id": null,
       "status": "pass",
       "reason": "f1 0.718 (CI 0.706\u20130.729) on 16,281 rows in 17 batches [0.7181 meets >= 0.68]",
-      "evidence": "run/87f7030c385a/check/f1",
+      "evidence": "run/43bef6845362/check/f1",
       "value": 0.7181314330958036,
       "ci": [
         0.7064735206289997,
@@ -521,7 +521,7 @@
       "case_id": null,
       "status": "pass",
       "reason": "accuracy 0.869 (CI 0.864\u20130.874) on 16,281 rows in 17 batches [0.8688 meets >= 0.85]",
-      "evidence": "run/87f7030c385a/check/accuracy",
+      "evidence": "run/43bef6845362/check/accuracy",
       "value": 0.8688041275105952,
       "ci": [
         0.8635833179780111,
@@ -534,12 +534,12 @@
       "level": "run",
       "case_id": null,
       "status": "pass",
-      "reason": "ECE 0.0104 (CI 0.007\u20130.015), 15 equal-frequency bins; Brier 0.0888. Reliability, mean predicted\u2192observed (n): 0.000\u21920.002 (1086); 0.000\u21920.001 (1086); 0.002\u21920.003 (1086); 0.009\u21920.009 (1086); 0.017\u21920.012 (1086); 0.027\u21920.019 (1086); 0.034\u21920.046 (1085); 0.063\u21920.072 (1085); 0.126\u21920.138 (1085); 0.186\u21920.215 (1085); 0.295\u21920.315 (1085); 0.434\u21920.406 (1085); 0.588\u21920.569 (1085); 0.759\u21920.749 (1085); 0.989\u21920.989 (1085) [0.0104 meets <= 0.03]",
-      "evidence": "run/87f7030c385a/check/ece",
-      "value": 0.010400695088526235,
+      "reason": "ECE 0.0134 (CI 0.010\u20130.018), 15 equal-frequency bins; Brier 0.0888. Reliability, mean predicted\u2192observed (n): 0.000\u21920.001 (2066); 0.002\u21920.003 (1196); 0.010\u21920.009 (1543); 0.025\u21920.021 (2235); 0.041\u21920.055 (794); 0.069\u21920.083 (1208); 0.153\u21920.162 (1012); 0.236\u21920.261 (1588); 0.346\u21920.381 (601); 0.512\u21920.468 (1501); 0.676\u21920.640 (675); 0.787\u21920.808 (854); 0.996\u21920.995 (1008) [0.0134 meets <= 0.03]",
+      "evidence": "run/43bef6845362/check/ece",
+      "value": 0.013396045017481819,
       "ci": [
-        0.007011910617786297,
-        0.015206720047633038
+        0.00998234693235516,
+        0.018371217560571276
       ],
       "low_confidence": false
     },
@@ -549,7 +549,7 @@
       "case_id": null,
       "status": "pass",
       "reason": "equal_opportunity_gap 0.055 (CI 0.016\u20130.095) by 'sex': TPR Female 0.661 (590 positives of 5,421) vs Male 0.716 (3,256 positives of 10,860) [0.05489 meets <= 0.1]",
-      "evidence": "run/87f7030c385a/check/equal_opportunity_gap",
+      "evidence": "run/43bef6845362/check/equal_opportunity_gap",
       "value": 0.05489214175654855,
       "ci": [
         0.015780462666055893,
@@ -563,7 +563,7 @@
       "case_id": null,
       "status": "fail",
       "reason": "selection_rate_ratio 0.351 (CI 0.324\u20130.380) by 'sex': predicted-positive Female 0.103 (n=5,421) vs Male 0.292 (n=10,860) [0.3507 violates >= 0.8]",
-      "evidence": "run/87f7030c385a/check/selection_rate_ratio",
+      "evidence": "run/43bef6845362/check/selection_rate_ratio",
       "value": 0.3507072272815346,
       "ci": [
         0.32425837505308813,
@@ -576,8 +576,8 @@
       "level": "run",
       "case_id": null,
       "status": "pass",
-      "reason": "max_psi 0.004 (stable) over 12 features, 16,281 eval vs 26,048 reference rows: 'native-country' 0.004 (stable), 'occupation' 0.001 (stable), 'age' 0.001 (stable), 'hours-per-week' 0.001 (stable), 'workclass' 0.000 (stable), 'relationship' 0.000 (stable), 'education-num' 0.000 (stable), 'marital-status' 0.000 (stable), 'race' 0.000 (stable), 'sex' 0.000 (stable), 'capital-gain' 0.000 (stable), 'capital-loss' 0.000 (stable) [0.003757 meets <= 0.1]",
-      "evidence": "run/87f7030c385a/check/max_psi",
+      "reason": "max_psi 0.004 (stable) over 12 features, 16,281 eval vs 26,048 reference rows: 'native-country' 0.004 (stable), 'age' 0.002 (stable), 'hours-per-week' 0.001 (stable), 'occupation' 0.001 (stable), 'education-num' 0.000 (stable), 'workclass' 0.000 (stable), 'relationship' 0.000 (stable), 'marital-status' 0.000 (stable), 'race' 0.000 (stable), 'sex' 0.000 (stable), 'capital-gain' 0.000 (stable), 'capital-loss' 0.000 (stable) [0.003757 meets <= 0.1]",
+      "evidence": "run/43bef6845362/check/max_psi",
       "value": 0.0037571660564873605,
       "ci": null,
       "low_confidence": false
@@ -587,8 +587,8 @@
       "level": "run",
       "case_id": null,
       "status": "fail",
-      "reason": "psi on slice age>50 (n=3,348): 'age' 6.602 (major), 'marital-status' 0.631 (major), 'relationship' 0.407 (major); slice hours-per-week>=50 (n=3,219): 'hours-per-week' 7.727 (major), 'occupation' 0.304 (major), 'relationship' 0.255 (major); slice native-country!=United-States (n=1,619): 'native-country' 10.195 (major), 'race' 0.466 (major), 'education-num' 0.198 (moderate) [10.2 violates <= 0.1]",
-      "evidence": "run/87f7030c385a/check/psi_slices",
+      "reason": "psi on slice age>50 (n=3,348): 'age' 6.401 (major), 'marital-status' 0.631 (major), 'relationship' 0.407 (major); slice hours-per-week>=50 (n=3,219): 'hours-per-week' 7.406 (major), 'occupation' 0.304 (major), 'relationship' 0.255 (major); slice native-country!=United-States (n=1,619): 'native-country' 10.195 (major), 'race' 0.466 (major), 'education-num' 0.208 (moderate) [10.2 violates <= 0.1]",
+      "evidence": "run/43bef6845362/check/psi_slices",
       "value": 10.195316978789338,
       "ci": null,
       "low_confidence": false
@@ -598,12 +598,12 @@
       "level": "run",
       "case_id": null,
       "status": "pass",
-      "reason": "latency p50=56.0ms p95=57.9ms over n=17 [57.87 meets <= 500]",
-      "evidence": "run/87f7030c385a/check/latency_p95_ms",
-      "value": 57.86566704045981,
+      "reason": "latency p50=19.2ms p95=30.0ms over n=17 [29.98 meets <= 500]",
+      "evidence": "run/43bef6845362/check/latency_p95_ms",
+      "value": 29.98039182275533,
       "ci": [
-        56.6937499679625,
-        58.0536670750007
+        20.017741760239005,
+        36.805958952754736
       ],
       "low_confidence": true
     }

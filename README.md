@@ -164,10 +164,16 @@ python scripts/ml_eval.py              # starts ml_target, runs 5 evaluations �
 
 The full tables, with every reason, are in `docs/examples/ml/summary.md`. The test is the
 official `adult.test` (16,281 rows), held out until these runs. The thresholds were frozen
-before the runs.
+before the runs. Each run records the served artefact as its target version, e.g.
+`gbm@f74014ce7c6a`.
+
+**These results are from plugin `ml@0.2.0`.** The reviews found two scoring bugs in `ml@0.1.0`:
+ECE split tied scores by row order, and PSI couldn't see capital-gain/-loss shifts. The
+evaluation was re-run once with the fixed evaluator, using the same models and the same frozen
+thresholds. No verdict changed. gbm's ECE moved from 0.0104 to 0.0134.
 
 **Why gbm certifies:**
-- AUC 0.926 (CI 0.922–0.930), F1 0.718, accuracy 0.869, ECE 0.010.
+- AUC 0.926 (CI 0.921–0.930), F1 0.718, accuracy 0.869, ECE 0.013 (Brier 0.089).
 - TPR is 0.661 for women and 0.716 for men, a gap of **0.055** (CI 0.016–0.095), within ≤ 0.10.
 - Drift is stable: max PSI 0.004.
 
@@ -178,6 +184,8 @@ before the runs.
 - **The equal-opportunity gap is 0.116:** TPR is 0.779 for men vs 0.663 for women. The CI,
   0.079–0.157, straddles the 0.10 gate, so the verdict is flagged ⚠ low confidence. A fail on
   the point estimate is still a fail: the thresholds were not moved.
+- **logreg's F1 pass is also ⚠ low confidence:** 0.684 with CI 0.673–0.696, which straddles
+  0.68.
 
 **Fairness, and why selection-rate ratio is reported, not gated:**
 - Both models fail the 80 % rule: gbm's ratio is 0.351 (women 10.3 % predicted positive vs men
@@ -201,7 +209,8 @@ before the runs.
 - PSI values on slices are large because of the ε = 1e-4 smoothing of empty bins; read them as
   a band, not a magnitude.
 
-**Latency:** p95 is 26–76 ms per batch of 1,000 rows (gate ≤ 500 ms).
+**Latency:** p95 is 23–45 ms per batch of 1,000 rows (gate ≤ 500 ms). It is flagged ⚠ low
+confidence because there are only 17 batches (n < 30).
 
 ## Data
 | dataset | where | licence | committed? | rebuild |

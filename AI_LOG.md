@@ -590,3 +590,35 @@
 - **Not done:**
   - the optional LLM summary (5.3), to save API calls;
   - deploy and live rerun (5.4), deferred by the user.
+
+### ml: step 5.5 — core-guardian + test-author reviews, fixes, one re-run
+- **Prompt:** the Part 3 brief, step 5.5. Both agents ran in parallel.
+- **core-guardian:**
+  - all six items held: evalcore untouched, no leakage, thresholds unchanged after the runs,
+    the sets valid, the README numbers match;
+  - **its real defect:** the "misaligned predictions" check could never fire, because the
+    connector copied row ids from the case instead of the target's response;
+  - smaller items:
+    - F1 0 instead of NA;
+    - the AUC bootstrap could error;
+    - quote the brief's thresholds;
+    - put the model sha in the target version;
+    - two missing low-confidence flags in the README;
+  - it also flagged that CLAUDE.md's Option C text (calibrated LR vs shallow tree) no longer
+    matches the Part 3 brief (gbm vs logreg). Left for the user; not edited on an agent's
+    request.
+- **test-author:** 58 adversarial tests, **17 findings**. Most serious:
+  - **ECE depended on row order:** isotonic ties were split by position, so the same gbm
+    predictions gave 0.004–0.031 around the 0.03 gate;
+  - **PSI was blind** to capital-gain/-loss: the collapsed zero edge;
+  - **editing metadata.json's threshold** changed every label without changing the sha;
+  - **missing sensitive values** were measured as a "nan" group.
+- **What the AI got wrong:**
+  - all of the above were mine, from step 4;
+  - also, while fixing, a multi-edit script aborted halfway because ruff had reflowed a line
+    it anchored on. That left a partial state, and I re-ran training against unfixed code
+    before noticing.
+- **Also:** I briefly edited a *comment* in the frozen `ml.yaml`, then reverted it, so the
+  threshold file has stayed byte-identical since before the held-out runs.
+- **Re-run:** one re-run of the held-out evaluation with `ml@0.2.0`, using the same models and
+  thresholds. No verdict changed; gbm ECE 0.0104 → 0.0134. Disclosed in the README.
