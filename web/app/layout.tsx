@@ -30,35 +30,26 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           >
             Skip to content
           </a>
-          <header className="sticky top-0 z-40 border-b border-border bg-bg/90 backdrop-blur supports-[backdrop-filter]:bg-bg/75">
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-              <Link href="/" className="flex items-center gap-2 text-fg no-underline">
-                <span aria-hidden="true" className="grid size-7 place-items-center rounded-md bg-fg text-bg">
-                  <BadgeCheck className="size-4" />
-                </span>
-                <span className="flex flex-col leading-tight">
-                  <span className="font-semibold tracking-tight">evalcore</span>
-                  <span className="hidden text-xs text-muted-fg md:inline">AI release certification</span>
-                </span>
+          <header className="site-header">
+            <div className="site-width site-bar">
+              <Link href="/" className="site-brand" aria-label="evalcore home">
+                <span aria-hidden="true" className="site-mark"><BadgeCheck className="size-5" /></span>
+                evalcore
               </Link>
-              <nav aria-label="Main" className="order-3 w-full sm:order-none sm:w-auto sm:flex-1">
-                <NavLinks />
-              </nav>
-              <div className="ml-auto flex items-center gap-1 sm:ml-0">
+              <NavLinks />
+              <div className="site-actions">
                 <AuthStatus />
                 <ThemeToggle />
               </div>
             </div>
           </header>
-          <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+          <main id="main" className="site-width min-w-0 flex-1 py-7 sm:py-10 lg:py-12">
             {children}
           </main>
           <footer className="border-t border-border">
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted-fg">
-              <p>Four verdicts only: pass, fail, N/A (never 0), error (counts as fail). Latency as p50/p95.</p>
-              <a href={REPO_URL} rel="noreferrer">
-                Source and documentation
-              </a>
+            <div className="site-width flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-5 text-sm text-muted-fg">
+              <Link href="/about" className="font-semibold text-fg no-underline hover:underline">About evalcore</Link>
+              <a href={REPO_URL} rel="noreferrer">Source and documentation</a>
             </div>
           </footer>
         </Providers>

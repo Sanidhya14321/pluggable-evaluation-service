@@ -3,10 +3,12 @@
  * releases and conformance checks); when there is none, the widget says so, and when the API
  * is down it says that. Nothing here is a sample.
  */
+import { Activity, ArrowUpRight, BookOpen, ChartNoAxesColumnIncreasing, MessageSquare } from "lucide-react";
 import Link from "next/link";
+import { cache } from "react";
 
 import { CertBadge } from "@/components/release";
-import { Card, Muted } from "@/components/ui/primitives";
+import { Muted } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
 import { fmtTime } from "@/lib/format";
 import type { Component, Release } from "@/lib/schemas";
@@ -45,15 +47,15 @@ function Unavailable({ error }: { error: Error }) {
   return <Muted>Live status unavailable: {error.message}</Muted>;
 }
 
-export async function latestRelease(): Promise<Release | null | Error> {
+export const latestRelease = cache(async (): Promise<Release | null | Error> => {
   const r = await safe(api.releases());
   return r instanceof Error ? r : (r[0] ?? null);
-}
+});
 
 function Stat({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1">
-      <dt className="text-xs text-muted-fg uppercase">{label}</dt>
+    <div className="live-stat">
+      <dt className="text-sm text-muted-fg">{label}</dt>
       <dd className="text-sm font-semibold">{children}</dd>
     </div>
   );
@@ -61,16 +63,16 @@ function Stat({ label, children }: { label: string; children: React.ReactNode })
 
 export async function LiveStrip() {
   const [rel, conf] = await Promise.all([latestRelease(), safe(api.conformance())]);
-  if (rel instanceof Error) {
-    return <Card role="status"><Unavailable error={rel} /></Card>;
-  }
+
   const report = conf instanceof Error ? null : conf.report;
-  const required = rel ? rel.components.filter((c) => c.required) : [];
-  const optional = rel ? rel.components.filter((c) => !c.required) : [];
+  const release = rel instanceof Error ? null : rel;
+  const required = release ? release.components.filter((c) => c.required) : [];
+  const optional = release ? release.components.filter((c) => !c.required) : [];
   const done = required.filter((c) => c.certified).length;
   return (
-    <Card aria-label="Live status figures" className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-      <dl className="contents">
+    <section aria-label="Live status figures" className="live-panel min-w-0">
+      <h2><Activity aria-hidden="true" className="size-4 text-link" /> Live status</h2>
+      {rel instanceof Error ? <p className="p-4"><Unavailable error={rel} /></p> : <dl>
         <Stat label="Latest release">
           {rel ? <Link href={`/releases/${rel.id}`}><CertBadge certified={rel.certified} /></Link> : <Muted>none recorded</Muted>}
         </Stat>
@@ -98,8 +100,8 @@ export async function LiveStrip() {
             <Muted>{conf instanceof Error ? "unavailable" : "not checked yet"}</Muted>
           )}
         </Stat>
-      </dl>
-    </Card>
+      </dl>}
+    </section>
   );
 }
 
@@ -107,39 +109,38 @@ function componentFor(rel: Release | null, plugin: string): Component | undefine
   return rel?.components.find((c) => c.plugin === plugin);
 }
 
+const OPTION_ICONS = { rag: BookOpen, chat: MessageSquare, ml: ChartNoAxesColumnIncreasing };
+
 export async function OptionCards({ detailed = false }: { detailed?: boolean }) {
   const rel = await latestRelease();
   return (
-    <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
+    <ul className="divide-y divide-border border-y border-border">
       {OPTIONS.map((o) => {
         const c = rel instanceof Error ? undefined : componentFor(rel, o.plugin);
+        const Icon = OPTION_ICONS[o.plugin];
         return (
-          <li key={o.plugin}>
-            <Card className="flex h-full flex-col gap-2">
-              <p className="text-xs text-muted-fg uppercase">{o.brief}</p>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-semibold">{o.title}</h3>
-                {c ? <CertBadge certified={c.certified} error={c.error} /> : null}
-              </div>
-              <p className="text-sm">{o.what}</p>
+          <li key={o.plugin} className="grid min-w-0 gap-3 py-4 sm:grid-cols-[minmax(10rem,1fr)_minmax(0,2fr)] sm:items-start sm:gap-6 sm:py-5">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent-soft text-link"><Icon aria-hidden="true" className="size-5" /></span>
+              <h3 className="font-semibold">{o.title}</h3>
+            </div>
+            <div className="grid gap-2">
+              <p className="text-sm leading-relaxed text-muted-fg">{o.what}</p>
               {c ? (
                 <>
-                  <p className="font-mono text-xs break-all text-muted-fg">{c.set}</p>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <CertBadge certified={c.certified} error={c.error} />
+                    <span className="font-mono text-xs break-all text-muted-fg">{c.set}</span>
+                    {c.run_id ? (
+                      <Link href={`/runs/${c.run_id}`} className="inline-flex items-center gap-1 text-sm font-semibold">
+                        View run <ArrowUpRight aria-hidden="true" className="size-3.5" />
+                      </Link>
+                    ) : <Muted>No run recorded</Muted>}
+                  </div>
                   {detailed && c.decision_reason ? <p className="text-sm">{c.decision_reason}</p> : null}
-                  {c.run_id ? (
-                    <Link href={`/runs/${c.run_id}`} className="mt-auto text-sm">
-                      Latest run {c.run_id} →
-                    </Link>
-                  ) : (
-                    <Muted className="mt-auto text-sm">no run recorded</Muted>
-                  )}
                 </>
-              ) : (
-                <div className="mt-auto text-sm">
-                  {rel instanceof Error ? <Unavailable error={rel} /> : <Muted>not in the latest release</Muted>}
-                </div>
-              )}
-            </Card>
+              ) : rel instanceof Error ? <Unavailable error={rel} /> : <Muted>Not in the latest release</Muted>}
+            </div>
           </li>
         );
       })}
@@ -155,50 +156,19 @@ const STEPS = [
   ["Report", "run → failing check → failing case, in two clicks"],
 ] as const;
 
-/** test set → connector → checks → verdict → report, as an accessible SVG plus the same text. */
+/** The ordered list keeps the workflow readable on narrow screens. */
 export function RunFlow() {
-  const w = 150;
   return (
-    <figure className="flex flex-col gap-3">
-      <div className="overflow-x-auto">
-        <svg
-          role="img"
-          aria-labelledby="flow-title flow-desc"
-          viewBox={`0 0 ${STEPS.length * (w + 30) - 30} 70`}
-          className="h-auto w-full min-w-[640px] text-fg"
-        >
-          <title id="flow-title">How a run works</title>
-          <desc id="flow-desc">{STEPS.map(([s]) => s).join(", then ")}.</desc>
-          <defs>
-            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-              <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
-            </marker>
-          </defs>
-          {STEPS.map(([label], i) => {
-            const x = i * (w + 30);
-            return (
-              <g key={label}>
-                <rect x={x} y={10} width={w} height={50} rx={8} fill="none" stroke="currentColor" strokeWidth={1.5} />
-                <text x={x + w / 2} y={40} textAnchor="middle" fontSize={14} fill="currentColor">
-                  {label}
-                </text>
-                {i < STEPS.length - 1 ? (
-                  <line x1={x + w + 2} y1={35} x2={x + w + 26} y2={35} stroke="currentColor" strokeWidth={1.5} markerEnd="url(#arrow)" />
-                ) : null}
-              </g>
-            );
-          })}
-        </svg>
-      </div>
-      <figcaption>
-        <ol className="grid list-decimal gap-1 pl-5 text-sm sm:grid-cols-2 lg:grid-cols-5">
-          {STEPS.map(([s, d]) => (
-            <li key={s}>
-              <strong>{s}</strong>: <span className="text-muted-fg">{d}</span>
-            </li>
-          ))}
-        </ol>
-      </figcaption>
-    </figure>
+    <ol className="run-flow">
+      {STEPS.map(([step, description], index) => (
+        <li key={step}>
+          <span aria-hidden="true" className="run-flow-number">{index + 1}</span>
+          <div>
+            <strong>{step}</strong>
+            <p className="mt-1 text-sm leading-relaxed text-muted-fg">{description}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }

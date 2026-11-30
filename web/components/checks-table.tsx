@@ -66,31 +66,31 @@ export function ChecksTable({
           name
         </Link>
       </div>
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full text-left text-sm">
+      <div className="table-region rounded-xl border border-border">
+        <table role="table" className="responsive-table w-full text-left text-sm">
           <caption className="sr-only">Checks in this run, {sort === "status" ? "failures first" : "by name"}</caption>
-          <thead className="bg-muted text-xs text-muted-fg uppercase">
-            <tr>
-              <th scope="col" className="px-3 py-2">Status</th>
-              <th scope="col" className="px-3 py-2">Check</th>
-              <th scope="col" className="px-3 py-2">Value</th>
-              <th scope="col" className="px-3 py-2">95% CI vs threshold</th>
-              <th scope="col" className="px-3 py-2">Threshold</th>
-              <th scope="col" className="px-3 py-2">Cases</th>
+          <thead role="rowgroup" className="bg-muted text-xs text-muted-fg uppercase">
+            <tr role="row">
+              <th role="columnheader" scope="col" className="px-3 py-2">Status</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Check</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Value</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">95% CI vs threshold</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Threshold</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Cases</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody role="rowgroup" className="divide-y divide-border">
             {rows.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-3 py-4 text-muted-fg">No checks with this status.</td>
+              <tr role="row">
+                <td role="cell" data-wide colSpan={6} className="px-3 py-4 text-muted-fg">No checks with this status.</td>
               </tr>
             ) : (
               rows.map((c) => (
-                <tr key={c.name} className="align-top">
-                  <td className="px-3 py-2">
+                <tr role="row" key={c.name} className="align-top">
+                  <td role="cell" data-label="Status" className="px-3 py-2">
                     <StatusBadge status={c.status} />
                   </td>
-                  <td className="px-3 py-2">
+                  <td role="cell" data-label="Check" className="px-3 py-2">
                     <Link href={`/runs/${runId}/checks/${encodeURIComponent(c.name)}`} className="font-mono font-medium">
                       {c.name}
                     </Link>
@@ -99,20 +99,20 @@ export function ChecksTable({
                       <LowConfidencePill on={c.low_confidence} />
                     </div>
                   </td>
-                  <td className="max-w-64 px-3 py-2">
+                  <td role="cell" data-label="Value" className="max-w-64 px-3 py-2">
                     <ValueCell status={c.status} value={c.value} name={c.name} reason={c.reason} />
                   </td>
-                  <td className="px-3 py-2">
+                  <td role="cell" data-label="95% CI vs threshold" data-wide className="px-3 py-2">
                     {c.status === "na" ? (
                       <span className="text-xs text-muted-fg italic">not measured</span>
                     ) : (
                       <CiBar value={c.value} ci={c.ci} threshold={c.threshold} name={c.name} />
                     )}
                   </td>
-                  <td className="px-3 py-2">
+                  <td role="cell" data-label="Threshold" className="px-3 py-2">
                     <ThresholdText threshold={c.threshold} name={c.name} />
                   </td>
-                  <td className="px-3 py-2 text-xs whitespace-nowrap text-muted-fg">{counts(c)}</td>
+                  <td role="cell" data-label="Cases" className="px-3 py-2 text-xs text-muted-fg">{counts(c)}</td>
                 </tr>
               ))
             )}

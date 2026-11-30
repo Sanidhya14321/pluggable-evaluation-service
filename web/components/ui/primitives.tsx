@@ -9,14 +9,14 @@ export function cx(...v: ClassValue[]): string {
 }
 
 const button = cva(
-  "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors " +
-    "disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 min-h-9",
+  "inline-flex items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors " +
+    "disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 min-h-10",
   {
     variants: {
       variant: {
-        primary: "bg-fg text-bg hover:opacity-90 px-4 py-2",
-        outline: "border border-border bg-bg hover:bg-muted px-3 py-2",
-        ghost: "hover:bg-muted px-2 py-1.5",
+        primary: "bg-accent-solid text-on-accent hover:bg-accent-hover px-4 py-2",
+        outline: "border border-border bg-card text-fg hover:bg-muted px-3 py-2",
+        ghost: "text-fg hover:bg-muted px-2.5 py-1.5",
       },
     },
     defaultVariants: { variant: "outline" },
@@ -34,7 +34,7 @@ export function Button({
 }
 
 export function Card({ className, ...props }: ComponentProps<"section">) {
-  return <section className={cx("rounded-lg border border-border bg-card p-4", className)} {...props} />;
+  return <section className={cx("min-w-0 rounded-xl border border-border bg-card p-4 sm:p-5", className)} {...props} />;
 }
 
 export function Skeleton({ className }: { className?: string }) {
@@ -43,9 +43,9 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function PageHeader({ title, kicker, children }: { title: ReactNode; kicker?: ReactNode; children?: ReactNode }) {
   return (
-    <header className="mb-6 flex flex-col gap-2">
-      {kicker ? <p className="text-sm text-muted-fg">{kicker}</p> : null}
-      <h1 className="text-2xl font-semibold tracking-tight break-words">{title}</h1>
+    <header className="page-heading">
+      <h1>{title}</h1>
+      {kicker ? <p>{kicker}</p> : null}
       {children}
     </header>
   );

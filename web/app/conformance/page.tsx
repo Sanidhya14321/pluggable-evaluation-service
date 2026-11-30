@@ -51,27 +51,27 @@ export default async function Conformance() {
           {byArea(report.rules).map(([area, rules]) => (
             <section key={area} aria-labelledby={`area-${area}`}>
               <h2 id={`area-${area}`} className="mb-2 font-mono text-sm font-semibold">{area}</h2>
-              <div className="overflow-x-auto rounded-lg border border-border">
-                <table className="w-full text-left text-sm">
+              <div className="table-region rounded-xl border border-border">
+                <table role="table" className="responsive-table w-full text-left text-sm">
                   <caption className="sr-only">Rules in {area}</caption>
-                  <thead className="bg-muted text-xs text-muted-fg uppercase">
-                    <tr>
-                      <th scope="col" className="px-3 py-2">Status</th>
-                      <th scope="col" className="px-3 py-2">Rule</th>
-                      <th scope="col" className="px-3 py-2">Requirement</th>
-                      <th scope="col" className="px-3 py-2">Why not passing</th>
+                  <thead role="rowgroup" className="bg-muted text-xs text-muted-fg uppercase">
+                    <tr role="row">
+                      <th role="columnheader" scope="col" className="px-3 py-2">Status</th>
+                      <th role="columnheader" scope="col" className="px-3 py-2">Rule</th>
+                      <th role="columnheader" scope="col" className="px-3 py-2">Requirement</th>
+                      <th role="columnheader" scope="col" className="px-3 py-2">Why not passing</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody role="rowgroup" className="divide-y divide-border">
                     {rules.map((r) => (
-                      <tr key={r.id}>
-                        <td className="px-3 py-2"><RuleBadge status={r.status} /></td>
-                        <td className="px-3 py-2 font-mono whitespace-nowrap">
+                      <tr role="row" key={r.id}>
+                        <td role="cell" data-label="Status" className="px-3 py-2"><RuleBadge status={r.status} /></td>
+                        <td role="cell" data-label="Rule" className="px-3 py-2 font-mono whitespace-nowrap">
                           <Link href={`/conformance/${r.id}`}>{r.id}</Link>
                           <span className="ml-1 text-xs text-muted-fg">{r.severity}</span>
                         </td>
-                        <td className="px-3 py-2">{r.requirement}</td>
-                        <td className="px-3 py-2 break-words text-muted-fg">{r.status === "PASS" ? "" : r.reason}</td>
+                        <td role="cell" data-label="Requirement" data-wide className="px-3 py-2">{r.requirement}</td>
+                        <td role="cell" data-label="Why not passing" data-wide className="px-3 py-2 break-words text-muted-fg">{r.status === "PASS" ? "" : r.reason}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -86,28 +86,28 @@ export default async function Conformance() {
         {runs.length === 0 ? (
           <EmptyState title="No stored checks yet" />
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full text-left text-sm">
+          <div className="table-region rounded-xl border border-border">
+            <table role="table" className="responsive-table w-full text-left text-sm">
               <caption className="sr-only">Conformance checks over time</caption>
-              <thead className="bg-muted text-xs text-muted-fg uppercase">
-                <tr>
-                  <th scope="col" className="px-3 py-2">Checked</th>
-                  <th scope="col" className="px-3 py-2">Rules passing</th>
-                  <th scope="col" className="px-3 py-2">Must passing</th>
-                  <th scope="col" className="px-3 py-2">Exit</th>
-                  <th scope="col" className="px-3 py-2">Against</th>
-                  <th scope="col" className="px-3 py-2">Git / CI</th>
+              <thead role="rowgroup" className="bg-muted text-xs text-muted-fg uppercase">
+                <tr role="row">
+                  <th role="columnheader" scope="col" className="px-3 py-2">Checked</th>
+                  <th role="columnheader" scope="col" className="px-3 py-2">Rules passing</th>
+                  <th role="columnheader" scope="col" className="px-3 py-2">Must passing</th>
+                  <th role="columnheader" scope="col" className="px-3 py-2">Exit</th>
+                  <th role="columnheader" scope="col" className="px-3 py-2">Against</th>
+                  <th role="columnheader" scope="col" className="px-3 py-2">Git / CI</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {runs.map((h) => (
-                  <tr key={h.id}>
-                    <td className="px-3 py-2 whitespace-nowrap">{fmtTime(h.at)}</td>
-                    <td className="px-3 py-2 tabular-nums">{h.passed} / {h.total}</td>
-                    <td className="px-3 py-2 tabular-nums">{h.must_passed} / {h.must_total}</td>
-                    <td className="px-3 py-2 tabular-nums">{h.exit_code}</td>
-                    <td className="px-3 py-2">{h.local ? "local" : "live"}</td>
-                    <td className="px-3 py-2 font-mono">
+                  <tr role="row" key={h.id}>
+                    <td role="cell" data-label="Checked" className="px-3 py-2 whitespace-nowrap">{fmtTime(h.at)}</td>
+                    <td role="cell" data-label="Rules passing" className="px-3 py-2 tabular-nums">{h.passed} / {h.total}</td>
+                    <td role="cell" data-label="Must passing" className="px-3 py-2 tabular-nums">{h.must_passed} / {h.must_total}</td>
+                    <td role="cell" data-label="Exit" className="px-3 py-2 tabular-nums">{h.exit_code}</td>
+                    <td role="cell" data-label="Against" className="px-3 py-2">{h.local ? "local" : "live"}</td>
+                    <td role="cell" data-label="Git / CI" className="px-3 py-2 font-mono">
                       {h.git_sha ? shortHash(h.git_sha, 8) : "—"}
                       {h.ci_url ? (
                         <>

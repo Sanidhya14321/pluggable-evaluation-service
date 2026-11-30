@@ -176,12 +176,12 @@ export function Playground({ signedIn }: { signedIn: boolean }) {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <Card className="flex min-h-96 flex-col gap-3">
-        <ol className="flex flex-1 flex-col gap-3" aria-label="Conversation" aria-live="polite">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <Card className="flex min-h-[24rem] flex-col gap-4 sm:min-h-[31rem]">
+        <ol className="flex min-w-0 flex-1 flex-col gap-4" aria-label="Conversation" aria-live="polite">
           {msgs.length === 0 ? (
             <li className="flex flex-col gap-2 text-sm text-muted-fg">
-              <p>Ask about a policy, your card, or an income-band estimate. Try a multi-turn thread:</p>
+              <p>Ask a policy question, get help with a card, or request an income-band estimate.</p>
               <ul className="flex flex-col gap-1.5">
                 {EXAMPLES.map((x) => (
                   <li key={x}>
@@ -189,7 +189,7 @@ export function Playground({ signedIn }: { signedIn: boolean }) {
                       type="button"
                       disabled={!signedIn}
                       onClick={() => setDraft(x)}
-                      className="rounded-md border border-border bg-bg px-2.5 py-1.5 text-left text-fg hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+                      className="min-h-11 rounded-lg border border-border bg-bg px-3 py-2 text-left text-fg hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {x}
                     </button>
@@ -202,10 +202,10 @@ export function Playground({ signedIn }: { signedIn: boolean }) {
             const user = m.role === "user";
             const Icon = user ? User : Bot;
             return (
-              <li key={i} className={cx("flex gap-2", user ? "" : "flex-row-reverse")}>
+              <li key={i} className={cx("flex min-w-0 gap-2", user ? "flex-row-reverse" : "")}>
                 <Icon aria-hidden="true" className="mt-1 size-5 shrink-0 text-muted-fg" />
                 {user || !m.trace_id ? (
-                  <div className={cx("max-w-[85%] rounded-lg border border-border p-3", user ? "bg-card" : "bg-muted")}>
+                  <div className={cx("max-w-[85%] min-w-0 rounded-xl border border-border p-3", user ? "bg-accent-soft" : "bg-muted")}>
                     <TextBlock text={m.content} />
                   </div>
                 ) : (
@@ -215,7 +215,7 @@ export function Playground({ signedIn }: { signedIn: boolean }) {
                     aria-pressed={selected === m.trace_id}
                     aria-label="Assistant reply; show its trace"
                     className={cx(
-                      "max-w-[85%] rounded-lg border bg-muted p-3 text-left",
+                      "max-w-[85%] min-w-0 rounded-xl border bg-muted p-3 text-left",
                       selected === m.trace_id ? "border-focus" : "border-border",
                     )}
                   >
@@ -241,7 +241,7 @@ export function Playground({ signedIn }: { signedIn: boolean }) {
           </p>
         ) : null}
         <form
-          className="flex gap-2"
+          className="flex min-w-0 items-end gap-2 border-t border-border pt-4"
           onSubmit={(e) => {
             e.preventDefault();
             submit();
@@ -263,8 +263,8 @@ export function Playground({ signedIn }: { signedIn: boolean }) {
                 submit();
               }
             }}
-            className="min-w-0 flex-1 rounded-md border border-border bg-bg p-2 text-sm disabled:cursor-not-allowed disabled:opacity-60"
-            placeholder={signedIn ? "Type a message (Enter to send, Shift+Enter for a new line)" : "Sign in to send a message"}
+            className="min-w-0 flex-1 rounded-lg border border-border bg-bg p-3 text-base sm:text-sm disabled:cursor-not-allowed disabled:opacity-60"
+            placeholder={signedIn ? "Ask a question…" : "Sign in to send a message"}
           />
           <Button type="submit" variant="primary" disabled={!signedIn || send.isPending || !draft.trim()} aria-label="Send">
             <Send aria-hidden="true" className="size-4" />

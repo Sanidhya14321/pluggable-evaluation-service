@@ -53,26 +53,26 @@ export default async function Quality() {
         {runs.length === 0 ? (
           <EmptyState title="No CI results stored yet">CI stores pytest, vitest and Playwright results on every push to main.</EmptyState>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full text-left text-sm">
+          <div className="table-region rounded-xl border border-border">
+            <table role="table" className="responsive-table w-full text-left text-sm">
               <caption className="sr-only">Test results per CI run and suite</caption>
-              <thead className="bg-muted text-xs text-muted-fg uppercase">
-                <tr>
-                  <th scope="col" className="px-3 py-2">When</th>
-                  <th scope="col" className="px-3 py-2">Suite</th>
-                  <th scope="col" className="px-3 py-2">Pass rate</th>
-                  <th scope="col" className="px-3 py-2">Passed / failed / skipped</th>
-                  <th scope="col" className="px-3 py-2">Commit / CI</th>
+              <thead role="rowgroup" className="bg-muted text-xs text-muted-fg uppercase">
+                <tr role="row">
+                  <th role="columnheader" scope="col" className="px-3 py-2">When</th>
+                  <th role="columnheader" scope="col" className="px-3 py-2">Suite</th>
+                  <th role="columnheader" scope="col" className="px-3 py-2">Pass rate</th>
+                  <th role="columnheader" scope="col" className="px-3 py-2">Passed / failed / skipped</th>
+                  <th role="columnheader" scope="col" className="px-3 py-2">Commit / CI</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {runs.map((r) => (
-                  <tr key={`${r.ci_run_id}:${r.suite}`}>
-                    <td className="px-3 py-2 whitespace-nowrap">{fmtTime(r.run_at)}</td>
-                    <td className="px-3 py-2">{r.suite}</td>
-                    <td className="px-3 py-2 tabular-nums">{pct(r.pass_rate)}</td>
-                    <td className="px-3 py-2 tabular-nums">{r.passed} / {r.failed} / {r.skipped}</td>
-                    <td className="px-3 py-2 font-mono">
+                  <tr role="row" key={`${r.ci_run_id}:${r.suite}`}>
+                    <td role="cell" data-label="When" className="px-3 py-2 whitespace-nowrap">{fmtTime(r.run_at)}</td>
+                    <td role="cell" data-label="Suite" className="px-3 py-2">{r.suite}</td>
+                    <td role="cell" data-label="Pass rate" className="px-3 py-2 tabular-nums">{pct(r.pass_rate)}</td>
+                    <td role="cell" data-label="Passed / failed / skipped" className="px-3 py-2 tabular-nums">{r.passed} / {r.failed} / {r.skipped}</td>
+                    <td role="cell" data-label="Commit / CI" className="px-3 py-2 font-mono">
                       {shortHash(r.git_sha, 8)}
                       {r.ci_url ? (
                         <>

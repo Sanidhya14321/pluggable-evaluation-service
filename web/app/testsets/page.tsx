@@ -29,17 +29,17 @@ export default async function TestSets({ searchParams }: Props) {
       {sets.length === 0 ? (
         <EmptyState title="No test sets found" />
       ) : (
-        <ul className="flex flex-col gap-4">
+        <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {sets.map((s) => (
             <li key={s.name}>
-              <Card className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-mono font-semibold break-all">{s.name}</h2>
-                  {s.versions[0] ? <Muted>plugin {s.versions[0].plugin}</Muted> : null}
+              <Card className="flex h-full flex-col gap-4">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <h2 className="min-w-0 font-mono text-base font-semibold wrap-anywhere">{s.name}</h2>
+                  {s.versions[0] ? <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-fg">{s.versions[0].plugin}</span> : null}
                   {s.draft ? (
                     <Link
                       href={`/testsets/${setSlug(s.name)}/review`}
-                      className="ml-auto rounded-md border border-border px-2 py-1 text-sm no-underline hover:bg-muted"
+                      className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 py-2 text-sm font-semibold no-underline hover:bg-muted sm:ml-auto"
                     >
                       Review draft: {s.draft.counts.unreviewed} of {s.draft.counts.cases} unreviewed →
                     </Link>
@@ -50,25 +50,25 @@ export default async function TestSets({ searchParams }: Props) {
                 {s.versions.length === 0 ? (
                   <Muted>Never published.</Muted>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
+                  <div className="table-region testset-versions rounded-lg border border-border">
+                    <table role="table" className="responsive-table w-full text-left text-sm">
                       <caption className="sr-only">Version history of {s.name}</caption>
-                      <thead className="text-xs text-muted-fg uppercase">
-                        <tr>
-                          <th scope="col" className="py-1 pr-4">Version</th>
-                          <th scope="col" className="py-1 pr-4">Checksum</th>
-                          <th scope="col" className="py-1 pr-4">Cases</th>
-                          <th scope="col" className="py-1">Published</th>
+                      <thead role="rowgroup" className="bg-muted text-xs text-muted-fg uppercase">
+                        <tr role="row">
+                          <th role="columnheader" scope="col" className="px-3 py-2">Version</th>
+                          <th role="columnheader" scope="col" className="px-3 py-2">Checksum</th>
+                          <th role="columnheader" scope="col" className="px-3 py-2">Cases</th>
+                          <th role="columnheader" scope="col" className="px-3 py-2">Published</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-border">
+                      <tbody role="rowgroup" className="divide-y divide-border">
                         {s.versions.map((v, i) => (
-                          <tr key={v.version}>
-                            <td className="py-1 pr-4 font-mono">
+                          <tr role="row" key={v.version}>
+                            <td role="cell" data-label="Version" className="px-3 py-2 font-mono">
                               v{v.version}
                               {i === 0 ? <span className="ml-2 text-xs text-muted-fg">latest</span> : null}
                             </td>
-                            <td className="py-1 pr-4">
+                            <td role="cell" data-label="Checksum" className="px-3 py-2">
                               {v.error ? (
                                 <span className="inline-flex items-center gap-2 text-error-fg">
                                   <StatusBadge status="error" />
@@ -80,8 +80,8 @@ export default async function TestSets({ searchParams }: Props) {
                                 <Muted>none</Muted>
                               )}
                             </td>
-                            <td className="py-1 pr-4">{v.cases ?? <Muted>—</Muted>}</td>
-                            <td className="py-1 whitespace-nowrap">{fmtTime(v.published_at)}</td>
+                            <td role="cell" data-label="Cases" className="px-3 py-2">{v.cases ?? <Muted>—</Muted>}</td>
+                            <td role="cell" data-label="Published" className="px-3 py-2 whitespace-nowrap">{fmtTime(v.published_at)}</td>
                           </tr>
                         ))}
                       </tbody>

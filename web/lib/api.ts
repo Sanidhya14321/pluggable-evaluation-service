@@ -51,7 +51,7 @@ export function parse<T extends z.ZodType>(schema: T, body: unknown, what: strin
 
 type Result = { data?: unknown; error?: unknown; response: Response };
 
-async function call<T extends z.ZodType>(p: Promise<Result>, schema: T, what: string) {
+async function call<T extends z.ZodType>(p: Promise<Result>, schema: T, what: string, missing?: z.input<T>) {
   let res: Result;
   try {
     res = await p;
@@ -63,7 +63,10 @@ async function call<T extends z.ZodType>(p: Promise<Result>, schema: T, what: st
     const callback = path.startsWith("/") && !path.startsWith("//") ? path : "/";
     redirect(`/signin?callbackUrl=${encodeURIComponent(callback)}`);
   }
-  if (res.response.status === 404) notFound();
+  if (res.response.status === 404) {
+    if (missing !== undefined) return parse(schema, missing, what);
+    notFound();
+  }
   if (!res.response.ok) {
     const detail = (res.error as { detail?: unknown } | undefined)?.detail;
     throw new ApiError(`${what}: ${typeof detail === "string" ? detail : res.response.statusText}`, res.response.status);
@@ -93,7 +96,7 @@ export const api = {
   catalog: () => call(client.GET("/testsets/catalog"), z.array(S.CatalogEntry), "test sets"),
   draft: (name: string) =>
     call(client.GET("/testsets/{name}/draft", { params: { path: { name } } }), S.Draft, `draft ${name}`),
-  conformance: () => call(client.GET("/conformance/latest"), S.ConfLatest, "conformance report"),
+  conformance: () => call(client.GET("/conformance/latest"), S.ConfLatest, "conformance report", { report: null }),
   conformanceHistory: () => call(client.GET("/conformance/history"), S.ConfHistory, "conformance history"),
   releaseHistory: () => call(client.GET("/history/releases"), S.ReleaseHistory, "release history"),
   qualitySummary: () => call(client.GET("/quality/summary"), S.QualitySummary, "test-suite history"),

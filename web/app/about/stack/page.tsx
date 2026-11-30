@@ -27,24 +27,24 @@ export default function Stack() {
   return (
     <>
       <PageHeader title="Stack, and why" kicker="Each choice tied to a brief requirement or a real constraint (memory, cold starts, reproducibility, cost)" />
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full text-left text-sm">
+      <div className="table-region rounded-xl border border-border">
+        <table role="table" className="responsive-table w-full text-left text-sm">
           <caption className="sr-only">Technology choices with reasons and alternatives</caption>
-          <thead className="bg-muted text-xs text-muted-fg uppercase">
-            <tr>
-              <th scope="col" className="px-3 py-2">Layer</th>
-              <th scope="col" className="px-3 py-2">Choice</th>
-              <th scope="col" className="px-3 py-2">Why</th>
-              <th scope="col" className="px-3 py-2">Alternatives considered</th>
+          <thead role="rowgroup" className="bg-muted text-xs text-muted-fg uppercase">
+            <tr role="row">
+              <th role="columnheader" scope="col" className="px-3 py-2">Layer</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Choice</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Why</th>
+              <th role="columnheader" scope="col" className="px-3 py-2">Alternatives considered</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border align-top">
+          <tbody role="rowgroup" className="divide-y divide-border align-top">
             {ROWS.map(([layer, choice, why, alt]) => (
-              <tr key={layer}>
-                <th scope="row" className="px-3 py-2 font-semibold">{layer}</th>
-                <td className="px-3 py-2">{choice}</td>
-                <td className="px-3 py-2">{why}</td>
-                <td className="px-3 py-2 text-muted-fg">{alt}</td>
+              <tr role="row" key={layer}>
+                <th role="rowheader" scope="row" data-wide className="px-3 py-2 font-semibold">{layer}</th>
+                <td role="cell" data-label="Choice" className="px-3 py-2">{choice}</td>
+                <td role="cell" data-label="Why" data-wide className="px-3 py-2">{why}</td>
+                <td role="cell" data-label="Alternatives considered" data-wide className="px-3 py-2 text-muted-fg">{alt}</td>
               </tr>
             ))}
           </tbody>

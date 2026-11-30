@@ -18,10 +18,7 @@ export default async function Dashboard() {
   const latest = releases[0];
   return (
     <>
-      <PageHeader title="Dashboard" kicker="Overview" />
-      <div className="mb-8">
-        <About />
-      </div>
+      <PageHeader title="Dashboard" kicker="Release verdicts and recent evaluations." />
       <h2 className="mb-3 text-lg font-semibold">Latest release</h2>
       {latest ? (
         <div className="flex flex-col gap-4">
@@ -93,6 +90,7 @@ export default async function Dashboard() {
           <Link href="/runs">All runs →</Link>
         </p>
       </section>
+      <div className="mt-10"><About /></div>
     </>
   );
 }

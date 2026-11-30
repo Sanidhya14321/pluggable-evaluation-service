@@ -19,14 +19,15 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const callbackUrl = safeCallback(sp.callbackUrl);
   const failed = typeof sp.error === "string";
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-8 py-4">
-      <Card className="mx-auto flex w-full max-w-md flex-col items-start gap-4 p-6">
-        <LockKeyhole aria-hidden="true" className="size-6 text-link" />
+    <div className="mx-auto flex max-w-4xl flex-col gap-10 py-3 sm:py-8">
+      <Card className="mx-auto flex w-full max-w-md flex-col items-start gap-5 p-5 sm:p-8">
+        <span className="grid size-12 place-items-center rounded-xl bg-accent-soft text-link">
+          <LockKeyhole aria-hidden="true" className="size-6" />
+        </span>
         <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold tracking-tight">Sign in to evalcore</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Sign in to evalcore</h1>
           <p className="text-sm text-muted-fg">
-            This page needs a signed-in account. Sign in with GitHub; your role (viewer, reviewer, runner or admin) comes
-            from evalcore&apos;s configuration, not from GitHub.
+            Use GitHub to sign in. Evalcore assigns your role and permissions.
           </p>
         </div>
         {failed ? (
@@ -46,12 +47,11 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           </Button>
         </form>
         <p className="text-xs text-muted-fg">
-          Signing in is needed to review and publish test sets, start runs and chat in the playground. The design and the
-          example runs are documented in the{" "}
+          Sign in to review and publish test sets, start runs, or chat in the playground. See the{" "}
           <a href={REPO_URL} rel="noreferrer">
             project README
           </a>
-          . <Link href="/">Back to the dashboard</Link>.
+          . <Link href="/">Back to home</Link>.
         </p>
       </Card>
       <About compact />

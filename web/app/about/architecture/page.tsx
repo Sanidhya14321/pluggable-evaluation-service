@@ -34,9 +34,9 @@ function center(b: Box) {
 function Topology() {
   const byId = Object.fromEntries(BOXES.map((b) => [b.id, b]));
   return (
-    <figure className="flex flex-col gap-3">
-      <div className="overflow-x-auto">
-        <svg role="img" aria-labelledby="topo-t topo-d" viewBox="0 0 730 340" className="h-auto w-full min-w-[640px] text-fg">
+    <figure className="topology grid gap-4">
+      <div className="topology-diagram">
+        <svg role="img" aria-labelledby="topo-t topo-d" viewBox="0 0 730 340" className="h-auto w-full text-fg">
           <title id="topo-t">Deployment topology</title>
           <desc id="topo-d">{EDGES.map(([a, b, l]) => `${byId[a]!.label} to ${byId[b]!.label}: ${l}`).join("; ")}.</desc>
           <defs>
@@ -59,9 +59,9 @@ function Topology() {
         </svg>
       </div>
       <figcaption>
-        <ul className="text-sm">
+        <ul className="topology-connections text-sm">
           {EDGES.map(([a, b, l]) => (
-            <li key={`${a}-${b}`}>{byId[a]!.label} → {byId[b]!.label}: {l}</li>
+            <li key={`${a}-${b}`}><strong>{byId[a]!.label} → {byId[b]!.label}</strong><span className="text-muted-fg">{l}</span></li>
           ))}
         </ul>
       </figcaption>

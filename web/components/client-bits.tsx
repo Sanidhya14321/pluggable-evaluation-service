@@ -12,7 +12,7 @@ import { Button } from "./ui/primitives";
 export function Checksum({ value, n = 12 }: { value: string; n?: number }) {
   const [copied, setCopied] = useState(false);
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className="inline-flex max-w-full flex-wrap items-center gap-1">
       <code className="font-mono text-xs" title={value}>
         {shortHash(value, n)}
       </code>

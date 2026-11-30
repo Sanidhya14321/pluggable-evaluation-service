@@ -51,11 +51,11 @@ function Editor({ c, onSave, onCancel }: { c: DraftCase; onSave: (i: unknown, e:
       }}
     >
       <label htmlFor={ids.i} className="text-sm font-medium">Input (JSON)</label>
-      <textarea id={ids.i} value={input} onChange={(e) => setInput(e.target.value)} rows={6} className="rounded-md border border-border bg-bg p-2 font-mono text-xs" />
+      <textarea id={ids.i} value={input} onChange={(e) => setInput(e.target.value)} rows={6} className="min-w-0 rounded-lg border border-border bg-bg p-3 font-mono text-sm" />
       <label htmlFor={ids.e} className="text-sm font-medium">Expected (JSON)</label>
-      <textarea id={ids.e} value={expected} onChange={(e) => setExpected(e.target.value)} rows={6} className="rounded-md border border-border bg-bg p-2 font-mono text-xs" />
+      <textarea id={ids.e} value={expected} onChange={(e) => setExpected(e.target.value)} rows={6} className="min-w-0 rounded-lg border border-border bg-bg p-3 font-mono text-sm" />
       {error ? <p role="alert" className="text-sm text-fail-fg">{error}</p> : null}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary">Save (case becomes unreviewed)</Button>
         <Button type="button" onClick={onCancel}>Cancel</Button>
       </div>
@@ -126,7 +126,7 @@ export function ReviewQueue({ draft, reviewer }: { draft: Draft; reviewer: Revie
   }, [go, approve, edit, reject]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       {!canReview ? (
         <div role="note" className="flex items-start gap-2 rounded-lg bg-warn-bg p-3 text-sm text-warn-fg">
           <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />

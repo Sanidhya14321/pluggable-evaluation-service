@@ -41,28 +41,28 @@ export default async function Runs({ searchParams }: Props) {
       {runs.length === 0 ? (
         <EmptyState title="No runs match" />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border">
-          <table className="w-full text-left text-sm">
+        <div className="table-region rounded-xl border border-border">
+          <table role="table" className="responsive-table w-full text-left text-sm">
             <caption className="sr-only">Runs</caption>
-            <thead className="bg-muted text-xs text-muted-fg uppercase">
-              <tr>
-                <th scope="col" className="px-3 py-2">Verdict</th>
-                <th scope="col" className="px-3 py-2">Run</th>
-                <th scope="col" className="px-3 py-2">Plugin</th>
-                <th scope="col" className="px-3 py-2">Test set</th>
-                <th scope="col" className="px-3 py-2">Target version</th>
-                <th scope="col" className="px-3 py-2">Started</th>
+            <thead role="rowgroup" className="bg-muted text-xs text-muted-fg uppercase">
+              <tr role="row">
+                <th role="columnheader" scope="col" className="px-3 py-2">Verdict</th>
+                <th role="columnheader" scope="col" className="px-3 py-2">Run</th>
+                <th role="columnheader" scope="col" className="px-3 py-2">Plugin</th>
+                <th role="columnheader" scope="col" className="px-3 py-2">Test set</th>
+                <th role="columnheader" scope="col" className="px-3 py-2">Target version</th>
+                <th role="columnheader" scope="col" className="px-3 py-2">Started</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {runs.map((r) => (
-                <tr key={r.id}>
-                  <td className="px-3 py-2"><RunCert certified={r.certified} /></td>
-                  <td className="px-3 py-2 font-mono"><Link href={`/runs/${r.id}`}>{r.id}</Link></td>
-                  <td className="px-3 py-2">{r.plugin}</td>
-                  <td className="px-3 py-2 font-mono break-all">{setRef(r.testset_name, r.testset_version)}</td>
-                  <td className="px-3 py-2 break-all">{r.target_version ?? <span className="text-muted-fg italic">not given</span>}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">{fmtTime(r.started_at)}</td>
+                <tr role="row" key={r.id}>
+                  <td role="cell" data-label="Verdict" className="px-3 py-2"><RunCert certified={r.certified} /></td>
+                  <td role="cell" data-label="Run" className="px-3 py-2 font-mono"><Link href={`/runs/${r.id}`}>{r.id}</Link></td>
+                  <td role="cell" data-label="Plugin" className="px-3 py-2">{r.plugin}</td>
+                  <td role="cell" data-label="Test set" className="px-3 py-2 font-mono break-all">{setRef(r.testset_name, r.testset_version)}</td>
+                  <td role="cell" data-label="Target version" data-wide className="px-3 py-2 break-all">{r.target_version ?? <span className="text-muted-fg italic">not given</span>}</td>
+                  <td role="cell" data-label="Started" className="px-3 py-2 whitespace-nowrap">{fmtTime(r.started_at)}</td>
                 </tr>
               ))}
             </tbody>

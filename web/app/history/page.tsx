@@ -68,44 +68,44 @@ export default async function History() {
                   {c.runs.length} distinct run{c.runs.length === 1 ? "" : "s"} · {c.drift.length} drift flag{c.drift.length === 1 ? "" : "s"}
                   {c.reproducibility_failures ? ` · ${c.reproducibility_failures} reproducibility failure(s)` : ""}
                 </p>
-                <div className="mb-3 overflow-x-auto rounded-lg border border-border">
-                  <table className="w-full text-left text-sm">
+                <div className="mb-3 table-region rounded-xl border border-border">
+                  <table role="table" className="responsive-table w-full text-left text-sm">
                     <caption className="sr-only">{c.name}: runs over time, newest first</caption>
-                    <thead className="bg-muted text-xs text-muted-fg uppercase">
-                      <tr>
-                        <th scope="col" className="px-3 py-2">Run</th>
-                        <th scope="col" className="px-3 py-2">Verdict</th>
+                    <thead role="rowgroup" className="bg-muted text-xs text-muted-fg uppercase">
+                      <tr role="row">
+                        <th role="columnheader" scope="col" className="px-3 py-2">Run</th>
+                        <th role="columnheader" scope="col" className="px-3 py-2">Verdict</th>
                         {metrics.map((m) => (
-                          <th key={m} scope="col" className="px-3 py-2 font-mono normal-case">{m}</th>
+                          <th role="columnheader" key={m} scope="col" className="px-3 py-2 font-mono normal-case">{m}</th>
                         ))}
-                        <th scope="col" className="px-3 py-2">Test set</th>
-                        <th scope="col" className="px-3 py-2">Target version</th>
-                        <th scope="col" className="px-3 py-2">Config</th>
+                        <th role="columnheader" scope="col" className="px-3 py-2">Test set</th>
+                        <th role="columnheader" scope="col" className="px-3 py-2">Target version</th>
+                        <th role="columnheader" scope="col" className="px-3 py-2">Config</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border">
+                    <tbody role="rowgroup" className="divide-y divide-border">
                       {c.runs.map((r) => (
-                        <tr key={r.run_id}>
-                          <td className="px-3 py-2 whitespace-nowrap">
+                        <tr role="row" key={r.run_id}>
+                          <td role="cell" data-label="Run" className="px-3 py-2 whitespace-nowrap">
                             <Link href={`/runs/${r.run_id}`} className="font-mono">{r.run_id}</Link>
                             <div className="text-xs text-muted-fg">{fmtTime(r.at)}</div>
                           </td>
-                          <td className="px-3 py-2"><RunCert certified={r.certified} /></td>
+                          <td role="cell" data-label="Verdict" className="px-3 py-2"><RunCert certified={r.certified} /></td>
                           {metrics.map((m) => {
                             const v = r.metrics[m]!;
                             return (
-                              <td key={m} className="px-3 py-2 tabular-nums whitespace-nowrap">
+                              <td role="cell" data-label={m} key={m} className="px-3 py-2 tabular-nums whitespace-nowrap">
                                 {v.value === null ? <span className="text-muted-fg">{v.status === "na" ? "N/A" : "—"}</span> : fmtValue(v.value, m)}
                                 {v.ci && v.ci[1] !== null ? <div className="text-xs text-muted-fg">{fmtCi([v.ci[0], v.ci[1]], m)}</div> : null}
                               </td>
                             );
                           })}
-                          <td className="px-3 py-2 font-mono text-xs">
+                          <td role="cell" data-label="Test set" className="px-3 py-2 font-mono text-xs">
                             {r.testset}
                             <div className="text-muted-fg">{shortHash(r.testset_checksum, 10)}</div>
                           </td>
-                          <td className="px-3 py-2 text-xs break-all">{r.target_version ?? "not given"}</td>
-                          <td className="px-3 py-2 font-mono text-xs">
+                          <td role="cell" data-label="Target version" data-wide className="px-3 py-2 text-xs break-all">{r.target_version ?? "not given"}</td>
+                          <td role="cell" data-label="Config" className="px-3 py-2 font-mono text-xs">
                             {shortHash(r.config_hash, 10)}
                             <div className="text-muted-fg">v{r.plugin_version}</div>
                           </td>
