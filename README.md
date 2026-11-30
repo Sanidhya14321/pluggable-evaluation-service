@@ -10,15 +10,18 @@ All three options, built in order **core → A (RAG) → C (ML) → B (Chat)**.
 
 | Part | Plugin | Target app | Status |
 |---|---|---|---|
-| Core + `echo` reference plugin | `plugins/echo` | `apps/echo_target` | ✅ built, awaiting deploy |
-| A · RAG bot (40 policy docs) | `plugins/rag` | `apps/rag_bot` | ✅ built, human-reviewed set, baseline certifies / naive doesn't (local; deploy pending) |
+| Core + `echo` reference plugin | `plugins/echo` | `apps/echo_target` | ✅ built and deployed (echo-ok / echo-fail targets) |
+| A · RAG bot (40 policy docs) | `plugins/rag` | `apps/rag_bot` | ✅ built, human-reviewed set, baseline certifies / naive doesn't; target deployed |
 | A · real-world data (Part 2b) | same `plugins/rag` (unchanged) | same `apps/rag_bot`, `/c/real` | ✅ v1/v2 not certified; certified after the review fix (see caveats) |
-| C · Tabular classifiers (UCI Adult) | `plugins/ml` | `apps/ml_target` | ✅ built locally: gbm certifies, logreg doesn't (deploy pending) |
-| B · Scoped chatbot | `plugins/chat` | `apps/chat_bot` | ✅ built and run: **not certified** (over-refusal 0.133, cold TTFT); deterministic reruns; any-endpoint run done (deploy pending) |
+| C · Tabular classifiers (UCI Adult) | `plugins/ml` | `apps/ml_target` | ✅ gbm certifies, logreg doesn't; target deployed |
+| B · Scoped chatbot | `plugins/chat` | `apps/chat_bot` | ✅ built and run: **not certified** (over-refusal 0.133, cold TTFT); deterministic reruns; any-endpoint run done; target deployed |
 
 ## Deployment endpoints
 
-The endpoints below are deployed. Reviewer sign-in and release certification are tracked separately.
+The endpoints below are deployed. Reports are readable without an account; reviewing, publishing,
+starting runs and the playground need GitHub sign-in with a role (see
+[Security, sign-in and roles](#security-sign-in-and-roles)). Target endpoints other than `/health`
+require the internal service key.
 
 | Service | Address |
 |---|---|
@@ -459,8 +462,8 @@ make web-check                   # typecheck, eslint (no HTML sinks), vitest, pr
 The threat model, the final state of every control and the scan results are in
 [`docs/SECURITY.md`](docs/SECURITY.md) (OWASP Top 10:2025 and the LLM Top 10 2025).
 
-- **Frontend URL:** set when `web/` is deployed on Vercel (project root `web/`). It is not
-  deployed yet, so local is http://localhost:3000.
+- **Frontend URL:** https://evalcore-web.vercel.app (Vercel, project root `web/`); local is
+  http://localhost:3000.
 - **Roles:**
 
   | Role | Can do |
@@ -470,8 +473,10 @@ The threat model, the final state of every control and the scan results are in
   | runner | start runs |
   | admin | everything, plus API keys and the audit log |
 
-  Reports are public for the demo (`EVAL_PUBLIC_READ=1`). Every write checks the role on the
-  server.
+  Reports are public for the demo (`EVAL_PUBLIC_READ=1`, set in `render.yaml`). Every write
+  checks the role on the server. Any other GitHub user who signs in is a viewer; to review,
+  publish or start runs, ask for your GitHub login to be added to `EVAL_REVIEWERS`,
+  `EVAL_RUNNERS` or `EVAL_ADMINS` on Render.
 - **Sign-in setup (GitHub):**
   1. Create a GitHub OAuth app with callback `https://<frontend>/api/auth/callback/github`.
   2. On Vercel, set `AUTH_SECRET` (`npx auth secret`), `AUTH_GITHUB_ID`,
