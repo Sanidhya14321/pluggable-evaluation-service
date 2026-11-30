@@ -5,6 +5,10 @@ One evaluation **core** (`evalcore/`) certifies AI applications. Each applicatio
 core never knows what kind of app it is testing, so adding a plugin needs **zero** edits to
 `evalcore/`.
 
+[![Conformance](https://github.com/Sanidhya14321/pluggable-evaluation-service/actions/workflows/conformance.yml/badge.svg)](https://github.com/Sanidhya14321/pluggable-evaluation-service/actions/workflows/conformance.yml)
+The badge is the workflow's own status; the per-rule result is on the
+[Conformance page](https://evalcore-web.vercel.app/conformance) (see "Conformance" below).
+
 ## Option chosen
 All three options, built in order **core → A (RAG) → C (ML) → B (Chat)**.
 
@@ -22,7 +26,10 @@ The endpoints below are deployed. Reviewer sign-in and release certification are
 
 | Service | Address |
 |---|---|
-| Reviewer frontend and playground | [evalcore-web.vercel.app](https://evalcore-web.vercel.app) |
+| Landing page (what this is, live status) | [evalcore-web.vercel.app](https://evalcore-web.vercel.app) |
+| Dashboard, reports, playground | [/dashboard](https://evalcore-web.vercel.app/dashboard), [/playground](https://evalcore-web.vercel.app/playground) |
+| About: architecture, options, stack, decisions | [/about](https://evalcore-web.vercel.app/about) |
+| Conformance, history, test quality | [/conformance](https://evalcore-web.vercel.app/conformance), [/history](https://evalcore-web.vercel.app/history), [/quality](https://evalcore-web.vercel.app/quality) |
 | evalcore API | [evalcore-api.onrender.com](https://evalcore-api.onrender.com/health) |
 | RAG | [rag health](https://rag.13.237.66.170.sslip.io/health) |
 | Chat | [chat health](https://chat.13.237.66.170.sslip.io/health) |
@@ -465,8 +472,8 @@ make web-check                   # typecheck, eslint (no HTML sinks), vitest, pr
 The threat model, the final state of every control and the scan results are in
 [`docs/SECURITY.md`](docs/SECURITY.md) (OWASP Top 10:2025 and the LLM Top 10 2025).
 
-- **Frontend URL:** set when `web/` is deployed on Vercel (project root `web/`). It is not
-  deployed yet, so local is http://localhost:3000.
+- **Frontend URL:** https://evalcore-web.vercel.app (Vercel, project root `web/`); locally
+  http://localhost:3000.
 - **Roles:**
 
   | Role | Can do |
@@ -515,11 +522,41 @@ make security                                     # bandit, pip-audit, npm audit
 - `tests/test_adversarial_*.py` covers edge cases: NaN and inf values, tampering, boundaries,
   determinism, and a target that is down.
 
+## Conformance: the brief as a checked rulebook
+`conformance/rulebook.yaml` has one rule per requirement in the brief (R00–R98; the table is in
+`conformance/RULEBOOK.md`). Each rule has checks of ten kinds: file, absent, test/e2e, cli, http,
+db, testset, run, arch and manual. A rule passes only if every check passes; a crash is ERROR,
+which counts as fail; a manual confirmation expires after 7 days.
+
+```bash
+conformance check --local                                   # against the local stack
+conformance check --base-url https://evalcore-web.vercel.app --api-url https://evalcore-api.onrender.com
+conformance check --area option.rag --rule R19              # a subset
+conformance confirm R00 --by <name> --note "read the brief PDF end to end"
+conformance diff conformance/reports/A.json conformance/reports/B.json
+```
+- **Exit code:** 0 only if every "must" rule passes.
+- **Output:** each run writes `conformance/reports/<ts>.json|.md` and per-rule evidence, and
+  stores its history in the database (`/conformance` shows it).
+- **CI:** `.github/workflows/conformance.yml` runs on every push to main (compose stack) and
+  nightly (live).
+- **Live API:** checks against the live API need `CONFORMANCE_API_KEY`, a read key.
+
+## Evaluation and test-suite history
+- **Evaluation history:** `certify.yml` certifies the live release after every deploy and
+  daily. `/history` shows each component's verdict and metrics with CIs over time, the inputs
+  each run used, and drift. A flip on identical inputs is raised as a reproducibility failure.
+- **Test-suite history:** CI stores every pytest, vitest and Playwright result. `/quality`
+  shows the pass rate per run and flaky tests.
+- Retention and pruning are in [`docs/HISTORY.md`](docs/HISTORY.md).
+
 ## Docs
 - [`docs/TECHNICAL.md`](docs/TECHNICAL.md): decisions, assumptions, trade-offs.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): the core/plugin boundary and the flow of a run.
 - [`docs/REFLECTION.md`](docs/REFLECTION.md)
 - [`AI_LOG.md`](AI_LOG.md): how AI was used, and where it was wrong.
+- [`docs/HISTORY.md`](docs/HISTORY.md): evaluation and test-suite history, retention.
+- [`docs/review/DATA_AUDIT.md`](docs/review/DATA_AUDIT.md) and [`docs/REAL_DATA_RESULTS.md`](docs/REAL_DATA_RESULTS.md): real vs fictional data, and what moving to real data changes.
 
 ## Future work
 - Async runs with progress reporting (`POST /runs` is synchronous today).
