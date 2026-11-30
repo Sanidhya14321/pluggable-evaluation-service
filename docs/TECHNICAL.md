@@ -964,3 +964,20 @@ Measured with Chrome over CDP against `next start`; this is compressed bytes on 
   the data, not the target), and the assistant's trace checks.
 - **Borderline expectations are left unscored rather than guessed**, e.g. mean precision when
   half the cases rank gold low lands near the 0.6 threshold.
+
+### The not-certified live release of 2026-11-30, and what changed
+`conformance/tools/explain_runs.py` (read-only; runs after every live conformance check) gave
+the causes. Before it existed, CI showed only `blocked by: __connector__ (error)`.
+- **assistant 22/22, part of chat:** `PermissionError: '.cache/llm-judge'`. The evalcore image
+  left `/app/.cache` root-owned. Fixed in `deploy/evalcore.Dockerfile`; the CI compose job now
+  writes the three LLM caches as the app user.
+- **rag 15/24, part of chat:** 502 from the bots ("upstream LLM error") on one shared free-tier
+  quota. The live release could not pace. `min_interval_s` is now allowed by the prod target
+  policy (a bounded pause, 0–60 s; it cannot carry a URL or a credential). The RAG connector
+  paces like the chat connector, and `releases/release.yaml` uses 4.5 s (rag) / 8 s
+  (conversations). Pacing happens before a request's clock starts.
+- **ml latency p95 987 ms > 500 ms** (68 ms locally): each 1,000-row batch opened a new TCP+TLS
+  connection from Singapore (Render) to Sydney (EC2). The connector now keeps one connection
+  per target. Every batch is still timed end to end, and the threshold is unchanged. If p95
+  still exceeds 500 ms after this, the cause is distance, and the answer is co-locating the
+  evaluator with the targets, not moving the gate.

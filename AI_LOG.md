@@ -1306,3 +1306,19 @@
      refuses. Caught by re-reading `check_target` before writing the docs.
 - **Verified:** full pytest green; vitest 47/47; Playwright 45/45 (new: evaluate, evaluator
   accuracy, both with axe); ruff, tsc and eslint clean; `make meta-eval-check` byte-identical.
+
+### 2026-11-30: end-to-end submission audit (Claude Code)
+- **Prompt:** "check end to end for submission now, nothing should be left".
+- **Method:** the full rulebook against this branch on a local API + web with the synced
+  evidence DB (86/104), and against the live deployment through the CI live mode (78/104;
+  no live conformance run had ever been made). A browser check showed that signed-out visitors
+  see no reports, although the docs say reads are public.
+- **Found and fixed:** the live release was not certified. A new read-only `explain_runs` tool
+  found the causes: an unwritable LLM cache dir in the evalcore image, no pacing on a shared
+  free-tier quota, and a new TLS connection per ML batch (TECHNICAL.md). Also, the live
+  conformance job never sent a read key.
+- **What the AI got wrong, and how it was caught:** making `target_version` required broke the
+  CI compose job (422) and would have turned the live smoke test's SSRF probe into a 422.
+  The branch CI run caught the first; a grep for every `POST /runs` caller found the second.
+  I also first assumed that syncing local runs would fix R31. Production's newest RAG run is
+  newer than every local run, and the live check showed that.
