@@ -185,7 +185,7 @@ jobs:
           runner_key="$(docker compose -f deploy/docker-compose.yml exec -T evalcore-api \
             evalcore keys create --name compose-ci --role runner | tail -n 1)"
           echo "::add-mask::$runner_key"
-          result="$(curl -fsS -H "Authorization: Bearer $runner_key" -H 'Content-Type: application/json' -d             '{"plugin":"echo","set":"echo","target":"http://echo-target:8000"}'             http://localhost:8000/runs)"
+          result="$(curl -fsS -H "Authorization: Bearer $runner_key" -H 'Content-Type: application/json' -d             '{"plugin":"echo","set":"echo","target":"http://echo-target:8000","target_version":"echo_target@1.0.0"}'             http://localhost:8000/runs)"
           id="$(jq -er 'select(.certified == true) | .run.id' <<< "$result")"
           test "$(curl -fsS "http://localhost:8000/runs/$id" | jq -r '.run.id')" = "$id"
       - if: failure()

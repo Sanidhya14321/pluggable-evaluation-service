@@ -43,7 +43,7 @@ done
 expect_status 401 "$API_URL/docs"
 expect_status 200 "$API_URL/docs" -H "$runner"
 expect_status 400 "$API_URL/runs" -H "$runner" -H "$json" \
-  --data '{"plugin":"echo","set":"echo","target":"https://example.com"}'
+  --data '{"plugin":"echo","set":"echo","target":"https://example.com","target_version":"x@1"}'
 
 for pair in "true $ok" "false $fail"; do
   read -r expected target <<< "$pair"
