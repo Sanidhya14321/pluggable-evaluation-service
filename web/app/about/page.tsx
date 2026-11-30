@@ -22,18 +22,18 @@ export default function About() {
         </p>
         <h2>What it does</h2>
         <ul>
-          <li><strong>Frozen, human-reviewed test sets:</strong> a sha256 checksum, and a new version for any edit. LLM-drafted cases can&apos;t be published until a person reviews each one.</li>
+          <li><strong>Frozen, reviewed test sets:</strong> a sha256 checksum, and a new version for any edit. LLM-drafted cases can&apos;t be published until each one is reviewed. Where a review was delegated to a script rather than a person (the ML sets, 4 RAG cases), conformance rule R03 reports it as a failure.</li>
           <li><strong>Four honest verdict states:</strong> pass, fail, N/A and error, each with a reason and an evidence pointer. N/A is never 0, and a crash is an error that counts as a fail.</li>
           <li><strong>Uncertainty stated:</strong> 95% bootstrap intervals, and a low-confidence flag when n &lt; 30 or the interval straddles the threshold. Latency is p50/p95, never a mean.</li>
-          <li><strong>Reproducible runs:</strong> seeds, a pinned LLM at temperature 0, response caches, and the dataset hash, target version and config hash stored on every run.</li>
+          <li><strong>Reproducible runs:</strong> seeds, a pinned LLM at temperature 0, response caches, and the dataset hash, target version and config hash stored on every run. The evaluator&apos;s own LLM (judge, simulated user) is recorded on its runs; RAG runs record the bot&apos;s model in each raw response.</li>
           <li><strong>A decision:</strong> certified or not, from thresholds in config, also given as the CLI exit code (0 / 1).</li>
           <li><strong>Pluggable:</strong> a new application type is a plugin (connector + checks) with no change to the core.</li>
         </ul>
         <h2 id="access">Demo access</h2>
         <ul>
-          <li><strong>Reading:</strong> reports, releases, runs, history and conformance are public. Start at the <Link href="/dashboard">dashboard</Link> or the <Link href="/releases">releases</Link>.</li>
-          <li><strong>Reviewing and publishing test sets:</strong> sign in with GitHub (top right). evalcore grants the reviewer, runner or admin role only to logins in its configuration; everyone else is a viewer. Ask the maintainer to add your GitHub login.</li>
-          <li><strong>The assistant:</strong> the <Link href="/playground">playground</Link> needs no sign-in. It is rate limited and has a daily LLM token budget.</li>
+          <li><strong>Reading:</strong> sign in with GitHub (top right). Any signed-in GitHub account is a viewer and can read reports, releases, runs, history and conformance; the production API does not serve them anonymously. Then start at the <Link href="/dashboard">dashboard</Link>.</li>
+          <li><strong>Reviewing and publishing test sets:</strong> evalcore grants the reviewer, runner or admin role only to GitHub logins in its configuration. Ask the maintainer to add yours.</li>
+          <li><strong>The assistant:</strong> the <Link href="/playground">playground</Link> works for any signed-in GitHub account. It is rate limited per user and per IP, and has a daily LLM token budget.</li>
           <li><strong>Code and docs:</strong> <a href={REPO}>{REPO.replace("https://", "")}</a>: README, docs/TECHNICAL.md, docs/ARCHITECTURE.md, AI_LOG.md.</li>
         </ul>
       </section>

@@ -102,7 +102,7 @@ export default function Architecture() {
           <li>Every check runs inside the runner&apos;s try/except: a crash becomes <code>error</code>, never a silent pass.</li>
           <li>Run-level checks aggregate with seeded bootstrap CIs. N/A cases are excluded from the numbers and shown in the report.</li>
           <li>decide applies the thresholds from <code>configs/thresholds/&lt;plugin&gt;.yaml</code>: certified only if no required check fails or errors.</li>
-          <li>Everything is stored with the dataset hash, target version, config hash, seed and LLM model, then reported: run → failing check → failing case.</li>
+          <li>Everything is stored with the dataset hash, target version, config hash and seed (and the evaluator&apos;s LLM model when one was used), then reported: run → failing check → failing case.</li>
         </ol>
       </section>
     </>

@@ -17,6 +17,8 @@ def _env(spec, ctx) -> dict:
     env = {**os.environ, **{k: str(v) for k, v in spec.get("env", {}).items()}}
     py = Path(ctx.python())
     env["PATH"] = f"{py.parent}{os.pathsep}{env.get('PATH', '')}"
+    # tools read the same database as the db/run checks (local SQLite unless configured)
+    env.setdefault("CONFORMANCE_DATABASE_URL", ctx.database_url())
     if (py.parent.parent / "pyvenv.cfg").exists():
         env.setdefault("VENV", str(py.parent.parent))
     return env

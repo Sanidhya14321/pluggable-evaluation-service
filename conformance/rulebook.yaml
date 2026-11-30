@@ -294,9 +294,9 @@ rules:
     checks:
       - type: test
         target: tests/apps/rag_bot
-      - type: run
+      - type: run               # `score` as the brief names it (the bot returns dense_score/fused_score)
         component: rag
-        expect: {raw_has: ["answer", "retrieved[].doc_id", "retrieved[].chunk_id", "retrieved[].text"]}
+        expect: {raw_has: ["answer", "retrieved[].doc_id", "retrieved[].chunk_id", "retrieved[].text", "retrieved[].score"]}
     evidence: "conformance/evidence/R15/ (one raw observation)"
 
   - id: R16
@@ -327,12 +327,17 @@ rules:
 
   - id: R18
     area: option.rag
-    requirement: "The RAG certification set has ≥ 30 questions and ≥ 8 unanswerable"
+    requirement: "Every RAG certification set (the release's and the real-data one) has ≥ 30 questions and ≥ 8 unanswerable"
     source: "Brief › Option A"
     severity: must
     checks:
       - type: test
         target: tests/plugins/rag/test_validate.py::test_repo_rag_testsets_are_valid_and_composed_as_briefed
+      - type: testset           # the set the release's required rag component uses
+        name: rag/policies
+        version: latest
+        min_cases: 30
+        min_where: {"expected.answerable == false": 8}
       - type: testset
         name: rag/real_policies
         version: latest
@@ -1090,18 +1095,19 @@ rules:
 
   - id: R74
     area: deliverable.docs
-    requirement: "SECURITY.md, README and COMPLIANCE.md are updated"
+    requirement: "SECURITY.md, README and COMPLIANCE.md are updated (COMPLIANCE points to the machine-checked rulebook)"
     source: "Brief › Part 6"
     severity: should
     checks:
       - {type: file, path: README.md, heading: "Security, sign-in and roles"}
-      - {type: file, path: docs/COMPLIANCE.md}
+      - {type: file, path: docs/COMPLIANCE.md, contains: "conformance/rulebook\\.yaml"}
+      - {type: file, path: docs/SECURITY.md, contains: "LLM01"}
 
 # ─────────────── CORE — additional rules the matrix missed ───────────────
   - id: R83
     area: core.reproducibility
-    requirement: "Every run stores dataset hash, target version, config hash, seed and (when used) the LLM model id"
-    source: "Brief › Core › Reproducibility"
+    requirement: "Every run stores dataset hash, target version, config hash, seed and (when the evaluator used an LLM) the LLM model id"
+    source: "Brief › Core › Reproducibility (CLAUDE.md hard rule 7)"
     severity: must
     checks:
       - type: db
@@ -1109,6 +1115,12 @@ rules:
           SELECT count(*) AS n FROM run
           WHERE testset_checksum IS NULL OR config_hash IS NULL OR seed IS NULL
              OR (target_version IS NULL AND started_at > '2026-11-29')
+        expect: {rows: "== 1", value: {n: 0}}
+      - type: db                # judge / simulated user: after record_used landed (0539f89, 2026-11-29)
+        sql: >-
+          SELECT count(*) AS n FROM run
+          WHERE plugin IN ('chat','assistant') AND llm_model IS NULL
+            AND started_at > '2026-11-29 15:00'
         expect: {rows: "== 1", value: {n: 0}}
 
   - id: R84
@@ -1294,3 +1306,61 @@ rules:
       - {type: http, base: web, method: GET, path: "/dashboard", status: 200}
       - {type: http, base: web, method: GET, path: "/opengraph-image", status: 200, headers: {content-type: "image/png"}}
     evidence: "conformance/evidence/R96/"
+
+  - id: R103
+    area: deliverable.docs
+    requirement: "make test, make lint and make run-<plugin> exist for every plugin (CLAUDE.md working convention)"
+    source: "CLAUDE.md › Working conventions"
+    severity: should
+    checks:
+      - {type: cli, cmd: "make -n run-echo run-rag run-ml run-chat", exit: 0}
+
+  - id: R102
+    area: option.ml
+    requirement: "Equal-opportunity gap and main PSI gate; selection-rate ratio and PSI slices are reported, not gated"
+    source: "Brief › Part 3 (Option C)"
+    severity: must
+    checks:
+      - {type: file, path: configs/thresholds/ml.yaml, contains: "equal_opportunity_gap:.*required: true"}
+      - {type: file, path: configs/thresholds/ml.yaml, contains: "max_psi:.*required: true"}
+      - {type: file, path: configs/thresholds/ml.yaml, contains: "selection_rate_ratio:.*required: false"}
+      - {type: file, path: configs/thresholds/ml.yaml, contains: "psi_slices:.*required: false"}
+      - type: run
+        component: ml
+        testset: ml/adult_test
+        expect: {checks_present: ["equal_opportunity_gap", "selection_rate_ratio", "max_psi", "psi_slices"]}
+
+  - id: R101
+    area: core.uncertainty
+    requirement: "Bootstrap CIs use n = 1000 resamples, seeded"
+    source: "CLAUDE.md hard rule 8"
+    severity: must
+    checks:
+      - {type: file, path: evalcore/stats.py, contains: "BOOTSTRAP_N = 1000"}
+      - {type: test, target: tests/test_stats.py::test_bootstrap_is_seeded_and_brackets_point}
+
+  - id: R100
+    area: core.verdicts
+    requirement: "Evidence is a pointer like run/42/case/q17; structured data rides only on pass/fail and stays within 64 KB"
+    source: "CLAUDE.md hard rule 2 + core interfaces (Verdict.data)"
+    severity: must
+    checks:
+      - type: db
+        sql: "SELECT count(*) AS n FROM result WHERE evidence NOT LIKE 'run/%'"
+        expect: {rows: "== 1", value: {n: 0}}
+      - type: db
+        sql: "SELECT count(*) AS n FROM result WHERE data_json IS NOT NULL AND status IN ('na','error')"
+        expect: {rows: "== 1", value: {n: 0}}
+      - {type: test, target: tests/test_report_ui_api.py::test_data_size_is_capped}
+      - {type: test, target: tests/test_report_ui_api.py::test_na_and_error_cannot_carry_data}
+
+  - id: R99
+    area: core.verdicts
+    requirement: "Checks do not swallow exceptions (the runner alone turns a crash into error)"
+    source: "CLAUDE.md hard rule 4"
+    severity: must
+    checks:
+      - type: absent
+        pattern: "except\\s*(\\(?\\s*(Exception|BaseException)\\s*\\)?)?\\s*(as \\w+)?\\s*:"
+        paths: ["plugins/*/checks.py"]
+        exclude: []

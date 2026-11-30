@@ -1,9 +1,53 @@
 """Checker behaviour added after the first full run: every-reason matching, the read key for
 the api base, and ${VAR:-default} expansion."""
 
+import pytest
+
+from conformance import engine
 from conformance.checks import http
+from conformance.checks import test as test_check
 from conformance.context import expand
 from tests.conformance.test_checks import ctx, run_db, status  # noqa: F401 - fixtures
+
+
+def test_target_down_runs_are_not_treated_as_reruns(ctx, run_db):  # noqa: F811
+    from sqlmodel import Session
+
+    from evalcore import db
+
+    run_db("a", True, [("auc", "pass", 0.9)])
+    run_db("b", False, [("auc", "error", None)], minutes=5)
+    with Session(db.get_engine(ctx.db_url)) as s:
+        s.add(
+            db.Result(
+                run_id="b",
+                check_name="__connector__",
+                level="case",
+                case_id="c1",
+                status="error",
+                reason="connection refused",
+                evidence="run/b/case/c1",
+            )
+        )
+        s.commit()
+    spec = {"type": "run", "component": "ml", "expect": {"identical_reruns": True}}
+    r = engine.run_check(spec, "RX", ctx)
+    assert r.status == "fail" and "target-down errors excluded" in r.reason
+
+
+def test_an_empty_junit_report_is_an_error_not_a_pass(ctx, monkeypatch):  # noqa: F811
+    class P:
+        returncode, stdout, stderr = 1, "", "Error: port 3790 already in use"
+
+    def fake_run(cmd, **kw):
+        out = next(a.split("=", 1)[1] for a in cmd if str(a).startswith("--junitxml="))
+        open(out, "w").write("<testsuite></testsuite>")
+        return P()
+
+    monkeypatch.setattr(test_check.subprocess, "run", fake_run)
+    ctx.pending_tests["pytest"] = {"tests/x.py"}
+    with pytest.raises(RuntimeError, match="ran no tests.*port 3790"):
+        test_check.batch("pytest", ctx)
 
 
 def test_run_reasons_match_all(ctx, run_db):  # noqa: F811

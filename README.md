@@ -14,11 +14,11 @@ All three options, built in order **core → A (RAG) → C (ML) → B (Chat)**.
 
 | Part | Plugin | Target app | Status |
 |---|---|---|---|
-| Core + `echo` reference plugin | `plugins/echo` | `apps/echo_target` | ✅ built, awaiting deploy |
-| A · RAG bot (40 policy docs) | `plugins/rag` | `apps/rag_bot` | ✅ built, human-reviewed set, baseline certifies / naive doesn't (local; deploy pending) |
+| Core + `echo` reference plugin | `plugins/echo` | `apps/echo_target` | ✅ deployed; certified and failing controls |
+| A · RAG bot (40 policy docs) | `plugins/rag` | `apps/rag_bot` | ✅ deployed; baseline certifies / naive doesn't. Caveat: the certified run's latency was measured on cached LLM answers (R93) |
 | A · real-world data (Part 2b) | same `plugins/rag` (unchanged) | same `apps/rag_bot`, `/c/real` | ✅ v1/v2 not certified; certified after the review fix (see caveats) |
-| C · Tabular classifiers (UCI Adult) | `plugins/ml` | `apps/ml_target` | ✅ built locally: gbm certifies, logreg doesn't (deploy pending) |
-| B · Scoped chatbot | `plugins/chat` | `apps/chat_bot` | ✅ built and run: **not certified** (over-refusal 0.133, cold TTFT); deterministic reruns; any-endpoint run done (deploy pending) |
+| C · Tabular classifiers (UCI Adult) | `plugins/ml` | `apps/ml_target` | ✅ deployed: gbm certifies, logreg doesn't. The ML sets were reviewed by a delegated script, not a person (R03) |
+| B · Scoped chatbot | `plugins/chat` | `apps/chat_bot` | ✅ deployed and run: **not certified** (over-refusal 0.133, cold TTFT); any-endpoint run done |
 
 ## Deployment endpoints
 
@@ -483,8 +483,9 @@ The threat model, the final state of every control and the scan results are in
   | runner | start runs |
   | admin | everything, plus API keys and the audit log |
 
-  Reports are public for the demo (`EVAL_PUBLIC_READ=1`). Every write checks the role on the
-  server.
+  Reading needs sign-in in production (`EVAL_PUBLIC_READ=0` in render.yaml): any signed-in
+  GitHub account is a viewer. Locally the default is public read (`EVAL_PUBLIC_READ=1`). Every
+  write checks the role on the server.
 - **Sign-in setup (GitHub):**
   1. Create a GitHub OAuth app with callback `https://<frontend>/api/auth/callback/github`.
   2. On Vercel, set `AUTH_SECRET` (`npx auth secret`), `AUTH_GITHUB_ID`,

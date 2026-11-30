@@ -89,8 +89,18 @@ def _signature(results, ignore: str | None) -> set[tuple]:
 def _reruns(spec, ctx, runs) -> list[str]:
     """Per plugin: the newest pair of runs on identical inputs must give identical verdicts."""
     out, by_plugin = [], {}
+    down = {
+        x["run_id"]
+        for x in db.query(
+            ctx.database_url(),
+            "SELECT DISTINCT run_id FROM result "
+            "WHERE check_name = '__connector__' AND status = 'error'",
+        )
+    }  # the target was down for some case: an outage, not a rerun of the same inputs
     for r in runs:
-        by_plugin.setdefault(r["plugin"], []).append(r)
+        if r["id"] not in down:
+            by_plugin.setdefault(r["plugin"], []).append(r)
+    skipped = sorted({r["plugin"] for r in runs if r["id"] in down})
     for plugin, rs in sorted(by_plugin.items()):
         key = lambda r: (r["testset_checksum"], r["target_version"], r["config_hash"])  # noqa: E731
         groups = {}
@@ -100,7 +110,8 @@ def _reruns(spec, ctx, runs) -> list[str]:
             (g[:2] for g in groups.values() if len(g) >= 2 and g[0]["target_version"]), None
         )
         if not pair:
-            out.append(f"{plugin}: no two runs on identical inputs stored")
+            note = " (runs with target-down errors excluded)" if plugin in skipped else ""
+            out.append(f"{plugin}: no two runs on identical inputs stored{note}")
             continue
         a, b = (_signature(_results(ctx, r["id"]), spec.get("ignore_checks")) for r in pair)
         if a != b:

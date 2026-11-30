@@ -3,7 +3,7 @@
 import unicodedata
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
 MAX_QUESTION = 4000  # visible characters (control characters are stripped by the guard anyway)
 
@@ -39,6 +39,12 @@ class Retrieved(BaseModel):
     fused_score: float
     dense_rank: int
     bm25_rank: int | None  # None: no query term matched this chunk
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def score(self) -> float:
+        """The score retrieval ranked by (RRF `fused_score`), under the name the brief uses."""
+        return self.fused_score
 
 
 class AskResponse(BaseModel):

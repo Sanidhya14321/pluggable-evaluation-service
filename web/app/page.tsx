@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: { absolute: "evalcore: certify AI applications with honest verdicts" },
   description:
-    "One evaluation core certifies AI applications (a RAG bot, a scoped chatbot, tabular classifiers) against frozen, human-reviewed test sets, with pass / fail / N/A / error verdicts, confidence intervals and a two-click report.",
+    "One evaluation core certifies AI applications (a RAG bot, a scoped chatbot, tabular classifiers) against frozen, reviewed test sets, with pass / fail / N/A / error verdicts, confidence intervals and a two-click report.",
 };
 
 async function FailingCaseLink() {
@@ -33,7 +33,7 @@ export default function Home() {
           Is this AI release good enough to ship?
         </h1>
         <p className="max-w-3xl text-lg">
-          evalcore certifies AI applications against frozen, human-reviewed test sets. Every check says pass, fail, N/A or
+          evalcore certifies AI applications against frozen, reviewed test sets. Every check says pass, fail, N/A or
           error, with its reason, its evidence and its uncertainty, and a reviewer reaches the failing case in two clicks.
         </p>
         <p className="max-w-3xl text-muted-fg">

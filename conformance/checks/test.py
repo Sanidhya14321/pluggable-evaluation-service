@@ -112,7 +112,13 @@ def batch(runner: str, ctx) -> list[Case]:
                 f"{runner} wrote no JUnit report (exit {proc.returncode}): "
                 f"{(proc.stdout + proc.stderr)[-600:]}"
             )
-        ctx.batches[runner] = parse_junit(Path(out).read_text(), runner, ctx.root)
+        cases = parse_junit(Path(out).read_text(), runner, ctx.root)
+        if not cases:  # e.g. Playwright's web server never started (port in use)
+            raise RuntimeError(
+                f"{runner} ran no tests (exit {proc.returncode}): "
+                f"{(proc.stdout + proc.stderr)[-600:]}"
+            )
+        ctx.batches[runner] = cases
     return ctx.batches[runner]
 
 
@@ -143,4 +149,5 @@ def run(spec, ctx) -> CheckResult:
         return CheckResult.bad(kind, f"{label}: every selected test was skipped", listing)
     skipped = len(picked) - passed
     note = f", {skipped} skipped" if skipped else ""
-    return CheckResult.ok(kind, f"{label}: {passed} passed{note}", listing)
+    where = " (seeded local stack, not the deployment)" if runner_for(t) == "playwright" else ""
+    return CheckResult.ok(kind, f"{label}: {passed} passed{note}{where}", listing)

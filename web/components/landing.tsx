@@ -17,12 +17,32 @@ export const OPTIONS = [
   { plugin: "ml", title: "ML classifiers", brief: "Option C", what: "Two income classifiers on UCI Adult, judged on accuracy, calibration, fairness and drift." },
 ] as const;
 
+/** Reading needs sign-in in production (EVAL_PUBLIC_READ=0): the API client redirects on 401. */
+export class SignInRequired extends Error {}
+
 async function safe<T>(p: Promise<T>): Promise<T | Error> {
   try {
     return await p;
   } catch (e) {
+    const digest = (e as { digest?: string }).digest ?? "";
+    if (digest.startsWith("NEXT_REDIRECT") && digest.includes("/api/auth/signin")) {
+      return new SignInRequired("sign in to see live status");
+    }
+    if (digest.startsWith("NEXT_REDIRECT") || digest.startsWith("NEXT_HTTP_ERROR")) throw e;
     return e as Error;
   }
+}
+
+function Unavailable({ error }: { error: Error }) {
+  if (error instanceof SignInRequired) {
+    return (
+      <Muted>
+        Reports are visible to signed-in viewers. <Link href="/api/auth/signin?callbackUrl=%2F">Sign in with GitHub</Link> to see
+        live status.
+      </Muted>
+    );
+  }
+  return <Muted>Live status unavailable: {error.message}</Muted>;
 }
 
 export async function latestRelease(): Promise<Release | null | Error> {
@@ -42,18 +62,31 @@ function Stat({ label, children }: { label: string; children: React.ReactNode })
 export async function LiveStrip() {
   const [rel, conf] = await Promise.all([latestRelease(), safe(api.conformance())]);
   if (rel instanceof Error) {
-    return <Card role="status"><Muted>Live status unavailable: {rel.message}</Muted></Card>;
+    return <Card role="status"><Unavailable error={rel} /></Card>;
   }
   const report = conf instanceof Error ? null : conf.report;
-  const done = rel ? rel.components.filter((c) => c.certified).length : 0;
+  const required = rel ? rel.components.filter((c) => c.required) : [];
+  const optional = rel ? rel.components.filter((c) => !c.required) : [];
+  const done = required.filter((c) => c.certified).length;
   return (
     <Card aria-label="Live status figures" className="grid grid-cols-2 gap-4 sm:grid-cols-4">
       <dl className="contents">
         <Stat label="Latest release">
           {rel ? <Link href={`/releases/${rel.id}`}><CertBadge certified={rel.certified} /></Link> : <Muted>none recorded</Muted>}
         </Stat>
-        <Stat label="Components certified">
-          {rel ? <span className="tabular-nums">{done} / {rel.components.length}</span> : <Muted>—</Muted>}
+        <Stat label="Required components certified">
+          {rel ? (
+            <span className="tabular-nums">
+              {done} / {required.length}
+              {optional.length ? (
+                <span className="block text-xs font-normal text-muted-fg">
+                  optional: {optional.filter((c) => c.certified).length} / {optional.length} (never blocks)
+                </span>
+              ) : null}
+            </span>
+          ) : (
+            <Muted>—</Muted>
+          )}
         </Stat>
         <Stat label="Last release run">{rel ? fmtTime(rel.created_at) : <Muted>—</Muted>}</Stat>
         <Stat label="Conformance">
@@ -102,9 +135,9 @@ export async function OptionCards({ detailed = false }: { detailed?: boolean }) 
                   )}
                 </>
               ) : (
-                <Muted className="mt-auto text-sm">
-                  {rel instanceof Error ? "verdict unavailable" : "not in the latest release"}
-                </Muted>
+                <div className="mt-auto text-sm">
+                  {rel instanceof Error ? <Unavailable error={rel} /> : <Muted>not in the latest release</Muted>}
+                </div>
               )}
             </Card>
           </li>
@@ -115,7 +148,7 @@ export async function OptionCards({ detailed = false }: { detailed?: boolean }) 
 }
 
 const STEPS = [
-  ["Frozen test set", "versioned, checksummed, every case reviewed by a person"],
+  ["Frozen test set", "versioned, checksummed, every case reviewed before it can be published"],
   ["Connector", "calls the application under test; records output, raw response, latency"],
   ["Checks", "one function each: pass, fail, N/A or error, with a reason and evidence"],
   ["Verdict", "thresholds from config; any required fail or error → not certified (exit 1)"],

@@ -1,5 +1,10 @@
 # Compliance matrix (Part 6)
 
+> **Superseded for checking by `conformance/rulebook.yaml`** (R00–R103, same ids for R01–R74).
+> This matrix is the Part 6 snapshot with its audit notes. The current, machine-checked status
+> of every requirement is `conformance check` and the Conformance page (`/conformance`).
+> Since this snapshot, R30/R50/R60 are deployed (see README "Deployment endpoints").
+
 One row per requirement in the StatusNeo brief. **Nothing is ✅ on Claude's word alone**:
 every ✅ cites a file:line, a passing test, a run id in `docs/examples/`, or a live URL.
 Status: ✅ done · 🟡 partial · ❌ missing.

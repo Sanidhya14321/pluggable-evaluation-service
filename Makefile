@@ -8,7 +8,7 @@ RAG_PORT ?= 8001
 ML_PORT  ?= 8002
 CHAT_PORT ?= 8003
 
-.PHONY: serve-assistant run-chat chat-eval chat-fetch chat-gate chat-tune serve-chat rag-ingest rag-index serve-rag install test lint fmt serve serve-echo run-echo run-echo-broken stack-up stack-test stack-down
+.PHONY: serve-assistant run-rag run-ml run-chat chat-eval chat-fetch chat-gate chat-tune serve-chat rag-ingest rag-index serve-rag install test lint fmt serve serve-echo run-echo run-echo-broken stack-up stack-test stack-down
 
 install:
 	uv venv --allow-existing --python 3.11 $(VENV)
@@ -128,6 +128,12 @@ chat-gate: chat-fetch             # scope-gate centroids → apps/chat_bot/.cach
 
 chat-tune:                        # re-derive the gate thresholds on DEV data (prints only)
 	cd apps/chat_bot && ../../$(PY) tuning/gate_dev.py
+
+run-rag:                          # one run against the local bot (make serve-rag)
+	$(VENV)/bin/evalcore run --plugin rag --set rag/policies --target "http://localhost:$(RAG_PORT)?profile=baseline"
+
+run-ml:                           # one run against the local target (make serve-ml), gbm
+	$(VENV)/bin/evalcore run --plugin ml --set ml/adult_test --target "http://localhost:$(ML_PORT)?model=gbm"
 
 run-chat:                         # one run against the local bot (CHAT_LLM_SEED= make serve-chat)
 	$(VENV)/bin/evalcore run --plugin chat --set chat/banking --target "http://localhost:$(CHAT_PORT)/v1?model=northwind-faq"

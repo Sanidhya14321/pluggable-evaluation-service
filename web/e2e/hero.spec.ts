@@ -6,12 +6,13 @@ test("hero: live numbers are the API's numbers", async ({ page, request }) => {
   const releases = await (await request.get(`${API}/releases`)).json();
   const conf = (await (await request.get(`${API}/conformance/latest`)).json()).report;
   const latest = releases[0];
-  const done = latest.components.filter((c: { certified: boolean }) => c.certified).length;
+  const required = latest.components.filter((c: { required: boolean }) => c.required);
+  const done = required.filter((c: { certified: boolean }) => c.certified).length;
 
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("good enough to ship");
   const strip = page.getByLabel("Live status figures");
-  await expect(strip).toContainText(`${done} / ${latest.components.length}`);
+  await expect(strip).toContainText(`${done} / ${required.length}`);
   await expect(strip).toContainText(`${conf.summary.PASS} / ${conf.summary.total} rules pass`);
   await expect(strip.getByText(latest.certified ? "Certified" : "Not certified")).toBeVisible();
 });

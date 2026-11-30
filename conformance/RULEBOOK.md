@@ -20,7 +20,7 @@
 | R15 | option.rag | RAG bot over ~40 policy docs returns an answer plus retrieved chunks {doc_id, chunk_id, text, score} | must | test, run |
 | R16 | option.rag | Context precision@k, context recall and MRR are computed | must | test, run |
 | R17 | option.rag | Refusal on questions the documents can't answer | must | test, run |
-| R18 | option.rag | The RAG certification set has ≥ 30 questions and ≥ 8 unanswerable | must | test, testset |
+| R18 | option.rag | Every RAG certification set (the release's and the real-data one) has ≥ 30 questions and ≥ 8 unanswerable | must | test, testset×2 |
 | R19 | option.rag | Failure reasons name documents (e.g. 'retrieved 3 chunks from travel policy, none from expense policy') | must | test, run |
 | R75 | option.rag | Unanswerable cases make recall and MRR N/A, never 0 | must | test, run |
 | R76 | option.rag | The real-world RAG corpus is pinned (commit SHAs, hashes), its licences are recorded, and only sources whose licence permits public serving are deployed | must | file×2, cli, http |
@@ -84,8 +84,8 @@
 | R71 | security | Lighthouse scores recorded | should | file |
 | R72 | security | Daily LLM token budget with a clear 429 | must | test |
 | R73 | security | Secrets only from env; startup fails without them; none in logs or responses | must | test×2, cli |
-| R74 | deliverable.docs | SECURITY.md, README and COMPLIANCE.md are updated | should | file×2 |
-| R83 | core.reproducibility | Every run stores dataset hash, target version, config hash, seed and (when used) the LLM model id | must | db |
+| R74 | deliverable.docs | SECURITY.md, README and COMPLIANCE.md are updated (COMPLIANCE points to the machine-checked rulebook) | should | file×3 |
+| R83 | core.reproducibility | Every run stores dataset hash, target version, config hash, seed and (when the evaluator used an LLM) the LLM model id | must | db×2 |
 | R84 | core.reproducibility | LLM calls are pinned: model id from config, temperature 0, seed if supported, disk cache keyed on (model, messages) | must | test, absent |
 | R85 | core.report | Low-confidence flags are set when n < 30 or the CI straddles the threshold, and are visible in the report | must | test×2 |
 | R86 | core.pluggability | A toy plugin (echo) proves pluggability end to end with zero core edits | should | file, cli |
@@ -101,5 +101,10 @@
 | R98 | project.hero | Every page is accessible (axe clean, light and dark) and has no horizontal scroll at 375 px | must | e2e×2 |
 | R97 | project.hero | /about explains architecture, options A/B/C, stack (with reasons tied to the brief or constraints), decisions and conformance | must | e2e, http×5 |
 | R96 | project.hero | The landing page at / explains the system and shows live status (release verdict, components certified, last run, conformance score) whose numbers match the API | must | e2e×2, http×3 |
+| R103 | deliverable.docs | make test, make lint and make run-<plugin> exist for every plugin (CLAUDE.md working convention) | should | cli |
+| R102 | option.ml | Equal-opportunity gap and main PSI gate; selection-rate ratio and PSI slices are reported, not gated | must | file×4, run |
+| R101 | core.uncertainty | Bootstrap CIs use n = 1000 resamples, seeded | must | file, test |
+| R100 | core.verdicts | Evidence is a pointer like run/42/case/q17; structured data rides only on pass/fail and stays within 64 KB | must | db×2, test×2 |
+| R99 | core.verdicts | Checks do not swallow exceptions (the runner alone turns a crash into error) | must | absent |
 
-99 rules · severity {'must': 93, 'should': 6} · checks {'manual': 4, 'test': 66, 'testset': 9, 'db': 7, 'cli': 24, 'absent': 14, 'http': 29, 'file': 47, 'e2e': 11, 'arch': 2, 'run': 21}
+104 rules · severity {'must': 97, 'should': 7} · checks {'manual': 4, 'test': 69, 'testset': 10, 'db': 10, 'cli': 25, 'absent': 15, 'http': 29, 'file': 53, 'e2e': 11, 'arch': 2, 'run': 22}
