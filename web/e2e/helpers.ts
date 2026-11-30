@@ -11,7 +11,7 @@ export async function signIn(page: Page, login: string): Promise<void> {
 
 /** The latest release's page (seeded: e2e-echo, not certified). */
 export async function openRelease(page: Page): Promise<void> {
-  await page.goto("/");
+  await page.goto("/dashboard");
   await page.getByRole("link", { name: /open release/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "e2e-echo" })).toBeVisible();
 }

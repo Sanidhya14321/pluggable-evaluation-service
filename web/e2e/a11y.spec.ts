@@ -11,10 +11,11 @@ async function pages(page: Page): Promise<string[]> {
   const run = check.replace(/\/checks\/.*/, "");
   const caseHref = await page.locator("section[aria-labelledby=failing] li a").first().getAttribute("href");
   const chart = `${run}/checks/latency_p95_ms`; // Recharts under the CSP
-  return ["/", "/releases", release, "/runs", run, check, chart, caseHref!, "/testsets", "/testsets/echo/review", "/playground", "/conformance", "/conformance/R46", "/history", "/quality"];
+  return ["/", "/releases", release, "/runs", run, check, chart, caseHref!, "/testsets", "/testsets/echo/review", "/playground", "/conformance", "/conformance/R46", "/history", "/quality", "/dashboard", "/about", "/about/architecture", "/about/options", "/about/stack", "/about/decisions", "/about/conformance"];
 }
 
 test("every page: no serious or critical axe violations, in light and dark", async ({ page }) => {
+  test.setTimeout(180_000); // 24 pages × 2 colour schemes
   for (const path of await pages(page)) {
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });

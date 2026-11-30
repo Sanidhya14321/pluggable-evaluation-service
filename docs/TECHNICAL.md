@@ -97,8 +97,9 @@ doesn't give that answer.
 ## Trade-offs / cuts
 
 ### What we cut to fit the time box, and why
-- **Auth and multi-tenancy.** The API and UI are open. It is a prototype for reviewers;
-  authentication is plumbing that proves nothing about evaluation honesty.
+- **Auth and multi-tenancy** were cut from the first 72 hours: the API and UI were open.
+  *Later:* Part 6 added GitHub sign-in, roles and scoped API keys (README "Security, sign-in
+  and roles"). Multi-tenancy is still cut.
 - **An async job queue.** `POST /runs` and `evalcore release` run synchronously. Runs are
   minutes long, and a queue adds infrastructure without changing a single verdict.
 - **A UI test-set editor.** Test sets are edited as JSON drafts with CLI review and publish.

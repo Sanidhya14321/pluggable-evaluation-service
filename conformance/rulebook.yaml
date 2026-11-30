@@ -1257,3 +1257,40 @@ rules:
         cmd: "python -m conformance.tools.latency_measured_live"
         exit: 0
     evidence: "conformance/evidence/R93/"
+
+  - id: R98
+    area: project.hero
+    requirement: "Every page is accessible (axe clean, light and dark) and has no horizontal scroll at 375 px"
+    source: "Conformance plan › Step 5"
+    severity: must
+    checks:
+      - {type: e2e, spec: web/e2e/a11y.spec.ts, grep: "every page"}
+      - {type: e2e, spec: web/e2e/layout.spec.ts}
+    evidence: "conformance/evidence/R98/"
+
+  - id: R97
+    area: project.hero
+    requirement: "/about explains architecture, options A/B/C, stack (with reasons tied to the brief or constraints), decisions and conformance"
+    source: "Conformance plan › Step 5"
+    severity: must
+    checks:
+      - {type: e2e, spec: web/e2e/hero.spec.ts, grep: "about pages render"}
+      - {type: http, base: web, method: GET, path: "/about/architecture", status: 200, body: "Deployment topology"}
+      - {type: http, base: web, method: GET, path: "/about/options", status: 200, body: "What the brief asked"}
+      - {type: http, base: web, method: GET, path: "/about/stack", status: 200, body: "Alternatives considered"}
+      - {type: http, base: web, method: GET, path: "/about/decisions", status: 200}
+      - {type: http, base: web, method: GET, path: "/about/conformance", status: 200}
+    evidence: "conformance/evidence/R97/"
+
+  - id: R96
+    area: project.hero
+    requirement: "The landing page at / explains the system and shows live status (release verdict, components certified, last run, conformance score) whose numbers match the API"
+    source: "Conformance plan › Step 5"
+    severity: must
+    checks:
+      - {type: e2e, spec: web/e2e/hero.spec.ts, grep: "live numbers are the API's numbers"}
+      - {type: e2e, spec: web/e2e/hero.spec.ts, grep: "failing case in two more clicks"}
+      - {type: http, base: web, method: GET, path: "/", status: 200, body: "good enough to ship"}
+      - {type: http, base: web, method: GET, path: "/dashboard", status: 200}
+      - {type: http, base: web, method: GET, path: "/opengraph-image", status: 200, headers: {content-type: "image/png"}}
+    evidence: "conformance/evidence/R96/"

@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 import { cx } from "./ui/primitives";
 
 const LINKS = [
-  ["/", "Dashboard"],
+  ["/", "Home"],
+  ["/dashboard", "Dashboard"],
   ["/releases", "Releases"],
   ["/runs", "Runs"],
   ["/testsets", "Test sets"],
@@ -14,6 +15,7 @@ const LINKS = [
   ["/history", "History"],
   ["/quality", "Quality"],
   ["/conformance", "Conformance"],
+  ["/about", "About"],
 ] as const;
 
 export function NavLinks() {

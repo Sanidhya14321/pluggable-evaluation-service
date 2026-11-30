@@ -98,5 +98,8 @@
 | R95 | project.history | Test-suite history is stored per test (status, duration, git sha, CI run) with pass rate and flaky tests visible; ingest is idempotent | must | test, http×2, file×2 |
 | R94 | project.history | Evaluation history is stored and visible: per component verdict and metrics with CIs over time, inputs per run, drift and verdict flips with their cause; same-input flips raised as reproducibility failures | must | test, http×2, file |
 | R93 | core.reproducibility | A certified run's latency gate is measured on live LLM calls, not on cached answers | must | cli |
+| R98 | project.hero | Every page is accessible (axe clean, light and dark) and has no horizontal scroll at 375 px | must | e2e×2 |
+| R97 | project.hero | /about explains architecture, options A/B/C, stack (with reasons tied to the brief or constraints), decisions and conformance | must | e2e, http×5 |
+| R96 | project.hero | The landing page at / explains the system and shows live status (release verdict, components certified, last run, conformance score) whose numbers match the API | must | e2e×2, http×3 |
 
-96 rules · severity {'must': 90, 'should': 6} · checks {'manual': 4, 'test': 66, 'testset': 9, 'db': 7, 'cli': 24, 'absent': 14, 'http': 21, 'file': 47, 'e2e': 6, 'arch': 2, 'run': 21}
+99 rules · severity {'must': 93, 'should': 6} · checks {'manual': 4, 'test': 66, 'testset': 9, 'db': 7, 'cli': 24, 'absent': 14, 'http': 29, 'file': 47, 'e2e': 11, 'arch': 2, 'run': 21}
