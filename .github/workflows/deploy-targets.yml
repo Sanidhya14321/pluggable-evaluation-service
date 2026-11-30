@@ -110,13 +110,11 @@ jobs:
         run: bash deploy/ec2/send-deploy.sh
       - name: Trigger the exact Render commit
         env:
-          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
-          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: |
+          test -n "$RENDER_DEPLOY_HOOK"
           curl --fail --silent --show-error --max-time 30 \
-            -H "Authorization: Bearer $RENDER_API_KEY" -H "Content-Type: application/json" \
-            --data "$(jq -nc --arg sha "$DEPLOY_SHA" '{commitId:$sha}')" \
-            "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys" | jq -e -r '.id'
+            --get --data-urlencode "ref=$DEPLOY_SHA" "$RENDER_DEPLOY_HOOK" >/dev/null
       - id: verify
         name: Wait for Render, Vercel, and the six HTTPS targets
         env:
