@@ -40,6 +40,7 @@ assistant = "plugins.assistant.plugin:plugin"
 # Read-only API extensions (a router factory each); the core never imports them by name.
 [project.entry-points."evalcore.extensions"]
 conformance = "conformance.api:router"
+history = "conformance.api:history_router"
 
 [tool.setuptools.packages.find]
 include = ["evalcore*", "plugins*", "common*", "conformance*"]

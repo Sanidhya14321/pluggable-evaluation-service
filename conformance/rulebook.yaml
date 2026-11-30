@@ -1221,3 +1221,39 @@ rules:
         paths: ["testsets/rag/github_policies/**"]
         exclude: []
     evidence: "conformance/evidence/R92/"
+
+  - id: R95
+    area: project.history
+    requirement: "Test-suite history is stored per test (status, duration, git sha, CI run) with pass rate and flaky tests visible; ingest is idempotent"
+    source: "Conformance plan › Step 4"
+    severity: must
+    checks:
+      - {type: test, target: tests/conformance/test_history.py::test_ingest_is_idempotent_and_keeps_parameters}
+      - {type: http, base: api, method: GET, path: "/quality/summary", status: 200, json: [{path: "$.runs", op: "len>=", value: 1}]}
+      - {type: http, base: web, method: GET, path: "/quality", status: 200}
+      - {type: file, path: .github/workflows/ci.yml, contains: "ingest-junit"}
+      - {type: file, path: docs/HISTORY.md, heading: "Retention"}
+    evidence: "conformance/evidence/R95/"
+
+  - id: R94
+    area: project.history
+    requirement: "Evaluation history is stored and visible: per component verdict and metrics with CIs over time, inputs per run, drift and verdict flips with their cause; same-input flips raised as reproducibility failures"
+    source: "Conformance plan › Step 4"
+    severity: must
+    checks:
+      - {type: test, target: tests/conformance/test_history.py::test_verdict_flip_on_identical_inputs_is_a_reproducibility_failure}
+      - {type: http, base: api, method: GET, path: "/history/releases", status: 200, json: [{path: "$.components", op: "len>=", value: 1}]}
+      - {type: http, base: web, method: GET, path: "/history", status: 200}
+      - {type: file, path: .github/workflows/certify.yml, contains: "schedule:"}
+    evidence: "conformance/evidence/R94/"
+
+  - id: R93
+    area: core.reproducibility
+    requirement: "A certified run's latency gate is measured on live LLM calls, not on cached answers"
+    source: "Brief › Core › Honest verdicts (latency p50/p95) + Conformance plan step 4"
+    severity: must
+    checks:
+      - type: cli               # > half of answered cases generated in < 5 ms → cached → fail
+        cmd: "python -m conformance.tools.latency_measured_live"
+        exit: 0
+    evidence: "conformance/evidence/R93/"

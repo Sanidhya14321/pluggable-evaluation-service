@@ -95,6 +95,9 @@ export const api = {
     call(client.GET("/testsets/{name}/draft", { params: { path: { name } } }), S.Draft, `draft ${name}`),
   conformance: () => call(client.GET("/conformance/latest"), S.ConfLatest, "conformance report"),
   conformanceHistory: () => call(client.GET("/conformance/history"), S.ConfHistory, "conformance history"),
+  releaseHistory: () => call(client.GET("/history/releases"), S.ReleaseHistory, "release history"),
+  qualitySummary: () => call(client.GET("/quality/summary"), S.QualitySummary, "test-suite history"),
+  qualityFlaky: () => call(client.GET("/quality/flaky"), S.QualityFlaky, "flaky tests"),
   conformanceRule: (id: string) =>
     call(
       client.GET("/conformance/rules/{rule_id}", { params: { path: { rule_id: id } } }),

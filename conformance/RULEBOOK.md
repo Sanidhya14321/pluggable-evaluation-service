@@ -95,5 +95,8 @@
 | R91 | project.data | The data audit lists every dataset, fixture, seed and hard-coded value the deployed app shows or uses, labelled real / fictional-by-necessity / mock-to-remove, with no mock left unresolved | must | file, absent |
 | R90 | option.ml | The deployed ML model is the build that certified (served artefact = certified run's target version) | must | cli |
 | R92 | option.rag | A real-data RAG certification set is published: ≥ 30 cases, ≥ 8 unanswerable, every case reviewed by a person, built only from a corpus we may serve | must | testset, absent |
+| R95 | project.history | Test-suite history is stored per test (status, duration, git sha, CI run) with pass rate and flaky tests visible; ingest is idempotent | must | test, http×2, file×2 |
+| R94 | project.history | Evaluation history is stored and visible: per component verdict and metrics with CIs over time, inputs per run, drift and verdict flips with their cause; same-input flips raised as reproducibility failures | must | test, http×2, file |
+| R93 | core.reproducibility | A certified run's latency gate is measured on live LLM calls, not on cached answers | must | cli |
 
-93 rules · severity {'must': 87, 'should': 6} · checks {'manual': 4, 'test': 64, 'testset': 9, 'db': 7, 'cli': 23, 'absent': 14, 'http': 17, 'file': 44, 'e2e': 6, 'arch': 2, 'run': 21}
+96 rules · severity {'must': 90, 'should': 6} · checks {'manual': 4, 'test': 66, 'testset': 9, 'db': 7, 'cli': 24, 'absent': 14, 'http': 21, 'file': 47, 'e2e': 6, 'arch': 2, 'run': 21}

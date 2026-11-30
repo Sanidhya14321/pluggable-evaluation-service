@@ -63,3 +63,34 @@ def router(eng: Engine) -> APIRouter:
         }
 
     return r
+
+
+def history_router(eng: Engine) -> APIRouter:
+    """Evaluation history (release components over time, drift) and test-suite history."""
+    from conformance import history, quality
+
+    r = APIRouter(tags=["history"])
+
+    @r.get("/history/releases")
+    def release_history() -> dict[str, Any]:
+        """Per release component: verdict and run metrics (with CIs) over time, the inputs each
+        run used, and drift flags (verdict flips, metrics outside the previous CI, causes)."""
+        return history.view(eng)
+
+    @r.get("/quality/summary")
+    def quality_summary(limit: int = 60) -> dict[str, Any]:
+        """Per CI run and suite: passed / failed / skipped and the pass rate."""
+        try:
+            return {"runs": quality.summary(eng, min(max(limit, 1), 500))}
+        except MISSING_TABLE:
+            return {"runs": []}
+
+    @r.get("/quality/flaky")
+    def quality_flaky() -> dict[str, Any]:
+        """Tests that both passed and failed on the same git sha."""
+        try:
+            return {"tests": quality.flaky(eng)}
+        except MISSING_TABLE:
+            return {"tests": []}
+
+    return r

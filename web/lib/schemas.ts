@@ -368,3 +368,70 @@ export const ConfRuleDetail = z.object({
   history: z.array(z.object({ run_id: z.string(), status: RuleStatus, reason: z.string(), at: z.string() })),
 });
 export type ConfRuleDetail = z.infer<typeof ConfRuleDetail>;
+
+// ---------------------------------------------------------------- evaluation + test-suite history
+const HistMetric = z.object({
+  value: z.number().nullable(),
+  status: Status,
+  ci: z.tuple([z.number(), z.number().nullable()]).nullable(),
+  low_confidence: z.boolean(),
+});
+export const HistPoint = z.object({
+  run_id: z.string(),
+  at: z.string(),
+  release_id: z.string(),
+  certified: z.boolean().nullable(),
+  target_version: z.string().nullable(),
+  testset: z.string(),
+  testset_checksum: z.string(),
+  config_hash: z.string(),
+  plugin_version: z.string(),
+  metrics: z.record(z.string(), HistMetric),
+});
+export type HistPoint = z.infer<typeof HistPoint>;
+export const DriftFlag = z.object({
+  run_id: z.string(),
+  previous_run_id: z.string(),
+  at: z.string(),
+  verdict_flip: z.boolean(),
+  verdict: z.string().nullable(),
+  moved: z.array(z.string()),
+  causes: z.array(z.string()),
+  reproducibility_failure: z.boolean(),
+  reason: z.string(),
+});
+export type DriftFlag = z.infer<typeof DriftFlag>;
+export const ReleaseHistory = z.object({
+  components: z.array(
+    z.object({
+      name: z.string(),
+      runs: z.array(HistPoint),
+      drift: z.array(DriftFlag),
+      reproducibility_failures: z.number(),
+    }),
+  ),
+});
+export type ReleaseHistory = z.infer<typeof ReleaseHistory>;
+
+export const QualityRun = z.object({
+  ci_run_id: z.string(),
+  suite: z.string(),
+  git_sha: z.string(),
+  ci_url: z.string().nullable(),
+  run_at: z.string(),
+  passed: z.number(),
+  failed: z.number(),
+  skipped: z.number(),
+  pass_rate: z.number().nullable(),
+});
+export const QualitySummary = z.object({ runs: z.array(QualityRun) });
+export const FlakyTest = z.object({
+  suite: z.string(),
+  file: z.string(),
+  name: z.string(),
+  git_sha: z.string(),
+  passed: z.number(),
+  failed: z.number(),
+  ci_runs: z.array(z.tuple([z.string(), z.string()])),
+});
+export const QualityFlaky = z.object({ tests: z.array(FlakyTest) });

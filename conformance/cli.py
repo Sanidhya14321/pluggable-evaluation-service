@@ -125,5 +125,37 @@ def history(limit: int = 20, db_url: str = typer.Option(None, envvar="CONFORMANC
         )
 
 
+@app.command("ingest-junit")
+def ingest_junit(
+    reports: list[Path],
+    suite: str = typer.Option(..., help="pytest | vitest | playwright"),
+    git_sha: str = typer.Option(..., envvar="GITHUB_SHA"),
+    ci_run_id: str = typer.Option(..., envvar="GITHUB_RUN_ID"),
+    ci_url: str = typer.Option(None, help="Link back to the CI run"),
+    db_url: str = typer.Option(None, envvar="CONFORMANCE_DATABASE_URL"),
+) -> None:
+    """Store JUnit XML results (idempotent per CI run) for the Quality page."""
+    from conformance import quality
+
+    url = db_url or os.environ.get("DATABASE_URL") or f"sqlite:///{ROOT}/evalcore.db"
+    eng = quality.engine(url)
+    at = datetime.now(UTC).isoformat(timespec="seconds")
+    for report in reports:
+        res = quality.ingest(
+            eng,
+            report.read_text(),
+            suite=suite,
+            git_sha=git_sha,
+            ci_run_id=ci_run_id,
+            ci_url=ci_url,
+            run_at=at,
+            root=ROOT,
+        )
+        typer.echo(
+            f"{report}: {res['testcases']} testcases, {res['inserted']} stored, "
+            f"{res['already_stored']} already stored"
+        )
+
+
 def main() -> None:  # pragma: no cover
     app()

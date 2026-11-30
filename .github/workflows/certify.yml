@@ -1,5 +1,7 @@
 name: Certify live release
 on:
+  schedule:
+    - cron: "41 4 * * *" # daily evaluation history (every run is stored in Neon)
   workflow_dispatch:
     inputs:
       sha:

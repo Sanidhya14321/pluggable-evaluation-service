@@ -11,6 +11,8 @@ const LINKS = [
   ["/runs", "Runs"],
   ["/testsets", "Test sets"],
   ["/playground", "Playground"],
+  ["/history", "History"],
+  ["/quality", "Quality"],
   ["/conformance", "Conformance"],
 ] as const;
 
