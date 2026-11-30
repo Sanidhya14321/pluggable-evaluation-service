@@ -498,7 +498,7 @@ def _resp(url, status=200, body=None, content=None):
 @pytest.mark.parametrize("status", [422, 500, 503])
 def test_connector_http_error_raises(tmp_path, monkeypatch, status):
     case = _cases(tmp_path, _frame(), batch=10)[0]
-    monkeypatch.setattr(httpx, "post", lambda url, **kw: _resp(url, status, {"detail": "x"}))
+    monkeypatch.setattr(connector, "post", lambda url, **kw: _resp(url, status, {"detail": "x"}))
     with pytest.raises(httpx.HTTPStatusError):
         connector.MlHttpConnector().invoke(case, TargetConfig(url="http://ml:8002?model=gbm"))
 
@@ -520,7 +520,7 @@ def test_connector_nan_in_response_reaches_predictions_valid_as_fail(tmp_path, m
         tail = f'{{"proba":NaN,"label":0,"id":"{a}"}},{{"proba":0.2,"label":0,"id":"{b}"}}]}}'
         return _resp(url, content=head + tail.encode())
 
-    monkeypatch.setattr(httpx, "post", raw)
+    monkeypatch.setattr(connector, "post", raw)
     o = connector.MlHttpConnector().invoke(case, TargetConfig(url="http://ml"))
     assert math.isnan(o.output["proba"][0])
     assert checks.predictions_valid.evaluate(case, o, ctx("pv")).status == "fail"
@@ -528,7 +528,7 @@ def test_connector_nan_in_response_reaches_predictions_valid_as_fail(tmp_path, m
 
 def test_connector_missing_predictions_key_raises(tmp_path, monkeypatch):
     case = _cases(tmp_path, _frame(), batch=2)[0]
-    monkeypatch.setattr(httpx, "post", lambda url, **kw: _resp(url, body={"model": "gbm"}))
+    monkeypatch.setattr(connector, "post", lambda url, **kw: _resp(url, body={"model": "gbm"}))
     with pytest.raises(KeyError, match="predictions"):
         connector.MlHttpConnector().invoke(case, TargetConfig(url="http://ml"))
 
@@ -567,7 +567,7 @@ def _key(out):
 
 
 def test_runner_twice_identical_verdicts(tmp_path, monkeypatch, publish_set):
-    monkeypatch.setattr(httpx, "post", _fake_target())
+    monkeypatch.setattr(connector, "post", _fake_target())
     cases = _cases(tmp_path, _frame(), batch=20)
     a = _run(cases, publish_set, "ml/adv_det")
     b = runner.run(
@@ -584,7 +584,7 @@ def test_runner_twice_identical_verdicts(tmp_path, monkeypatch, publish_set):
 def test_runner_connector_raising_is_error_and_not_certified(tmp_path, monkeypatch, publish_set):
     # ages restart per sex group: b1 starts at Female row 20 (age 20 + 20 = 40) and b3 at
     # Male row 20 (age 40) → exactly those two requests fail; b0 and b2 start at age 20
-    monkeypatch.setattr(httpx, "post", _fake_target(fail_batch_with_age=40))
+    monkeypatch.setattr(connector, "post", _fake_target(fail_batch_with_age=40))
     cases = _cases(tmp_path, _frame(), batch=20)
     out = _run(cases, publish_set, "ml/adv_conn")
     conn = [r for r in out.results if r.check_name == decide.CONNECTOR_CHECK]
@@ -594,7 +594,7 @@ def test_runner_connector_raising_is_error_and_not_certified(tmp_path, monkeypat
 
 
 def test_runner_check_raising_is_error_and_not_certified(tmp_path, monkeypatch, publish_set):
-    monkeypatch.setattr(httpx, "post", _fake_target())
+    monkeypatch.setattr(connector, "post", _fake_target())
     df = _frame()
     ref = df.drop(columns=["age"]).assign(row_id=[f"r:{i}" for i in range(80)])
     out = _run(_cases(tmp_path, df, ref_df=ref, batch=40), publish_set, "ml/adv_chk")
@@ -604,7 +604,7 @@ def test_runner_check_raising_is_error_and_not_certified(tmp_path, monkeypatch, 
 
 
 def test_runner_na_fairness_without_sensitive_attribute(tmp_path, monkeypatch, publish_set):
-    monkeypatch.setattr(httpx, "post", _fake_target())
+    monkeypatch.setattr(connector, "post", _fake_target())
     out = _run(_cases(tmp_path, _frame(), sensitive=None), publish_set, "ml/adv_na")
     by = {r.check_name: r for r in out.results if r.case_id is None}
     for name in ("equal_opportunity_gap", "selection_rate_ratio"):
