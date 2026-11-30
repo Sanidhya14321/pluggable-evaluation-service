@@ -86,6 +86,9 @@ jobs:
           flag=""; [[ "$TARGET" == local ]] && flag="--local"
           conformance check --api-url "$API_URL" --base-url "$BASE_URL" $flag \
             --db-url "$CONFORMANCE_DATABASE_URL" | tee conformance.txt
+      - name: Why the latest release did not certify (read-only)
+        if: always() && env.TARGET == 'live'
+        run: python -m conformance.tools.explain_runs
       - name: Summary
         if: always()
         run: |
