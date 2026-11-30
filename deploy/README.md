@@ -41,6 +41,8 @@ flowchart LR
 
 The smoke run requires `API_URL`, `FRONTEND_URL`, `TARGET_DOMAIN`, `EVAL_RUNNER_API_KEY`, and `INTERNAL_SERVICE_KEY`. Treat the report URLs and Auth.js callback URL as distinct from the server credentials. Verify the port policy with the effective EC2 security group and an external, authorized inventory check. The CI certification job records a link to the persisted report and keeps the CLI exit status.
 
+Run the smoke suite before starting a full certification, or after it finishes. Evalcore serializes evaluations within one API process, so a smoke request can time out while a long release evaluation holds the run lock.
+
 Create the CI runner key once after the migration. Use the Neon migrator URL in your
 process environment with `EVAL_ENV=prod evalcore keys create --name github-actions --role runner`.
 Save the one-time output as the GitHub Actions secret `EVAL_RUNNER_API_KEY`.
