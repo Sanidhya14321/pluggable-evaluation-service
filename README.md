@@ -18,18 +18,18 @@ All three options, built in order **core → A (RAG) → C (ML) → B (Chat)**.
 
 ## Deployment endpoints
 
-Live provisioning is pending. Replace the placeholders with verified URLs after the smoke run.
+The endpoints below are deployed. Reviewer sign-in and release certification are tracked separately.
 
 | Service | Address |
 |---|---|
-| Reviewer frontend and playground | Vercel production origin |
-| evalcore API | Render service origin |
-| RAG | `https://rag.<domain>` |
-| Chat | `https://chat.<domain>` |
-| ML | `https://ml.<domain>` |
-| Assistant | `https://assistant.<domain>` |
-| Echo OK | `https://echo-ok.<domain>` |
-| Echo Fail | `https://echo-fail.<domain>` |
+| Reviewer frontend and playground | [evalcore-web.vercel.app](https://evalcore-web.vercel.app) |
+| evalcore API | [evalcore-api.onrender.com](https://evalcore-api.onrender.com/health) |
+| RAG | [rag health](https://rag.13.237.66.170.sslip.io/health) |
+| Chat | [chat health](https://chat.13.237.66.170.sslip.io/health) |
+| ML | [ml health](https://ml.13.237.66.170.sslip.io/health) |
+| Assistant | [assistant health](https://assistant.13.237.66.170.sslip.io/health) |
+| Echo OK | [echo-ok health](https://echo-ok.13.237.66.170.sslip.io/health) |
+| Echo Fail | [echo-fail health](https://echo-fail.13.237.66.170.sslip.io/health) |
 
 ## Honesty rules the core enforces
 - **Four verdict states:** `pass | fail | na | error`. Each verdict has a reason and an evidence

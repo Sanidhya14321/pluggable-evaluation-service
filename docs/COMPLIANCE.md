@@ -80,7 +80,7 @@ after the audit" are later facts. Machine checks: [verify_core](verification/cor
 
 | ID | Requirement (from the brief) | Where it lives | Evidence | Status | Note |
 |---|---|---|---|---|---|
-| R30 | End-to-end system running on the internet, not only locally | render.yaml, deploy/ | none | ❌ | Deployment configuration prepared; public stack and smoke tests pending |
+| R30 | End-to-end system running on the internet, not only locally | render.yaml, deploy/ | none | ❌ | Public targets, Render and Vercel return healthy. Full reviewer sign-in and certification verification are pending. |
 | R31 | At least one LLM used for options A and B | rag_bot, chat_bot, chat judge/sim | run 657f3ec24bb5 raw response.model = gemini-3.5-flash-lite; chat reasons name the judge model | ✅ | README mentioned Groq gpt-oss; committed runs use Gemini |
 | R32 | Scores computed in code where possible; any LLM judge has a pinned model version named in the report | rag/ml scored in code; chat judge only for hedged turns | test_refusal.py | 🟡 | judge model only in reason text; run.llm_model NULL on chat runs. Code fix after the audit: evalcore.llm.record_used (0539f89); recorded runs still predate it, rerun pending. Model id is an alias, not a dated snapshot |
 
@@ -125,7 +125,7 @@ after the audit" are later facts. Machine checks: [verify_core](verification/cor
 | ID | Requirement (from the brief) | Where it lives | Evidence | Status | Note |
 |---|---|---|---|---|---|
 | R49 | Which option(s) chosen | README.md:8-17 | read | ✅ |  |
-| R50 | Live frontend and backend URLs | README.md and deploy/README.md | _pending_ | ❌ | Production URLs and reviewer verification pending |
+| R50 | Live frontend and backend URLs | README.md and deploy/README.md | Production HTTPS endpoints | ✅ | Frontend, API and six target health routes verified |
 | R51 | How to run locally | README.md:45-69 | followed in a temp dir: echo target + evalcore run work | ✅ |  |
 | R52 | Example inputs/outputs including one certified and one not-certified run | docs/examples/ | certified 6e960298caae, 7162b2502117, 657f3ec24bb5; not certified 5e04924b0689, 924ba7827ca1, 543bc7e91bd8 | ✅ | rag naive 543bc7e91bd8 fails on latency only |
 | R53 | Setup instructions and API dependencies | README.md:348 One LLM config, key source, downloads; .env.example | read | ✅ | fixed after the audit (e1145e4); RAG model claim made exact |
