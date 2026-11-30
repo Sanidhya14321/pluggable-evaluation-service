@@ -20,12 +20,12 @@ export const OPTIONS = [
 /** Reading needs sign-in in production (EVAL_PUBLIC_READ=0): the API client redirects on 401. */
 export class SignInRequired extends Error {}
 
-async function safe<T>(p: Promise<T>): Promise<T | Error> {
+export async function safe<T>(p: Promise<T>): Promise<T | Error> {
   try {
     return await p;
   } catch (e) {
     const digest = (e as { digest?: string }).digest ?? "";
-    if (digest.startsWith("NEXT_REDIRECT") && digest.includes("/api/auth/signin")) {
+    if (digest.startsWith("NEXT_REDIRECT") && /[;/]signin\?/.test(digest)) {
       return new SignInRequired("sign in to see live status");
     }
     if (digest.startsWith("NEXT_REDIRECT") || digest.startsWith("NEXT_HTTP_ERROR")) throw e;
@@ -37,7 +37,7 @@ function Unavailable({ error }: { error: Error }) {
   if (error instanceof SignInRequired) {
     return (
       <Muted>
-        Reports are visible to signed-in viewers. <Link href="/api/auth/signin?callbackUrl=%2F">Sign in with GitHub</Link> to see
+        Reports are visible to signed-in viewers. <Link href="/signin?callbackUrl=%2F">Sign in with GitHub</Link> to see
         live status.
       </Muted>
     );
