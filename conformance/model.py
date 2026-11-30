@@ -38,6 +38,8 @@ class RuleResult:
     @property
     def reason(self) -> str:
         """The first non-passing check's reason (what the table shows)."""
+        if not self.checks:
+            return "rule has no checks: nothing proven"
         for c in self.checks:
             if c.status != "pass":
                 return f"[{c.type}] {c.reason}"
@@ -64,5 +66,8 @@ def rule_status(checks: list[CheckResult]) -> RuleStatus:
 
 
 def exit_code(rules: list[RuleResult]) -> int:
-    """0 only if every `must` rule passes (pending manual confirmations do not)."""
+    """0 only if every `must` rule passes (pending manual confirmations do not). Checking no
+    rules at all (e.g. a --rule typo) proves nothing: 1."""
+    if not rules:
+        return 1
     return 0 if all(r.status == "PASS" for r in rules if r.severity == "must") else 1

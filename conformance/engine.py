@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import time
 import traceback
@@ -46,18 +47,39 @@ def select_rules(book, area: str | None = None, rule: list[str] | None = None) -
     return rules
 
 
+SECRET_NAME = re.compile(r"KEY|SECRET|TOKEN|PASSWORD|PASSWD|DATABASE_URL|DSN|HOOK", re.I)
+SECRET_TEXT = [
+    (re.compile(r"(?i)(bearer\s+)[^\s\"']+"), r"\1[redacted]"),
+    (re.compile(r"\bek_[A-Za-z0-9_\-]{8,}"), "ek_[redacted]"),  # evalcore API keys
+    (re.compile(r"(://[^/\s:@]+:)[^@\s/]+@"), r"\1[redacted]@"),  # passwords in URLs
+]
+
+
+def redact(text: str) -> str:
+    """Evidence is stored and shown to viewers: drop secret env values and token shapes."""
+    for name, value in os.environ.items():
+        if SECRET_NAME.search(name) and value and len(value) >= 8:
+            text = text.replace(value, f"[{name} redacted]")
+    for rx, sub in SECRET_TEXT:
+        text = rx.sub(sub, text)
+    return text
+
+
 def run_check(spec: dict, rule_id: str, ctx: Context) -> CheckResult:
-    """Crash → ERROR (counts as fail), with the exception as the reason."""
+    """Crash → ERROR (counts as fail), with the exception as the reason. Reasons and evidence
+    are redacted before they leave this function."""
     spec = {**spec, "_rule": rule_id}
     try:
-        return checks.get(spec["type"]).run(spec, ctx)
+        res = checks.get(spec["type"]).run(spec, ctx)
     except Exception as exc:  # noqa: BLE001 - honesty rule: a crash is an error, never a pass
-        return CheckResult(
+        res = CheckResult(
             spec["type"],
             "error",
             f"{type(exc).__name__}: {exc}",
             traceback.format_exc()[-EVIDENCE_LIMIT:],
         )
+    res.reason, res.evidence = redact(res.reason), redact(res.evidence)
+    return res
 
 
 def evaluate(rules: list[dict], ctx: Context) -> list[RuleResult]:

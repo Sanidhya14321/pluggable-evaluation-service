@@ -114,7 +114,9 @@ def _reruns(spec, ctx, runs) -> list[str]:
             out.append(f"{plugin}: no two runs on identical inputs stored{note}")
             continue
         a, b = (_signature(_results(ctx, r["id"]), spec.get("ignore_checks")) for r in pair)
-        if a != b:
+        if not (a or b):  # two empty runs compare equal but prove nothing
+            out.append(f"{plugin}: runs {pair[0]['id']} and {pair[1]['id']} stored no verdicts")
+        elif a != b:
             diff = sorted(a ^ b)[:3]
             out.append(
                 f"{plugin}: runs {pair[0]['id']} and {pair[1]['id']} differ on "
@@ -163,15 +165,17 @@ def problems(spec, ctx, runs) -> list[str]:
             out.append(f"{ref}: '{c}' statuses {sorted(got) or 'absent'}, expected only {want}")
     if na := exp.get("na_for"):
         cases = _cases(ctx, latest)
-        for r in res:
-            if (
-                r["check_name"] in na["checks"]
-                and r["case_id"] in cases
-                and _where(cases[r["case_id"]], na["where"])
-                and r["status"] != "na"
-            ):
-                out.append(f"{ref}: {r['check_name']} on {r['case_id']} is {r['status']}, not na")
-                break
+        judged = [
+            r
+            for r in res
+            if r["check_name"] in na["checks"]
+            and r["case_id"] in cases
+            and _where(cases[r["case_id"]], na["where"])
+        ]
+        if not judged:  # zero results is not "every one is na": nothing was proven
+            out.append(f"{ref}: no {na['checks']} results on cases where {na['where']}")
+        if bad := next((r for r in judged if r["status"] != "na"), None):
+            out.append(f"{ref}: {bad['check_name']} on {bad['case_id']} is {bad['status']}, not na")
     if paths := exp.get("raw_has"):
         missing = _raw_missing([r for r in res if r["level"] == "case"], paths)
         out += [f"{ref}: raw observation lacks {m}" for m in missing]

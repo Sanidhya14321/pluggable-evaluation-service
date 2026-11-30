@@ -65,7 +65,9 @@ def rows_from(
 ) -> list[dict]:
     cases, raw, seen = parse_junit(xml, suite, root), _raw(xml), defaultdict(int)
     rows = []
-    for c, (name, secs) in zip(cases, raw, strict=True):
+    for c, (raw_name, secs) in zip(cases, raw, strict=True):
+        # pytest: keep the class (TestA::test_x[p]) and the parameters; others as reported
+        name = c.name.rsplit("::", 1)[0] + "::" + raw_name if "::" in c.name else raw_name
         seen[(c.file, name)] += 1  # a repeated testcase in one report is a retry
         rows.append(
             {

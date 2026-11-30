@@ -32,9 +32,13 @@ def run(spec, ctx) -> CheckResult:
         path, _, heading = pattern.partition("#")
         for f in files_under(ctx.root, path, _excludes(spec, ctx)):
             try:
-                text = f.read_text()
-            except (UnicodeDecodeError, OSError):
+                data = f.read_bytes()
+            except OSError:
+                continue
+            if b"\x00" in data:
                 continue  # binary files cannot carry a source-level marker
+            # non-UTF-8 text (e.g. Latin-1) is still text: scan it, never skip it silently
+            text = data.decode("utf-8", errors="replace")
             if heading:
                 text = section(text, heading)
                 if text is None:

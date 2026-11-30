@@ -17,6 +17,10 @@ def run(spec, ctx) -> CheckResult:
     at = datetime.fromisoformat(conf["at"])
     age = datetime.now(UTC) - at
     who = f"{conf['by']} on {at:%Y-%m-%d %H:%M} UTC"
+    if age < -timedelta(minutes=5):  # a future date would never expire; allow clock skew
+        return CheckResult(
+            T, "pending", f"confirmation by {who} is dated in the future; re-confirm"
+        )
     if age > timedelta(days=days):
         return CheckResult(
             T, "pending", f"confirmation by {who} expired ({age.days} days > {days}); re-confirm"

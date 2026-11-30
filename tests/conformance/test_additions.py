@@ -75,3 +75,17 @@ def test_expand_defaults():
     assert expand("${X:-http://d}", {}) == "http://d"
     assert expand("${X:-http://d}", {"X": "http://e"}) == "http://e"
     assert expand("${X}", {}) == ""
+
+
+def test_evidence_is_redacted_before_it_is_stored(ctx, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("CONFORMANCE_API_KEY", "ek_abcdefghijklmnop")
+    monkeypatch.setenv("NEON_DATABASE_URL", "postgresql://u:hunter2secret@db.example/x")
+    cmd = (
+        "echo key=ek_abcdefghijklmnop auth='Bearer tok.en-123' "
+        "db=postgresql://u:hunter2secret@db.example/x"
+    )
+    res = engine.run_check({"type": "cli", "cmd": cmd, "stdout": "nomatch"}, "RX", ctx)
+    blob = res.reason + res.evidence
+    for secret in ("ek_abcdefghijklmnop", "tok.en-123", "hunter2secret"):
+        assert secret not in blob, secret
+    assert "redacted" in blob

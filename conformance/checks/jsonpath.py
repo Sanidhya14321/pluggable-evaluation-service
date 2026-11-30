@@ -44,10 +44,10 @@ def select(doc: Any, path: str) -> list[Any]:
 
 
 def _cmp(v: Any, op: str, want: Any) -> bool:
-    if op == "==":
-        return v == want
+    if op == "==":  # JSON true is not 1: a bool only equals a bool
+        return v == want and isinstance(v, bool) == isinstance(want, bool)
     if op == "!=":
-        return v != want
+        return not (v == want and isinstance(v, bool) == isinstance(want, bool))
     if op == ">=":
         return v is not None and v >= want
     if op == "<=":

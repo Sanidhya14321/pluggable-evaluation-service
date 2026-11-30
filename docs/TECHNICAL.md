@@ -925,3 +925,12 @@ Measured with Chrome over CDP against `next start`; this is compressed bytes on 
 - **The bank FAQ and the Northwind policies are fictional by necessity**, labelled
   "fictional bank, real customer questions". The customer questions are verbatim BANKING77 /
   CLINC150 utterances with source ids.
+- **Hardening from the milestone reviews:**
+  - Extensions are optional: one that fails to load is logged and skipped, and the core
+    still starts.
+  - Extensions are read-only: `create_app` refuses any GET/HEAD-less route.
+  - The evalcore image ships `conformance/`.
+  - Check evidence is redacted (secret env values, bearer tokens, `ek_` keys, URL
+    passwords) before it is stored or served.
+  - SQLite db checks also run with `PRAGMA query_only`, because a write-through CTE
+    (`WITH … DELETE`) passes a SELECT/WITH prefix test.

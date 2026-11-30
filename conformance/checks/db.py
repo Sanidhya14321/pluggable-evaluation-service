@@ -34,8 +34,11 @@ def engine_for(url: str):
     if url.startswith(("postgres://", "postgresql://")):
         url = "postgresql+psycopg://" + url.split("://", 1)[1]
     if url.startswith("sqlite:///"):
-        path = url[len("sqlite:///") :]
-        return create_engine(f"sqlite:///file:{path}?mode=ro&uri=true"), "sqlite"
+        # keep the URL's own parameters but never its mode: a second "?" would swallow mode=ro
+        path, _, query = url[len("sqlite:///") :].partition("?")
+        keep = [p for p in query.split("&") if p and not p.startswith(("mode=", "uri="))]
+        params = "&".join([*keep, "mode=ro", "uri=true"])
+        return create_engine(f"sqlite:///file:{path}?{params}"), "sqlite"
     return create_engine(url), "postgresql"
 
 
@@ -46,6 +49,8 @@ def query(url: str, sql: str, params: dict | None = None) -> list[dict]:
             if kind == "postgresql":
                 conn.execute(text("SET TRANSACTION READ ONLY"))
                 conn.execute(text("SET LOCAL search_path TO evalcore, public"))
+            else:  # second guard behind mode=ro: `WITH x AS (...) DELETE` passes the prefix test
+                conn.exec_driver_sql("PRAGMA query_only = ON")
             return [dict(r._mapping) for r in conn.execute(text(_check_sql(sql)), params or {})]
     finally:
         eng.dispose()

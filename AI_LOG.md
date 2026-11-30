@@ -1192,3 +1192,73 @@
   - ZAP 0 FAIL / 0 WARN on both services;
   - Lighthouse 100/100/100 on three pages, mobile and desktop;
   - npm audit 0; bandit 0 medium/high; gitleaks 0 after review.
+
+## Conformance milestone: rulebook, checker, real data, history, landing page
+
+### Key prompts (the user's, in order)
+1. **Step 1:** "Create conformance/rulebook.yaml: one rule per requirement in the brief. Start
+   from docs/COMPLIANCE.md (R01–R58) and add anything it missed … Stop and show me the rulebook
+   as a table."
+2. **Step 2:** "Build `conformance` as a CLI … a rule passes only if all its checks pass. A check
+   that crashes is an ERROR … Exit code 0 only if every must rule passes … Tests: each check
+   type has unit tests, including a deliberately failing case and a crashing one."
+3. **Step 3:** "Real data throughout … If a component that certified before no longer
+   certifies, write down exactly why … and show me before changing anything."
+4. **Step 4:** "Run test cases on a schedule and store every result … a verdict flip on
+   identical inputs is flagged as a reproducibility failure."
+5. **Step 5:** "Build the public landing page … No invented numbers; every metric shown is
+   pulled live from the API."
+6. **Step 6:** "Launch a fresh general-purpose agent with no context … find requirements the
+   rulebook does NOT cover, and any page that shows data not backed by a stored run."
+7. **The go-ahead:** "continue with all the steps", then "continue with the steps".
+
+### Where the AI was wrong, and how it was caught
+1. **A licence from memory.** I believed the GitLab Handbook was CC BY-SA 4.0. Fetching the
+   repo LICENSE and the site footer showed "© GitLab All Rights Reserved" (the LICENSE covers
+   only "the GitLab Software").
+   - **Caught by:** checking the primary source before acting on it.
+   - **Result:** the real-data plan changed to a GitHub-only (CC0) corpus.
+2. **An invented commit SHA for a GitHub Action.** I first wrote a `download-artifact` pin from
+   memory.
+   - **Caught by:** re-reading the workflow before committing.
+   - **Result:** replaced with v8.0.2 `9000827…`, resolved through the GitHub API.
+3. **Rulebook details I had guessed:** check names (`context_precision` vs
+   `context_precision_at_k`), test titles to grep, a config file that does not exist,
+   `make` exit codes (make returns 2 on any failure), and a `LIKE '%from %'` heuristic for
+   "reasons name documents".
+   - **Caught by:** the first full checker run (60/90) and triaging every failure into
+     "checker wrong" vs "app wrong".
+4. **A checker side effect:** running `make run-echo` rewrote the committed
+   `docs/examples/echo/*.json`.
+   - **Caught by:** `git status` before a commit.
+   - **Result:** `conformance.tools.echo_run` writes to a temp dir instead.
+5. **A stale build hid a 404.** The axe test "passed" on `/conformance` because `.next` predated
+   the page.
+   - **Caught by:** the page's own e2e test failing.
+6. **False claims on my own new pages:** "every case reviewed by a person" (the ML sets were
+   reviewed by a delegated script), "reports are public" (production sets
+   `EVAL_PUBLIC_READ=0`), "the model id is stored on every run", and "the playground needs no
+   sign-in".
+   - **Caught by:** the fresh-agent audit, which checked each claim against the repo.
+7. **A production blocker:** the evalcore image did not copy `conformance/`, but the wheel
+   registered its entry points, so the service would not have started.
+   - **Caught by:** the core-guardian review.
+8. **A read-only check that could write:** a `?query` on the SQLite URL dropped `mode=ro`, and
+   `WITH x AS (SELECT 1) DELETE …` passed the SELECT/WITH filter.
+   - **Caught by:** test-author's adversarial tests.
+   - **Fixed with** URL handling plus `PRAGMA query_only`. Eight smaller bugs the same tests
+     found are fixed too, among them future-dated confirmations never expiring, an empty rule
+     selection exiting 0, and pytest classes collapsed into fake retries.
+
+### What the new history found
+- **RAG certified on cached answers.** RAG's certified run passed its latency gate on cached
+  LLM answers: 26/26 cases generated in under 5 ms, p95 13.7 ms against 4.6–16.4 s live.
+  - It was found by the drift view (same inputs, verdict flipped).
+  - It is now rule R93. No threshold was changed.
+
+### Left for a person
+- Review 25 cases in `rag/github_policies`.
+- Re-review the 34 ML cases and 4 RAG cases that a script reviewed (R03).
+- Write REFLECTION.md and the AI_LOG summary in your own words (drafts in docs/drafts/).
+- Confirm R00, R32 and R58.
+- Re-run RAG with live LLM calls (R93, R19, R15).

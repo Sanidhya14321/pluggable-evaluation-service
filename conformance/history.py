@@ -48,7 +48,7 @@ def _metric_moved(name: str, prev: dict, cur: dict) -> str | None:
     v = cur.get("value")
     if v is not None and lo is not None and hi is not None and not (lo <= v <= hi):
         return f"{name} {v:.4g} outside previous 95% CI [{lo:.4g}, {hi:.4g}]"
-    if (lo is None or v is None) and prev.get("status") != cur.get("status"):
+    if (lo is None or hi is None or v is None) and prev.get("status") != cur.get("status"):
         return f"{name} {prev.get('status')} → {cur.get('status')}"
     return None
 

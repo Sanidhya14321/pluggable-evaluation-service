@@ -46,14 +46,18 @@ def _status(tc: ET.Element) -> str:
     return "skipped" if tc.find("skipped") is not None else "passed"
 
 
-def _py_file(classname: str, root: Path) -> str:
-    """tests.plugins.rag.test_checks[.TestX] → tests/plugins/rag/test_checks.py"""
+def _py_node(classname: str, root: Path) -> tuple[str, str]:
+    """tests.plugins.rag.test_checks.TestX → ("tests/plugins/rag/test_checks.py", "TestX::")"""
     parts = classname.split(".")
     for k in range(len(parts), 0, -1):
         cand = "/".join(parts[:k]) + ".py"
         if (root / cand).exists():
-            return cand
-    return "/".join(parts) + ".py"
+            return cand, "".join(f"{c}::" for c in parts[k:])
+    return "/".join(parts) + ".py", ""
+
+
+def _py_file(classname: str, root: Path) -> str:
+    return _py_node(classname, root)[0]
 
 
 def parse_junit(xml: str, runner: str, root: Path) -> list[Case]:
@@ -61,7 +65,8 @@ def parse_junit(xml: str, runner: str, root: Path) -> list[Case]:
     for tc in ET.fromstring(xml).iter("testcase"):
         cls, name = tc.get("classname", ""), tc.get("name", "")
         if runner == "pytest":
-            cases.append(Case(_py_file(cls, root), name.split("[")[0], _status(tc)))
+            file, klass = _py_node(cls, root)  # keep the class: TestA::x is not TestB::x
+            cases.append(Case(file, klass + name.split("[")[0], _status(tc)))
         else:
             prefix = "web/" if runner == "vitest" else "web/e2e/"
             f = tc.get("file") or cls
@@ -127,7 +132,8 @@ def select(cases: list[Case], target: str, grep: str | None) -> list[Case]:
     path = path.rstrip("/")
     picked = [c for c in cases if c.file == path or c.file.startswith(path + "/")]
     if node:
-        picked = [c for c in picked if c.name == node]
+        # "file::TestA::test_x" or the bare "file::test_x" (any class)
+        picked = [c for c in picked if c.name == node or c.name.endswith("::" + node)]
     if grep:
         picked = [c for c in picked if grep.lower() in c.name.lower()]
     return picked
