@@ -651,7 +651,7 @@ export interface components {
             /** Target */
             target: string;
             /** Target Version */
-            target_version?: string | null;
+            target_version: string;
             /** Seed */
             seed?: number | null;
         };

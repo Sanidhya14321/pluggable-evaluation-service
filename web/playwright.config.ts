@@ -14,6 +14,7 @@ const python = process.env.E2E_PYTHON ?? (existsSync(venv) ? venv : "python3");
 const state = resolve(repo, ".cache/e2e");
 const API_PORT = 8790;
 const WEB_PORT = 3790;
+const ECHO_PORT = 8797; // a live echo target for the /evaluate spec (the seed's targets stop)
 const BFF = "e2e-bff-secret-0123456789abcdef0123456789";
 
 export default defineConfig({
@@ -46,9 +47,19 @@ export default defineConfig({
         EVAL_TESTSETS_DIR: `${state}/testsets`,
         EVAL_BFF_SECRET: BFF,
         EVAL_REVIEWERS: "rita",
+        EVAL_RUNNERS: "rory",
+        EVAL_TARGET_ALLOWLIST: `http://127.0.0.1:${ECHO_PORT}`,
         EVAL_PUBLIC_READ: "1",
         EVAL_ENV: "dev",
       },
+    },
+    {
+      command: `${python} -m uvicorn --app-dir apps/echo_target main:app --port ${ECHO_PORT} --log-level warning`,
+      cwd: repo,
+      url: `http://127.0.0.1:${ECHO_PORT}/health`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: { ECHO_VERSION: "1.0.0" },
     },
     {
       command: `npx next start --port ${WEB_PORT}`,

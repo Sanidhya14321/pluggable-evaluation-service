@@ -7,6 +7,7 @@ import { useRef } from "react";
 
 const PRIMARY = [
   ["/dashboard", "Dashboard"],
+  ["/evaluate", "Evaluate"],
   ["/releases", "Releases"],
   ["/runs", "Runs"],
   ["/testsets", "Test sets"],

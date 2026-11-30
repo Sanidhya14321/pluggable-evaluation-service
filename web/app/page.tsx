@@ -38,6 +38,7 @@ export default function Home() {
             <Suspense fallback={<Skeleton className="h-10 w-64 max-w-full" />}>
               <FailingCaseLink />
             </Suspense>
+            <Button asChild><Link href="/evaluate" className="no-underline">Evaluate your model</Link></Button>
             <Button asChild><Link href="/playground" className="no-underline">Try the assistant</Link></Button>
           </div>
           <Link href="/about#access" className="w-fit text-sm font-semibold">Demo access</Link>
