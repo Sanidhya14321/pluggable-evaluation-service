@@ -934,3 +934,33 @@ Measured with Chrome over CDP against `next start`; this is compressed bytes on 
     passwords) before it is stored or served.
   - SQLite db checks also run with `PRAGMA query_only`, because a write-through CTE
     (`WITH … DELETE`) passes a SELECT/WITH prefix test.
+
+## Evaluate your own model, and how accurate the evaluator is (2026-11-30)
+
+### Decisions
+- **`/evaluate` in the frontend** starts a run on any allow-listed target with a published
+  set. It adds no new authority: the BFF route (`POST /api/runs`, same-origin only) forwards the
+  signed-in user's token, and evalcore still enforces the runner role, the SSRF allow-list,
+  the prod path/query policy and rate limits. Runs stay synchronous (the route allows 15 min).
+- **`target_version` is required on `POST /runs`** (CLAUDE.md rule 7, R83). Runs from the
+  website must say which build they evaluated. The CLI keeps it optional for local scripts.
+- **Evaluator accuracy is measured by seeded fault injection** (`conformance/meta`): synthetic
+  targets answer the real published cases correctly or with one known defect, and the real
+  checks, thresholds and runner judge them. The expected verdicts are fixed in the scenario
+  code before the run. Reported: per check sensitivity (fault caught), specificity (clean kept),
+  N/A correctness, and certification-decision accuracy. The report is committed and rebuilt
+  byte-identically in CI (`make meta-eval-check`), served read-only at `GET /meta/evaluator`.
+- **The benchmark is tested against a broken evaluator**: a check that always passes, and one
+  that returns a 0-valued fail instead of N/A, must show up as false passes / wrong N/A
+  (`tests/conformance/test_meta.py`). A 100% score is only meaningful because of this.
+
+### Assumptions
+- **CI at k = n or k = 0 is exact (Clopper-Pearson), not bootstrap.** Rule 8 asks for a seeded
+  bootstrap where a metric is sampled. At 8/8 every resample is identical, so the bootstrap
+  collapses to [1, 1] and claims a certainty 8 scenarios do not have. The exact bound
+  (0.025^(1/n), e.g. 63% for 8/8) is used there; the bootstrap is kept for 0 < k < n.
+- **Not measured, and said so on the page:** chat goal-completion and refusal *labels* (made
+  upstream by patterns and an LLM judge; needs human-labelled turns), ML drift (PSI depends on
+  the data, not the target), and the assistant's trace checks.
+- **Borderline expectations are left unscored rather than guessed**, e.g. mean precision when
+  half the cases rank gold low lands near the 0.6 threshold.

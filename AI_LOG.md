@@ -1282,3 +1282,27 @@
 - **Lesson:** for every user-controlled input, ask what it can make the server send, not
   just where.
 - **Verified:** 1438 pytest pass, 15/15 Playwright e2e, ruff clean.
+
+### 2026-11-30: conformance triage, /evaluate, evaluator accuracy (Claude Code)
+- **Prompt:** "conformance check is failing, look into it, also can i make this feature such that
+  the user can access the website itself to evaluate their models using a user interface which
+  matches the theme currently being used, also i want the metrics or eval values of the
+  evaluator itself on the home page mentioning how accurate it is on various scores and metrics".
+- **Conformance:** it had never passed. `b8300de` (`set -o pipefail`) only stopped `tee` from
+  hiding the exit code, and the last "green" run had more failing must rules than now. Fixed in
+  code: the local stack is seeded with an echo release (R30/R82), API runs require
+  `target_version` (R83), and `deploy/neon/sync_runs.py` copies the local evidence runs into the
+  deployed DB. Against a synced copy, R21, R28, R31 and R83 pass; R13, R24 and R93 still need
+  new live runs. Left for a person:
+  R03 (two `assistant/journeys@v2` cases reviewed "delegated by"), the author's-words documents
+  (R43, R46–R48), and new live runs (R13/R24 reruns, R93 cold-cache RAG).
+- **What the AI got wrong, and how it was caught:**
+  1. I started writing the AI_LOG prompt summary, then found TECHNICAL.md records that it must
+     be in the author's words. I reverted it before committing.
+  2. Every 100% rate first showed "95% CI 1 – 1": a percentile bootstrap of an all-success
+     sample collapses to a point. Caught by looking at the rendered page. At k = n (or 0) the
+     interval is now exact Clopper-Pearson (8/8 → 63–100%).
+  3. The first help text on /evaluate suggested `?api_key_env=NAME`, which the prod query policy
+     refuses. Caught by re-reading `check_target` before writing the docs.
+- **Verified:** full pytest green; vitest 47/47; Playwright 45/45 (new: evaluate, evaluator
+  accuracy, both with axe); ruff, tsc and eslint clean; `make meta-eval-check` byte-identical.

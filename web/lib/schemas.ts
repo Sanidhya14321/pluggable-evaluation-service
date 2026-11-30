@@ -435,3 +435,53 @@ export const FlakyTest = z.object({
   ci_runs: z.array(z.tuple([z.string(), z.string()])),
 });
 export const QualityFlaky = z.object({ tests: z.array(FlakyTest) });
+
+// ------------------------------------------------------------------ evaluator accuracy
+// GET /meta/evaluator: the seeded fault-injection report (conformance/meta/report.json).
+export const MetaRate = z.object({
+  value: z.number().nullable(),
+  k: z.number(),
+  n: z.number(),
+  ci: z.tuple([z.number(), z.number()]).nullable(),
+  ci_method: z.enum(["bootstrap", "clopper-pearson"]).nullable(),
+  low_confidence: z.boolean(),
+});
+export type MetaRate = z.infer<typeof MetaRate>;
+const MetaScore = z.object({
+  sensitivity: MetaRate,
+  specificity: MetaRate,
+  na_accuracy: MetaRate,
+  agreement: MetaRate,
+  false_passes: z.number(),
+  false_alarms: z.number(),
+});
+export const MetaPlugin = z.object({
+  plugin: z.string(),
+  plugin_version: z.string(),
+  testset: z.string(),
+  testset_checksum: z.string(),
+  cases: z.number(),
+  decision_accuracy: MetaRate,
+  overall: MetaScore,
+  checks: z.array(MetaScore.extend({ check: z.string(), level: z.enum(["case", "run"]) })),
+  scenarios: z.array(
+    z.object({
+      scenario: z.string(),
+      description: z.string(),
+      certified_expected: z.boolean(),
+      certified_got: z.boolean(),
+      scored: z.number(),
+      mismatches: z.number(),
+    }),
+  ),
+});
+export type MetaPlugin = z.infer<typeof MetaPlugin>;
+export const MetaReport = z.object({
+  kind: z.literal("evaluator-accuracy"),
+  method: z.string(),
+  seed: z.number(),
+  verdicts_scored: z.number(),
+  plugins: z.array(MetaPlugin),
+  not_measured: z.array(z.object({ what: z.string(), why: z.string() })),
+});
+export const MetaLatest = z.object({ report: MetaReport.nullable() });

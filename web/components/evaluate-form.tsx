@@ -154,8 +154,9 @@ export function EvaluateForm({ sets, signedIn, canRun }: { sets: SetOption[]; si
             {pending ? <span role="status" className="text-sm text-muted-fg">Every case is sent to your target; a chat set can take several minutes.</span> : null}
           </div>
           <p id={`${id}-note`} className="text-xs text-muted-fg">
-            The target&apos;s host must be on the server&apos;s allow-list (EVAL_TARGET_ALLOWLIST), and credentials never go in the URL:
-            name a server-side variable with <code>?api_key_env=NAME</code> instead.
+            The target&apos;s host must be on the server&apos;s allow-list (EVAL_TARGET_ALLOWLIST), and the deployed service accepts
+            only the paths and query options shown above. Never put a credential in the URL: it is stored with the run. An
+            endpoint that needs a key is configured by the operator on the server.
           </p>
         </form>
       </Card>
