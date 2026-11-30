@@ -45,6 +45,11 @@ write_env internal.env INTERNAL_SERVICE_KEY:SERVICE_KEY
 write_env assistant.env DATABASE_URL
 write_env llm.env LLM_API_KEY LLM_BASE_URL LLM_MODEL LLM_DAILY_TOKEN_BUDGET
 printf 'LLM_SEED=\n' >> /etc/evalsvc/llm.env
+reasoning_effort="$(awk -F= '$1=="LLM_REASONING_EFFORT" {print $2}' "$stack")"
+if [[ -n $reasoning_effort ]]; then
+  [[ $reasoning_effort =~ ^(minimal|low|medium|high)$ ]]
+  printf 'LLM_REASONING_EFFORT=%s\n' "$reasoning_effort" >> /etc/evalsvc/llm.env
+fi
 
 export DOCKER_CONFIG
 DOCKER_CONFIG="$(mktemp -d)"

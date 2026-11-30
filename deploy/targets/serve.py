@@ -21,6 +21,7 @@ def create_app() -> FastAPI:
         "LLM_MODEL",
         "LLM_BASE_URL",
         "LLM_MIN_INTERVAL_S",
+        "LLM_REASONING_EFFORT",
         "EVAL_SEED",
         "RAG_URL",
         "CHAT_URL",

@@ -17,6 +17,8 @@ The live project uses **Asia Pacific (Sydney), ap-southeast-2** because the AWS 
    DOMAIN=YOUR_DOMAIN
    IMAGE_OWNER=sanidhya14321
    GHCR_USER=YOUR_GITHUB_USERNAME
+   # For the Gemini model used by this project:
+   LLM_REASONING_EFFORT=minimal
    ENV
    sudo chmod 0600 /etc/evalsvc/stack.env
    ```
