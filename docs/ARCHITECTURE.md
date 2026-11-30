@@ -220,3 +220,29 @@ through SSM after assuming an AWS role through OIDC.
 Neon has an `evalcore` schema for test sets, audit events, runs, results and releases, and an
 `assistant` schema for conversation sessions and traces. Review
 [the deployment runbook](../deploy/README.md) for the topology diagram and startup order.
+
+## Extensions: conformance and history (outside the core)
+
+```mermaid
+flowchart LR
+  subgraph core[evalcore — app-agnostic]
+    API[FastAPI app] -->|entry points: evalcore.plugins| P[plugins]
+    API -->|entry points: evalcore.extensions<br/>read-only, behind read permission| X
+  end
+  subgraph X[conformance/ package]
+    CR[/conformance/*/] --- ST[(conformance_runs<br/>conformance_results)]
+    HR[/history/releases/] --- CT[(run · result · release<br/>read via evalcore models)]
+    QR[/quality/*/] --- TR[(test_results)]
+  end
+  CLI[conformance check] -->|10 check types| RB[rulebook.yaml]
+  CLI --> ST
+  CI[GitHub Actions] -->|ingest-junit| TR
+  CI -->|conformance.yml push + nightly| CLI
+  WEB[web: /conformance /history /quality / /about] --> API
+```
+
+- **Boundary:** `conformance/` imports `evalcore` (db models, test sets); `evalcore/` never
+  imports `conformance/`. Removing the entry points removes the routes and nothing else.
+- **The checker** reads the repo, runs the test suites, calls the live or local API and web
+  over HTTP, and runs read-only SQL. It writes reports and evidence under
+  `conformance/reports|evidence/` and stores one history row per run.

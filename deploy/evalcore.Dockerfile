@@ -6,6 +6,7 @@ COPY pyproject.toml README.md ./
 COPY common ./common
 COPY evalcore ./evalcore
 COPY plugins ./plugins
+COPY conformance ./conformance
 RUN python -m venv /opt/venv && pip install --no-cache-dir ".[postgres,ml]"
 COPY scripts/data/fetch_adult.py ./scripts/data/fetch_adult.py
 COPY apps/ml_target/config.yaml ./apps/ml_target/
@@ -26,6 +27,7 @@ COPY --from=build /app/.cache/ml /app/.cache/ml
 COPY common ./common
 COPY evalcore ./evalcore
 COPY plugins ./plugins
+COPY conformance ./conformance
 COPY web/templates ./web/templates
 COPY configs ./configs
 COPY --chown=10001:10001 testsets ./testsets

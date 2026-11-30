@@ -2,6 +2,7 @@
 
 The core never imports a plugin by name: it only ever sees what the entry points expose."""
 
+import logging
 from importlib.metadata import entry_points
 
 from evalcore.plugin_api import Plugin
@@ -32,8 +33,32 @@ EXTENSION_GROUP = "evalcore.extensions"
 
 def extensions() -> list:
     """Read-only API extensions ("evalcore.extensions"): each entry point is a factory
-    `(engine) -> APIRouter`. Like plugins, the core never imports one by name."""
-    return [(ep.name, ep.load()) for ep in entry_points(group=EXTENSION_GROUP)]
+    `(engine) -> APIRouter`. Like plugins, the core never imports one by name.
+
+    An extension is optional: one that fails to load is logged and skipped, so it can never
+    stop the core from starting (plugins, by contrast, fail loudly)."""
+    found = []
+    for ep in entry_points(group=EXTENSION_GROUP):
+        try:
+            found.append((ep.name, ep.load()))
+        except Exception:  # noqa: BLE001 - optional component; the error is logged in full
+            logging.getLogger("evalcore").exception("extension %r not loaded", ep.name)
+    return found
+
+
+READ_ONLY_METHODS = frozenset({"GET", "HEAD"})
+
+
+def check_read_only(name: str, router) -> None:
+    """Refuse an extension that registers anything but GET/HEAD: extensions are mounted
+    behind the read permission only, so a write route would bypass the write roles."""
+    for route in router.routes:
+        extra = set(getattr(route, "methods", None) or {"?"}) - READ_ONLY_METHODS
+        if extra:
+            raise RuntimeError(
+                f"extension {name!r} route {getattr(route, 'path', route)} uses {sorted(extra)}: "
+                "extensions are read-only"
+            )
 
 
 def get_plugin(name: str) -> Plugin:

@@ -866,3 +866,62 @@ Measured with Chrome over CDP against `next start`; this is compressed bytes on 
   Vercel and with `EVAL_ENV=prod`.
 - **Scanner tooling:** ZAP ran locally in Apple's `container` runtime (no Docker on the dev
   machine); CI uses `zaproxy/action-baseline`. All GitHub Actions are pinned to commit SHAs.
+
+## Conformance milestone: the brief as a checked rulebook, real data, history, landing page
+
+### Decisions
+- **One machine-readable rulebook** (`conformance/rulebook.yaml`, R00–R103). It keeps
+  COMPLIANCE.md's ids for R01–R74; R75+ cover gaps found later, some by a fresh-agent audit.
+  - A rule passes only if all its checks pass.
+  - A crashing check is ERROR (counts as fail), the same honesty rule as the app.
+  - A manual rule is PENDING until confirmed, and a confirmation expires after 7 days.
+  - Exit 0 only if every `must` rule passes.
+- **Ten check types**, one file each (`conformance/checks/`). `test`/`e2e` targets are
+  batched: pytest, vitest and Playwright each run once over every target, and each rule reads
+  its own testcases from the JUnit XML. An empty report is an ERROR naming the cause, never
+  "no testcases".
+- **db checks are read-only by construction:** one SELECT/WITH statement only; SQLite opened
+  `mode=ro`; Postgres in a READ ONLY transaction with `search_path` set to the evalcore schema.
+- **Extensions, not core features.** evalcore loads read-only routers from the
+  `evalcore.extensions` entry-point group, the same pattern as plugin discovery, and mounts
+  them behind the read permission. Conformance and history live outside `evalcore/`; the core
+  imports neither, and `tests/test_architecture.py` still passes.
+- **Own MetaData for the new tables** (`conformance_*`, `test_results`), so evalcore's
+  `create_all` never touches them. The API never creates tables; before the first stored
+  check it shows an empty state.
+- **Drift has a cause or it is a reproducibility failure** (`conformance/history.py`).
+  A verdict flip or a metric outside the previous run's CI is attributed to a changed target
+  version, test set or evaluator config. When nothing changed, it is raised as "same inputs,
+  different result".
+- **Idempotent test history:** keyed by (CI run, suite, file, full test name, retry attempt).
+  Parametrised names are kept whole, so `[a]` passing and `[b]` failing is not "flaky".
+- **The landing page shows only API numbers.** Every widget says "none recorded",
+  "unavailable" or "sign in" rather than show a sample. The Open Graph image has words only.
+
+### Trade-offs
+- **e2e checks prove code behaviour on the seeded local stack, not the deployment.** Their
+  reasons say so; the deployment is covered by `http` checks.
+- **Live API checks need a read key** (`CONFORMANCE_API_KEY`), because production does not
+  serve reports anonymously (`EVAL_PUBLIC_READ=0`). Signed-out visitors see the landing
+  page's text and a "sign in to see live status" prompt.
+- **R93 flags latency measured on cached answers but does not re-measure.** Re-running with
+  live LLM calls costs provider quota, so it is left to you.
+
+### Cut, and why
+- **Deploying the real-data RAG corpus.** The GitLab Handbook is "All Rights Reserved", so
+  only the CC0 GitHub corpus can be served. Its set (`rag/github_policies`) is drafted, but
+  25 cases need a person's review before it can be published and deployed
+  (docs/REAL_DATA_RESULTS.md).
+- **Archiving the Northwind RAG set in the UI:** deferred until the real set has a run.
+  Archiving first would leave Option A without a current certification set.
+- **A read-only file-mode rule for published sets:** git does not keep read-only modes, so
+  the checksum stays the protection.
+- **Writing REFLECTION.md and the AI_LOG summary.** The brief wants them in the author's
+  words; drafts are in `docs/drafts/`, and R43/R44/R46–R48 fail until they are in place.
+
+### Assumptions
+- **The brief PDF is not in the repo.** Rules cite COMPLIANCE.md's section names, and R00
+  asks a person to confirm coverage against the PDF.
+- **The bank FAQ and the Northwind policies are fictional by necessity**, labelled
+  "fictional bank, real customer questions". The customer questions are verbatim BANKING77 /
+  CLINC150 utterances with source ids.

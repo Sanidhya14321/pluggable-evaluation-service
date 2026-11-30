@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 CORE = Path(__file__).resolve().parents[1] / "evalcore"
-FORBIDDEN_PACKAGES = ("plugins", "apps")
+FORBIDDEN_PACKAGES = ("plugins", "apps", "conformance")  # conformance is an extension
 FORBIDDEN_WORDS = re.compile(r"chunk|conversation|refusal|\bauc\b", re.IGNORECASE)
 
 

@@ -222,8 +222,9 @@ def main() -> None:
         "plugin": "rag",
         "description": (
             "Real-world RAG set over the GitHub site-policy corpus only (CC0-1.0, pinned commit "
-            "in data/real/manifest.json). 8 cases carried from rag/real_policies@v2 with their "
-            "review; 22 drafted cases await human review."
+            "in data/real/manifest.json). 8 cases carried from rag/real_policies@v2: 5 keep a "
+            "person's review, 3 reviewed by a delegated script go back to review; 22 new "
+            "cases. 25 cases await human review."
         ),
         "status": "draft",
         "version": None,
