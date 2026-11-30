@@ -150,7 +150,9 @@ def create_app(
 
     @app.get("/health")
     def health():
-        return {"status": "ok", "llm": llm.public() if llm else None, "services": cfg["services"]}
+        # Internal service URLs are operator config: keep them off a public route.
+        services = {k: v for k, v in cfg["services"].items() if not k.endswith("_url")}
+        return {"status": "ok", "llm": llm.public() if llm else None, "services": services}
 
     if not is_prod():  # dev only: in prod the frontend's /playground (authenticated) replaces it
 
