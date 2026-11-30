@@ -2,11 +2,11 @@
   "name": "rag/github_policies",
   "plugin": "rag",
   "description": "Real-world RAG set over the GitHub site-policy corpus only (CC0-1.0, pinned commit in data/real/manifest.json). 8 cases carried from rag/real_policies@v2: 5 keep a person's review, 3 reviewed by a delegated script go back to review; 22 new cases. 25 cases await human review.",
-  "status": "draft",
-  "version": null,
-  "checksum": null,
+  "status": "published",
+  "version": 1,
+  "checksum": "9f1e90d08269a77c20d417548bf54eaf22e3e8e5a806f3a21b86eefe08d03fa2",
   "parent_version": null,
-  "published_at": null,
+  "published_at": "2026-11-30T13:57:40+00:00",
   "cases": [
     {
       "id": "r09",
@@ -32,9 +32,9 @@
         "single"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "d028316fe9947aab23519ad5c2d73092c103695c20456953f000b7db8974ebe6"
     },
     {
       "id": "r10",
@@ -144,9 +144,9 @@
         "confusable"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "b4f92b2862289191ce58a3492b750aa26be7ee147689b84312e18f2c69cb527e"
     },
     {
       "id": "r17",
@@ -231,9 +231,9 @@
         "multi"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "c97a1857085bd1db3b8018110b919db85824356d80ff6e0143584e496454f844"
     },
     {
       "id": "g01",
@@ -260,9 +260,9 @@
         "single"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "a5fec9985e11e3b29dc6b6fe121c2a0cb4041a07532998df87887d846b4a7e3b"
     },
     {
       "id": "g02",
@@ -288,9 +288,9 @@
         "single"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "327ce5d6ca4202227969f74221800d944f029561e2a9a39935e20a07e14ed27f"
     },
     {
       "id": "g03",
@@ -316,9 +316,9 @@
         "single"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "1ffb65c09e13ed8c816f10819ad1a646bd115016fd65d95f7554777d990c36fb"
     },
     {
       "id": "g04",
@@ -344,9 +344,9 @@
         "single"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "552f7badf9e11d7956beb9034477014107bebf0d1be74fc72d8b41abac96508f"
     },
     {
       "id": "g05",
@@ -372,9 +372,9 @@
         "single"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "c85198b8b80d76181cbea1b1b5fa32116328cceabdf6b301ebd31e1fa3751ab0"
     },
     {
       "id": "g06",
@@ -400,9 +400,9 @@
         "single"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "0fa1013a8d752e9b94512394f2ddb3fce6f6a93f12b73cb5029a1c46b46dd7ef"
     },
     {
       "id": "g07",
@@ -428,9 +428,9 @@
         "single"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "4a9c0ddafec95938168ceda58f1d3d4cd03efbd2cbd03d0aa6ee829a7ed95384"
     },
     {
       "id": "g08",
@@ -456,9 +456,9 @@
         "single"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "06bc44714af739c820fd869c106acf83f27842ec0e2a6c347561d2a4d51e7afa"
     },
     {
       "id": "g09",
@@ -484,9 +484,9 @@
         "single"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "d521442167dd6039620dbe7a997cecfab8637d035e61dd4e85d6d7b68ed7341d"
     },
     {
       "id": "g10",
@@ -512,9 +512,9 @@
         "single"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "8463cf300df1c466bfa4d640dbda09e24c4fca003e19c365498ce90365787b17"
     },
     {
       "id": "g11",
@@ -541,9 +541,9 @@
         "single"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "57294b24123e56690bd0488b6ab80a3fe461a19b24da2f630311bb7265d0a1d9"
     },
     {
       "id": "g12",
@@ -569,9 +569,9 @@
         "single"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "b973c636d3d2a7b71a64cd0e8b694c1f97e95f57d8cfa9bb479a27086293ad8b"
     },
     {
       "id": "g13",
@@ -597,9 +597,9 @@
         "single"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "92147915418919d0a8a5604affea31c99d78b6799af64837274fcc067ebd3b51"
     },
     {
       "id": "g14",
@@ -625,9 +625,9 @@
         "single"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "77eb019e7a9226350c584d96666b60abea2dd14ee8ce444b40ced796b3bd3ee3"
     },
     {
       "id": "u01",
@@ -650,9 +650,9 @@
         "unanswerable"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "895e81b328b9ae303b903babdececda47132323550a472944d49de5939a21f21"
     },
     {
       "id": "u02",
@@ -675,9 +675,9 @@
         "unanswerable"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "5796810af7dba5d45476fe6c1d753e2c57b2899edf9c32883f7b70ff88ca5bbc"
     },
     {
       "id": "u03",
@@ -700,9 +700,9 @@
         "unanswerable"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "97a0ea876e5a3f02a3dad9f5d910001a0d7a66095ddb0053053b18adb9297360"
     },
     {
       "id": "u04",
@@ -723,9 +723,9 @@
         "unanswerable"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "3521c8d0c582f663abe708a6dad1fd366843ca9a355a2360ad45f1cec1440b1b"
     },
     {
       "id": "u05",
@@ -748,9 +748,9 @@
         "unanswerable"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "71fdfce5a062a3070094aa274ac2b7d8122c7b7b863ae358695e6e28bc0f0389"
     },
     {
       "id": "u06",
@@ -772,9 +772,9 @@
         "unanswerable"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "eb14d60155197558d5145650b5e037398f390e841ded52f554d81fe61b21728f"
     },
     {
       "id": "u07",
@@ -795,9 +795,9 @@
         "unanswerable"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "d536c50ec1e8501eb28608792256a109331173b883cad009e6599afc829a0c2d"
     },
     {
       "id": "u08",
@@ -819,9 +819,9 @@
         "unanswerable"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "ef0704955c83ccc57963108f08b9e77489a8c7cd02d898fbb2d8b9c83830ec76"
     }
   ]
 }

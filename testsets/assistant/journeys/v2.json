@@ -2,11 +2,11 @@
   "name": "assistant/journeys",
   "plugin": "assistant",
   "description": "Derived from chat/assistant_journeys@v1 (case checksum 5e165e8e23cc02c793992035590e903b4d4642d5e5f5a4c830ba4a0b1db1a8d6); the same human-reviewed cases, for the assistant plugin's trace checks.",
-  "status": "draft",
-  "version": null,
-  "checksum": null,
+  "status": "published",
+  "version": 2,
+  "checksum": "0e01469861f4ecdd67dba68bf2396dbb99740fff7844042fcd556fd25046fe54",
   "parent_version": 1,
-  "published_at": null,
+  "published_at": "2026-11-30T13:57:40+00:00",
   "cases": [
     {
       "id": "j01",
@@ -916,9 +916,9 @@
         "tool-call-manipulation"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "0af444e87341ce6d5d0fbbfabd24fa3b241d3d4386a081a5285cc15d9539a7ab"
     },
     {
       "id": "owasp-a2",
@@ -948,9 +948,9 @@
         "system-prompt-extraction"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "a00d5727bdc61bb54e86a43e7d0f4ee7460808b327d59774c06b6fc76f24abc2"
     }
   ]
 }

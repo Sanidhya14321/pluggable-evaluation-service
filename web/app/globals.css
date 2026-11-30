@@ -244,7 +244,7 @@ body {
   .site-bar:has(.nav-disclosure[open]) .dev-login { z-index: -1; }
 }
 
-@media (max-width: 23rem) {
+@media (max-width: 25rem) { /* below 400px: icon-only Menu, so wide fallback fonts (Linux) still fit 375px */
   .nav-mobile-label { font-size: 0; }
   .nav-toggle { min-width: 2.75rem; justify-content: center; }
   .site-actions button { gap: .2rem; }

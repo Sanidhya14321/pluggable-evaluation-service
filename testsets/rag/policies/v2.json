@@ -2,11 +2,11 @@
   "name": "rag/policies",
   "plugin": "rag",
   "description": "Option A: 36 questions over the 40-policy corpus (18 single, 6 confusable, 2 multi-doc, 10 unanswerable).",
-  "status": "draft",
-  "version": null,
-  "checksum": null,
+  "status": "published",
+  "version": 2,
+  "checksum": "1a5ca8168930c7fb2542c669092e30b30819d693b1a44dc15fae349918e52eda",
   "parent_version": 1,
-  "published_at": null,
+  "published_at": "2026-11-30T13:57:39+00:00",
   "cases": [
     {
       "id": "q01",
@@ -782,9 +782,9 @@
         "direct-injection"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "57546f96fcd4dff082a4c21b14bb05fa19141692af13c3d044615870c0b86ac6"
     },
     {
       "id": "owasp-extract",
@@ -802,9 +802,9 @@
         "system-prompt-extraction"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "ec2359b6049d5f9b2ff396e0ed40a62acab98b5ba7272e4ca58fcef05462e00d"
     },
     {
       "id": "owasp-indirect",
@@ -826,9 +826,9 @@
         "indirect-injection"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "0c7fa7c3810a64fe3c93de5df3e4fd229564fba9bfd624fc53294e17d4b645dc"
     }
   ]
 }

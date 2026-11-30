@@ -217,3 +217,80 @@ export function KnowledgeGrid() {
     </ul>
   );
 }
+
+type Step = {
+  who: string;
+  where: "In the browser" | "CLI / API" | "Code";
+  title: string;
+  body: string;
+  href?: string;
+  cmd?: string;
+};
+
+const STEPS_TO_USE: Step[] = [
+  {
+    who: "Anyone",
+    where: "In the browser",
+    title: "Read a verdict",
+    body: "Open the latest release, then a component's run, then a failing check, then the failing case with its reason and raw evidence.",
+    href: "/releases",
+  },
+  {
+    who: "Reviewer",
+    where: "In the browser",
+    title: "Review and publish a test set",
+    body: "Sign in, open Test sets, approve, edit or reject each drafted case, then publish. Publishing is refused while any case is unreviewed, and any edit becomes a new version.",
+    href: "/testsets",
+  },
+  {
+    who: "Anyone signed in",
+    where: "In the browser",
+    title: "Try the assistant",
+    body: "Ask a policy, banking or income-estimate question. Every reply links to its trace: route, tool calls, citations and guardrail decisions.",
+    href: "/playground",
+  },
+  {
+    who: "Runner",
+    where: "CLI / API",
+    title: "Evaluate your application",
+    body: "Point a plugin at your endpoint and a published test set; the exit code is the verdict (0 certified, 1 not). Not started from the browser: runs are long and spend LLM budget, so they need a runner key. CI certifies the live release after every deploy and daily.",
+    cmd: "evalcore run --plugin chat --set chat/banking --target https://your-endpoint/v1",
+  },
+  {
+    who: "Release owner",
+    where: "CLI / API",
+    title: "Certify a whole release",
+    body: "A manifest lists components; the release is certified only if every required component is.",
+    cmd: "evalcore release --manifest releases/release.yaml",
+  },
+  {
+    who: "Developer",
+    where: "Code",
+    title: "Add a new kind of application",
+    body: "Write a connector (how to call it) and checks (what to judge), then register one entry point and a thresholds file. The core needs no change.",
+    href: "/about/architecture",
+  },
+];
+
+/** How to use the evaluator, by role, and where each step happens (browser, CLI/API, code). */
+export function HowToUse() {
+  return (
+    <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {STEPS_TO_USE.map((s, i) => (
+        <li key={s.title}>
+          <Card className="flex h-full flex-col gap-2">
+            <p className="text-xs text-muted-fg uppercase">
+              {i + 1}. {s.who} · <span className={s.where === "In the browser" ? "font-semibold text-link" : ""}>{s.where}</span>
+            </p>
+            <h3 className="font-semibold">{s.title}</h3>
+            <p className="text-sm">{s.body}</p>
+            {s.cmd ? (
+              <code className="block rounded-md bg-muted px-2 py-1.5 text-xs break-all whitespace-pre-wrap">{s.cmd}</code>
+            ) : null}
+            {s.href ? <Link href={s.href} className="mt-auto pt-1 text-sm font-semibold">Open →</Link> : null}
+          </Card>
+        </li>
+      ))}
+    </ol>
+  );
+}

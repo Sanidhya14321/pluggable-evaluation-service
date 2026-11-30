@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { KnowledgeGrid, TargetsAndScores, TestHealth } from "@/components/home-sections";
+import { HowToUse, KnowledgeGrid, TargetsAndScores, TestHealth } from "@/components/home-sections";
 import { LiveStrip, OptionCards, RunFlow, latestRelease } from "@/components/landing";
 import { Button, Skeleton } from "@/components/ui/primitives";
 
@@ -52,6 +52,11 @@ export default function Home() {
         <Suspense fallback={<Skeleton className="h-40 w-full" />}>
           <OptionCards />
         </Suspense>
+      </section>
+
+      <section aria-labelledby="use" className="grid gap-4 sm:gap-6">
+        <h2 id="use" className="home-section-heading">How to use it</h2>
+        <HowToUse />
       </section>
 
       <section aria-labelledby="targets" className="grid gap-4 sm:gap-6">

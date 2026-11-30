@@ -45,7 +45,7 @@ test("about pages render and link to each other", async ({ page }) => {
 
 test("home: targets and scores, test suites and the knowledge grid are on the home page", async ({ page }) => {
   await page.goto("/");
-  for (const h of ["Targets and latest scores", "Test suites", "What it is built on, and why"]) {
+  for (const h of ["How to use it", "Targets and latest scores", "Test suites", "What it is built on, and why"]) {
     await expect(page.getByRole("heading", { level: 2, name: h })).toBeVisible();
   }
   // the seeded release has only the echo control: the section says so instead of inventing scores

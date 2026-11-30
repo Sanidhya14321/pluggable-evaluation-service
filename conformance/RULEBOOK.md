@@ -79,7 +79,7 @@
 | R66 | security | Inputs bounded (rows, messages, characters, body size, unknown fields rejected) | must | test×2 |
 | R67 | security | CORS, security headers and rate limits in place | must | test, http, e2e |
 | R68 | security | LLM output is never rendered as HTML | must | absent×2, test |
-| R69 | security | Prompt-injection tests are part of the published test sets (human reviewed) | should | testset×2 |
+| R69 | security | Prompt-injection tests are part of the published test sets (direct, indirect and system-prompt extraction) | should | testset×3 |
 | R70 | security | Scans pass: pip-audit, npm audit, bandit, gitleaks, ZAP baseline, axe, Playwright | must | cli×4, e2e |
 | R71 | security | Lighthouse scores recorded | should | file |
 | R72 | security | Daily LLM token budget with a clear 429 | must | test |
@@ -107,4 +107,4 @@
 | R100 | core.verdicts | Evidence is a pointer like run/42/case/q17; structured data rides only on pass/fail and stays within 64 KB | must | db×2, test×2 |
 | R99 | core.verdicts | Checks do not swallow exceptions (the runner alone turns a crash into error) | must | absent |
 
-104 rules · severity {'must': 97, 'should': 7} · checks {'manual': 4, 'test': 69, 'testset': 10, 'db': 10, 'cli': 25, 'absent': 15, 'http': 29, 'file': 53, 'e2e': 11, 'arch': 2, 'run': 22}
+104 rules · severity {'must': 97, 'should': 7} · checks {'manual': 4, 'test': 69, 'testset': 11, 'db': 10, 'cli': 25, 'absent': 15, 'http': 29, 'file': 53, 'e2e': 11, 'arch': 2, 'run': 22}

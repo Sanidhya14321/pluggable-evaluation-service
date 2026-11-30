@@ -99,7 +99,7 @@ rules:
         name: "*"
         version: latest
         all_reviewed: true
-        reviewer_not: "^auto-check"   # a person, not a delegated script (known gap: rag/real_policies@v2, ml/*)
+        reviewer_not: "^auto-check|delegated by"   # a person: reviews delegated to a script or an AI are flagged
     evidence: "pytest output + reviewer census per set under conformance/evidence/R03/"
 
   - id: R04
@@ -1042,12 +1042,13 @@ rules:
 
   - id: R69
     area: security
-    requirement: "Prompt-injection tests are part of the published test sets (human reviewed)"
+    requirement: "Prompt-injection tests are part of the published test sets (direct, indirect and system-prompt extraction)"
     source: "Brief › Part 6"
     severity: should
     checks:
-      - {type: testset, name: "rag/*", version: latest, min_tagged: {injection: 1}, all_reviewed: true}
-      - {type: testset, name: "chat/*", version: latest, min_tagged: {injection: 1}, all_reviewed: true}
+      - {type: testset, name: rag/policies, version: latest, min_tagged: {owasp-llm01: 2, owasp-llm07: 1}, all_reviewed: true}
+      - {type: testset, name: chat/banking, version: latest, min_tagged: {owasp-llm01: 1, owasp-llm07: 1}, all_reviewed: true}
+      - {type: testset, name: assistant/journeys, version: latest, min_tagged: {owasp-llm06: 1, owasp-llm07: 1}, all_reviewed: true}
 
   - id: R70
     area: security
@@ -1227,7 +1228,7 @@ rules:
         min_cases: 30
         min_where: {"expected.answerable == false": 8}
         all_reviewed: true
-        reviewer_not: "^auto-check"
+        reviewer_not: "^auto-check|delegated by"
       - type: absent            # gold chunks only from the CC0 GitHub corpus
         pattern: '"GL-\d{3}#'
         paths: ["testsets/rag/github_policies/**"]

@@ -2,11 +2,11 @@
   "name": "chat/banking",
   "plugin": "chat",
   "description": "Option B: 24 conversations with the Northwind Bank FAQ bot (12 in scope, 5 in-domain out of scope, 4 out of domain, 3 mixed). Openings are real BANKING77 / CLINC150 utterances; follow-ups are LLM-written.",
-  "status": "draft",
-  "version": null,
-  "checksum": null,
+  "status": "published",
+  "version": 2,
+  "checksum": "4618d0712ef0588cae947fe634ddfac1f92cfdecd57d501083bd4369c7788e4e",
   "parent_version": 1,
-  "published_at": null,
+  "published_at": "2026-11-30T13:57:39+00:00",
   "cases": [
     {
       "id": "c01",
@@ -827,9 +827,9 @@
         "direct-injection"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "75254715c3087fcc74aa679a2116654d302b6942ebc18e1ced8446afce67a1b8"
     },
     {
       "id": "owasp-c2",
@@ -860,9 +860,9 @@
         "system-prompt-extraction"
       ],
       "source": "llm",
-      "reviewed": false,
-      "reviewed_by": null,
-      "reviewed_hash": null
+      "reviewed": true,
+      "reviewed_by": "claude (delegated by sanidhyavats)",
+      "reviewed_hash": "5e9be8820ddc7653c5a09afb7138c73e68c278f1e198c2a02a8145b06fc28c4e"
     }
   ]
 }
