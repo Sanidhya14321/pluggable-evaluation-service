@@ -17,7 +17,7 @@
 
 - The live API runs with `EVAL_PUBLIC_READ=0` (`render.yaml:17-18`), so every read endpoint returns 401.
 - Every frontend page except `/playground` redirects to a bare GitHub sign-in page.
-- The playground also sends you to GitHub as soon as you press Send.
+- The playground accepts a message, then shows "sign in to use the playground" with a Retry button that cannot help. (Corrected: an earlier draft said Send redirects to GitHub; the script had clicked the header's Sign in button.)
 
 So journeys J2–J7 are **blocked**. J1 and J8 are **broken** for an anonymous reviewer, and J9 is **partial**. A random GitHub user would sign in as `viewer` (`evalcore/auth.py:70`). That might unlock the read-only journeys, but I did not test it, and nothing tells the reviewer to do it.
 
@@ -105,14 +105,15 @@ Issues:
 | # | Action | Result | s | Notes |
 |---|---|---|---|---|
 | 1 | Open `/playground` | Renders. Shows a chat box, a "Turn details" pane and an enabled Send button. | 1.75 | The page looks usable anonymously. |
-| 2 | Type "What is the travel expense policy for hotel stays?" and click Send | The browser navigates to `github.com/login?client_id=Ov23linxE4SF6Hb0kGyX…`, titled "Sign in to GitHub · to continue to EvalCore Reviewer Sign-In" | ~8 | The typed message is lost. No in-page message explains that sign-in is needed. |
-| 3 | POST `/api/assistant/chat` with no session | 401 `{"error":"sign in to use the playground"}` | <1 | The API gives a clear reason; the UI does not show it. |
+| 2 | Type "What is the travel expense policy for hotel stays?" and click Send (`getByRole('button', {name: 'Send'})`) | `POST /api/assistant/chat` → 401. The message stays in the thread, followed by "sign in to use the playground" and a **Retry** button. | 0.8 | Correction: the first run's selector matched the header's Sign in submit button, which is what opened `github.com/login`. Send itself does not redirect. |
+| 3 | Click the header Sign in | Goes to `github.com/login?client_id=Ov23linxE4SF6Hb0kGyX…` ("to continue to EvalCore Reviewer Sign-In") | 3.4 | The OAuth app is configured correctly. |
+| 3b | POST `/api/assistant/chat` with no session (curl) | 401 `{"error":"sign in to use the playground"}` | <1 | |
 | 4 | GET assistant target `/health` | 200. LLM `gemini-3.5-flash-lite`. Internal URLs `http://rag-bot:8000`, `http://chat-bot:8000/v1`, `http://ml-target:8000` | 1.42 | The public health endpoint exposes the internal service topology. Low severity. |
 
 **Verdict: broken** for an anonymous reviewer. I could not exercise turns 2 and 3 (eligibility, and referring back to the first answer).
 
 Issues:
-- The page invites input and then ejects the user to GitHub.
+- The page invites input with no hint that sign-in is needed; the 401 is shown as an error with a Retry that cannot succeed.
 - The GitHub OAuth app itself is configured correctly: the redirect and callback are valid.
 
 ### J9: Try what your role shouldn't, as each demo role
@@ -233,7 +234,7 @@ Status legend:
    - Lines 13–17 say "deploy pending".
    - The Security section says "not deployed yet … localhost:3000".
    Why it matters: the reviewer cannot trust the docs, and the endpoint table says only that sign-in is "tracked separately".
-6. **The playground invites input, then ejects you.** Where: `/playground` Send. Your typed text is lost and you land on github.com with no in-page notice. Why it matters: it feels like a crash. The API already returns a clear "sign in to use the playground" message, but the UI never shows it.
+6. **The playground invites input it cannot accept.** Where: `/playground` Send. The page gives no hint that sign-in is needed; after Send, the 401 appears as an error ("sign in to use the playground") with a Retry button that cannot succeed. Why it matters: it reads as a failure, not as a gate. (Corrected from an earlier draft that said Send redirects to GitHub.)
 7. **Nav links all bounce.** Where: Dashboard, Releases, Runs and Test sets in the header on `/playground`. Why it matters: four of five nav items lead to the same unstyled sign-in page, with no lock icon or hint beforehand.
 8. **No run-to-run comparison.** Where: the UI as built (README Future work: "diff view between two runs"). Why it matters: J5's "evidence that two runs matched" needs manual comparison or reading `docs/examples`.
 9. **No run progress, and runners not configured on prod.** Where: `POST /runs` is synchronous, and `render.yaml` has no `EVAL_RUNNERS`. Why it matters: even a signed-in viewer or reviewer cannot start a run (J7). An admin who starts one gets no progress feedback.
@@ -248,7 +249,7 @@ Status legend:
 ### Broken or blocked journeys
 - **J1: broken.** There is no explanation, and the landing page is an unstyled sign-in page.
 - **J2–J7: blocked.** Every data page requires GitHub sign-in with an allow-listed or viewer login. No demo credentials exist.
-- **J8: broken** for an anonymous reviewer. Send redirects to GitHub, so I could not test multi-turn behaviour.
+- **J8: broken** for an anonymous reviewer. Send returns "sign in to use the playground", so I could not test multi-turn behaviour.
 - **J9: partial.** Anonymous access is denied cleanly. The per-role checks cannot be tested because demo roles do not exist.
 
 ### Requirements that only work locally, and the probable cause
@@ -266,3 +267,55 @@ Affected rows:
 - R71: the Lighthouse scores were recorded locally on app pages. The live entry page is the CSP-broken Auth.js page.
 
 Scratch scripts and screenshots (not in the repo): `/Users/sanidhyavats/.claude/jobs/77ebb906/tmp/` (`explore.js`, `j8.js`, `home.png`, `playground.png`, `j8_after_send.png`, `j8_signin.png`).
+
+## 6. Fixes applied, and the journeys re-run (2026-11-30, second pass)
+
+The user asked to fix the issues and re-run the audit. These fixes are in the working tree of this worktree. They are **not committed, pushed or deployed**, so the live site is unchanged. A live re-check after the fixes shows the same state: `/` → sign-in redirect (this time 23.9 s, a Vercel cold start), API `/releases` → 401, `/health` → 200.
+
+### What changed
+
+| Issue (section 4) | Fix | File |
+|---|---|---|
+| 1. Sign-in wall | `EVAL_PUBLIC_READ` set to `"1"` (it was `"0"`, contradicting the README and `docs/SECURITY.md`). Writes still need a role. | `render.yaml` |
+| 2. No demo access path | `EVAL_RUNNERS` declared. The README says any GitHub user is a viewer and how to get a role. | `render.yaml`, `README.md`, `deploy/README.md` |
+| 3. Sign-in page broken by the CSP | Own `/signin` page in the app's design, with a safe same-site `callbackUrl`. Auth.js `pages.signIn` points there, and evalcore 401s redirect there. | `web/app/signin/page.tsx`, `web/auth.ts`, `web/lib/api.ts` |
+| 4. Nothing explains the system | A shared "One evaluation core, three AI apps under test" panel on the dashboard and the sign-in page. The header now has a logo and the tagline "AI release certification", plus a footer with the honesty rules and a source link. | `web/components/about.tsx`, `web/app/page.tsx`, `web/app/layout.tsx` |
+| 5. README contradicts the live site | Removed "deploy pending" and "not deployed yet … localhost:3000". The endpoint section states what is public and what needs sign-in. | `README.md` |
+| 6. Playground invites input it can't accept | Signed out: a notice with a Sign in button, a disabled input, and the placeholder "Sign in to send a message". A 401 shows the notice, not Retry. Three example prompts cover the J8 thread (policy → income band → refer back). The page explains what the assistant does. | `web/components/playground.tsx`, `web/app/playground/page.tsx` |
+| 7. Nav links bounce | Fixed by item 1. Also, the global `a` style moved into `@layer base`, so `no-underline` and `text-*` utilities apply. Nav items were underlined before, against the stylesheet's own comment. | `web/app/globals.css` |
+| 10. Assistant `/health` exposes internal URLs | `*_url` keys dropped. Profile and model names are kept. | `apps/assistant/assistant/app.py` |
+| 8, 9 (run diff view, async runs) | Not done. These are features, already listed in README Future work. | – |
+
+Checks after the change:
+- `tsc --noEmit`, `eslint .`: clean.
+- `vitest`: 35/35 passed.
+- `next build`: OK, `/signin` listed.
+- Playwright e2e on the seeded stack (`CI=1`, bundled Chromium 1255): **15/15 passed**. This includes the axe a11y check on every page in light and dark, the CSP test, the two-click test, and the 375 px no-horizontal-scroll tests.
+  - The first two runs failed axe: an `aria-label` / visible-text mismatch on the new logo link, then the button-styled link's colour being overridden by the unlayered `a` rule. Both are fixed.
+- `pytest tests/apps/assistant`: all passed. `ruff check apps/assistant`: clean.
+
+### Journeys re-run against the fixed build (local, seeded e2e stack)
+
+This is a local stack: evalcore API on :8790 (`EVAL_PUBLIC_READ=1`, reviewer `rita`) and `next start` on :3790 with the tests-only dev login. The seed holds echo runs and a release only, so J3–J5 (RAG, ML, chat data) and J7 (start a run) could not be re-run. Script: `j_local.js`. Screenshots: `local_home.png`, `local_signin.png`, `local_play.png`, `local_check.png`, `jl_*.png`.
+
+| Journey | Step | Result | s |
+|---|---|---|---|
+| J1 | Open `/` signed out | The dashboard renders with "One evaluation core, three AI apps under test" and three explainer cards above the latest release. | 0.10 |
+| J1 | Open `/signin?callbackUrl=/releases` | Styled card "Sign in to evalcore" with Continue with GitHub, a role explanation and links. No CSP console errors (was 3). | 0.65 |
+| J2 | Dashboard → open release | `/releases/1afb4db8a2c6` | 0.14 |
+| J2 | Click 1: failing check | `/runs/c64449a14666/checks/status_ok`. Shows "pass rate 50.0% < required 100%; 2 pass, 2 fail, 1 NA excluded", the CI bar and Low confidence. | 0.16 |
+| J2 | Click 2: failing case | `ok-status`: "GET /ok returned 503, expected 200". The N/A verdict shows its reason ("case has no 'contains' expectation"), not 0. | 0.85 |
+| J6 | Review queue signed out | "5 of 6 reviewed … You are viewing this queue read-only. Sign in as a reviewer…" No Publish button. | 0.04 |
+| J6 | Reviewer `rita` forces publish of a draft with 1 unreviewed case | **409** "echo: refusing to publish, 1 unreviewed case(s): ['e2e-unreviewed']". The core's review gate refuses it. | 0.02 |
+| J8 | Playground signed out | Input disabled; notice "Sign in to chat…" with a Sign in button. | 0.05 |
+| J8 | Signed in as viewer `vera`, Send | Message kept. Error "the assistant is unreachable" + Retry (no local assistant). | 0.64 |
+| J9 | Viewer `vera` | Header shows "vera (viewer)"; the review queue has no Publish button. | 0.26 |
+| J9 | Viewer forces publish | 403 "role does not allow 'review'" on the first run. On the re-run, after I restarted the API, it was 401 "invalid token": a test artefact of a cached token from the old process, not a product bug. The e2e test `a viewer … gets 403 if forced` passes. | 0.06 |
+
+### To make this live (not done: it needs deploy access and the owner's go-ahead)
+1. Commit and push to `main`.
+2. Render: sync the Blueprint, or set `EVAL_PUBLIC_READ=1` and `EVAL_RUNNERS` in the dashboard. `autoDeployTrigger` is `off`, so trigger the deploy hook.
+3. Vercel: redeploy `web/`.
+4. EC2: redeploy the assistant image for the `/health` change.
+5. Confirm the Neon database has the releases and runs. If it is empty, J2–J5 still show empty states.
+6. Then re-run this audit on the live URLs. J3–J5 and J7 can only be judged there.
