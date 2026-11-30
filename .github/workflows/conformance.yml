@@ -33,6 +33,9 @@ jobs:
     env:
       TARGET: ${{ github.event_name == 'push' && 'local' || inputs.target || 'live' }}
       CONFORMANCE_DATABASE_URL: ${{ secrets.CONFORMANCE_DATABASE_URL || secrets.NEON_MIGRATION_DATABASE_URL }}
+      # read-only (viewer) evalcore key: production does not serve reports anonymously, so
+      # without it every live `http` check on the api base gets 401 (R08, R30, R82, R94, R95)
+      CONFORMANCE_API_KEY: ${{ secrets.CONFORMANCE_API_KEY }}
       GH_TOKEN: ${{ github.token }}
       E2E_PYTHON: python
     steps:
