@@ -337,12 +337,3 @@ main :not(pre) > code { overflow-wrap: anywhere; }
 @container data-table (min-width: 26rem) and (max-width: 39rem) {
   .testset-versions .responsive-table tbody tr { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-
-.topology { container: topology / inline-size; }
-.topology-diagram { display: none; }
-.topology-connections { display: grid; margin: 0; padding: 0 !important; list-style: none !important; }
-.topology-connections li { display: grid; gap: .2rem; border-top: 1px solid var(--border); padding-block: .55rem; }
-@container topology (min-width: 38rem) {
-  .topology-diagram { display: block; }
-  .topology-connections { grid-template-columns: 1fr 1fr; gap: 0 1rem; }
-}

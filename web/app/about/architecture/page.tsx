@@ -1,110 +1,143 @@
 import type { Metadata } from "next";
 
-import { RunFlow } from "@/components/landing";
 import { PageHeader } from "@/components/ui/primitives";
+import styles from "./architecture.module.css";
 
 export const metadata: Metadata = {
   title: "Architecture",
-  description: "Deployment topology, where the core ends and plugins begin, and the flow of one evaluation run.",
+  description: "Data-flow diagrams for the deployed EvalCore platform and its evaluation pipeline.",
 };
 
-type Box = { id: string; x: number; y: number; w: number; label: string; sub: string };
-const BOXES: Box[] = [
-  { id: "web", x: 10, y: 20, w: 180, label: "Vercel", sub: "Next.js frontend, GitHub sign-in" },
-  { id: "api", x: 260, y: 20, w: 190, label: "Render", sub: "evalcore API + plugins" },
-  { id: "ec2", x: 520, y: 20, w: 200, label: "AWS EC2 (Caddy)", sub: "RAG · chat · ML · assistant · echo" },
-  { id: "neon", x: 260, y: 150, w: 190, label: "Neon Postgres", sub: "evalcore + assistant schemas" },
-  { id: "llm", x: 520, y: 150, w: 200, label: "LLM provider", sub: "pinned model, temperature 0" },
-  { id: "hf", x: 10, y: 150, w: 180, label: "Hugging Face Hub", sub: "pinned corpus, models, data" },
-  { id: "gha", x: 10, y: 270, w: 180, label: "GitHub Actions", sub: "CI, deploy, daily certify" },
-];
-const EDGES: [string, string, string][] = [
-  ["web", "api", "reports (reviewer token)"],
-  ["api", "ec2", "evaluation calls (allowlisted)"],
-  ["api", "neon", "runs, results, releases"],
-  ["ec2", "llm", "answers, routing, judge"],
-  ["hf", "ec2", "artefacts at build"],
-  ["gha", "api", "deploy hook, release runs"],
-];
+const runtimeFlows = [
+  ["Review a report", "Reviewer → Vercel → Render", "GitHub signs the reviewer in. Vercel forwards report requests with a short-lived role token and renders the returned evidence."],
+  ["Run an evaluation", "Render → Caddy → target", "A connector sends each case to an allowlisted HTTPS target with a service key. The response and timing go back to the evaluator."],
+  ["Use the playground", "Vercel → Caddy → assistant", "The server-side proxy sends messages to the assistant and retrieves turn traces. The browser never receives the service key."],
+  ["Store results and traces", "Render and assistant → Neon", "Render reads test sets and writes reports to the evalcore schema. The assistant stores sessions and traces in its own schema."],
+] as const;
 
-function center(b: Box) {
-  return { x: b.x + b.w / 2, y: b.y + 30 };
+function Node({ x, y, width, kind, title, detail }: {
+  x: number; y: number; width: number; kind: "entity" | "process" | "store"; title: string; detail: string;
+}) {
+  return (
+    <g transform={`translate(${x} ${y})`} className={styles[kind]}>
+      <rect width={width} height="78" rx={kind === "process" ? 16 : 3} />
+      {kind === "store" && <path d="M13 0v78" />}
+      <text x={width / 2} y="34" textAnchor="middle" className={styles.nodeTitle}>{title}</text>
+      <text x={width / 2} y="56" textAnchor="middle" className={styles.nodeDetail}>{detail}</text>
+    </g>
+  );
 }
 
-function Topology() {
-  const byId = Object.fromEntries(BOXES.map((b) => [b.id, b]));
+function RuntimeDiagram() {
   return (
-    <figure className="topology grid gap-4">
-      <div className="topology-diagram">
-        <svg role="img" aria-labelledby="topo-t topo-d" viewBox="0 0 730 340" className="h-auto w-full text-fg">
-          <title id="topo-t">Deployment topology</title>
-          <desc id="topo-d">{EDGES.map(([a, b, l]) => `${byId[a]!.label} to ${byId[b]!.label}: ${l}`).join("; ")}.</desc>
-          <defs>
-            <marker id="tarrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-              <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
-            </marker>
-          </defs>
-          {EDGES.map(([a, b]) => {
-            const p = center(byId[a]!);
-            const q = center(byId[b]!);
-            return <line key={`${a}-${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="currentColor" strokeOpacity={0.5} strokeWidth={1.5} markerEnd="url(#tarrow)" />;
-          })}
-          {BOXES.map((b) => (
-            <g key={b.id}>
-              <rect x={b.x} y={b.y} width={b.w} height={60} rx={8} className="fill-bg" stroke="currentColor" strokeWidth={1.5} />
-              <text x={b.x + b.w / 2} y={b.y + 26} textAnchor="middle" fontSize={14} fontWeight={600} fill="currentColor">{b.label}</text>
-              <text x={b.x + b.w / 2} y={b.y + 45} textAnchor="middle" fontSize={11} fill="currentColor" opacity={0.75}>{b.sub}</text>
-            </g>
-          ))}
-        </svg>
-      </div>
-      <figcaption>
-        <ul className="topology-connections text-sm">
-          {EDGES.map(([a, b, l]) => (
-            <li key={`${a}-${b}`}><strong>{byId[a]!.label} → {byId[b]!.label}</strong><span className="text-muted-fg">{l}</span></li>
-          ))}
-        </ul>
+    <figure className={styles.figure}>
+      <svg className={styles.diagram} role="img" aria-labelledby="runtime-title runtime-description" viewBox="0 0 1120 510">
+        <title id="runtime-title">Deployment topology and runtime data flow</title>
+        <desc id="runtime-description">The reviewer uses Vercel, which exchanges authenticated reports with Render and proxies playground messages to the EC2 assistant. Render exchanges test inputs and observations with the targets. Render and the assistant persist data in separate Neon schemas. Evaluators and targets call the model provider.</desc>
+        <defs>
+          <marker id="dfd-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <path d="M0 1 8 5 0 9" fill="none" stroke="context-stroke" strokeWidth="1.6" strokeLinejoin="round" />
+          </marker>
+          <pattern id="dfd-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="1" className={styles.gridDot} />
+          </pattern>
+        </defs>
+        <rect width="1120" height="510" fill="url(#dfd-grid)" />
+        <rect x="225" y="38" width="881" height="232" rx="20" className={styles.boundary} />
+        <text x="249" y="66" className={styles.groupLabel}>EVALCORE RUNTIME</text>
+        <text x="27" y="129" className={styles.groupLabel}>EXTERNAL ACTOR</text>
+        <text x="26" y="369" className={styles.groupLabel}>DATA AND MODEL SERVICES</text>
+
+        <g className={styles.flow} markerEnd="url(#dfd-arrow)" markerStart="url(#dfd-arrow)">
+          <path d="M154 183H251" />
+          <path d="M449 183H562" />
+          <path d="M760 183H873" />
+          <path d="M350 144V103Q350 95 358 95H964Q972 95 972 103V144" className={styles.proxy} />
+          <path d="M597 222V296Q597 305 588 305H368Q359 305 359 314V392" />
+          <path d="M704 222V392" />
+          <path d="M904 222V308Q904 316 896 316H776Q768 316 768 324V392" />
+          <path d="M1007 222V392" />
+        </g>
+
+        <g className={styles.edgeLabel} textAnchor="middle">
+          <text x="202" y="172">Requests</text><text x="202" y="204">Evidence</text>
+          <text x="505" y="172">Scoped requests</text><text x="505" y="204">Report JSON</text>
+          <text x="816" y="172">Case inputs</text><text x="816" y="204">Observations</text>
+          <text x="661" y="85">Playground messages and turn traces</text>
+          <text x="474" y="293">Test sets and run evidence</text>
+          <text x="655" y="283">Evaluator</text><text x="655" y="300">model calls</text>
+          <text x="844" y="305">Target model calls</text>
+          <text x="1053" y="302">Sessions</text><text x="1053" y="319">and traces</text>
+        </g>
+
+        <Node x={24} y={144} width={130} kind="entity" title="Reviewer" detail="Browser" />
+        <Node x={251} y={144} width={198} kind="process" title="Web interface" detail="Vercel · Next.js" />
+        <Node x={562} y={144} width={198} kind="process" title="Evaluator API" detail="Render · Core + plugins" />
+        <Node x={873} y={144} width={198} kind="process" title="Target services" detail="AWS EC2 · Caddy" />
+        <Node x={245} y={392} width={228} kind="store" title="Evaluation records" detail="Neon · evalcore schema" />
+        <Node x={633} y={392} width={174} kind="entity" title="Model provider" detail="Prompts and responses" />
+        <Node x={892} y={392} width={204} kind="store" title="Assistant traces" detail="Neon · assistant schema" />
+      </svg>
+      <figcaption className={styles.legend}>
+        <span><i className={styles.entityKey} aria-hidden="true" /> External actor or service</span>
+        <span><i className={styles.processKey} aria-hidden="true" /> Runtime process</span>
+        <span><i className={styles.storeKey} aria-hidden="true" /> Data store</span>
+        <span><i className={styles.proxyKey} aria-hidden="true" /> Playground route</span>
       </figcaption>
+      <dl className={styles.flowSummary}>
+        {runtimeFlows.map(([name, route, detail]) => (
+          <div key={name}><dt>{name}<span>{route}</span></dt><dd>{detail}</dd></div>
+        ))}
+      </dl>
     </figure>
   );
 }
 
+const evaluation = [
+  ["Verify the input", "Read the published test set and confirm its checksum. A mismatch stops the run."],
+  ["Call the target", "The plugin connector sends case inputs and records raw output, latency, and applicable streaming timings."],
+  ["Run the checks", "Plugins score those observations. Each result is pass, fail, N/A, or error. N/A is excluded from rates."],
+  ["Decide and persist", "The core applies configured thresholds and stores the verdict, evidence, and reproducibility metadata in Neon."],
+] as const;
+
 export default function Architecture() {
   return (
-    <>
-      <PageHeader title="Architecture" kicker="Where everything runs, where the core ends, and what one run does" />
-      <section className="flex flex-col gap-3">
-        <h2>Deployment</h2>
-        <Topology />
-        <ul>
-          <li>Vercel signs reviewers in with GitHub OAuth. It proxies reports to Render with the signed-in reviewer&apos;s short-lived token (15 minutes); the browser keeps only an httpOnly session cookie.</li>
-          <li>Render runs the evalcore API and the plugins. Its runner key is scoped, and evaluation traffic may go only to the six allowlisted HTTPS target origins (SSRF protection).</li>
-          <li>One EC2 instance runs the targets in Docker Compose behind Caddy: RAG bot, chatbot, ML target, assistant and the two echo targets. Every target requires an internal service key.</li>
-          <li>Neon holds an <code>evalcore</code> schema (test sets, runs, results, releases, audit, conformance and test history) and an <code>assistant</code> schema (sessions and traces).</li>
-          <li>GitHub Actions builds SHA-tagged images, deploys through AWS SSM with OIDC (no stored AWS keys), and certifies the live release after every deploy and daily.</li>
-        </ul>
+    <div className={styles.page}>
+      <PageHeader title="Architecture" kicker="Follow the data from a reviewer’s request to the evidence saved for an evaluation." />
+
+      <section id="runtime" aria-labelledby="runtime-heading" className={styles.section}>
+        <div>
+          <h2 id="runtime-heading">Runtime data flow</h2>
+          <p className={styles.intro}>The web interface, evaluator, and targets are deployed independently. The diagram shows what each exchanges and where the data is stored.</p>
+        </div>
+        <RuntimeDiagram />
       </section>
-      <section className="flex flex-col gap-3">
-        <h2>Where the core ends and the plugins begin</h2>
-        <ul>
-          <li><strong>Core (<code>evalcore/</code>):</strong> test sets (versioning, checksum, review gate), the runner, decide (thresholds → certified), stats (p50/p95, bootstrap CI), report, API, CLI and release certification. It never imports a plugin or an app, and never names app concepts; <code>tests/test_architecture.py</code> enforces both.</li>
-          <li><strong>Plugins (<code>plugins/rag</code>, <code>chat</code>, <code>ml</code>, <code>assistant</code>, <code>echo</code>):</strong> a connector (how to call the app) and checks (what to judge). They are discovered through the <code>evalcore.plugins</code> entry points: adding one is one line in <code>pyproject.toml</code> and no core edit.</li>
-          <li><strong>Apps (<code>apps/</code>):</strong> the systems under test. Each is its own service, and the core only sees them through HTTP.</li>
-          <li><strong>Extensions:</strong> conformance and history are read-only API routers loaded the same way (<code>evalcore.extensions</code>).</li>
-        </ul>
-      </section>
-      <section className="flex flex-col gap-3">
-        <h2>One evaluation run</h2>
-        <RunFlow />
-        <ol className="list-decimal pl-5">
-          <li>Load the published test set and verify its checksum against the file and the database copy. A mismatch refuses the run (exit 2).</li>
-          <li>For each case, the connector calls the target and records the output, the raw response and the latency (and TTFT for streaming).</li>
-          <li>Every check runs inside the runner&apos;s try/except: a crash becomes <code>error</code>, never a silent pass.</li>
-          <li>Run-level checks aggregate with seeded bootstrap CIs. N/A cases are excluded from the numbers and shown in the report.</li>
-          <li>decide applies the thresholds from <code>configs/thresholds/&lt;plugin&gt;.yaml</code>: certified only if no required check fails or errors.</li>
-          <li>Everything is stored with the dataset hash, target version, config hash and seed (and the evaluator&apos;s LLM model when one was used), then reported: run → failing check → failing case.</li>
+
+      <section id="evaluation" aria-labelledby="evaluation-heading" className={styles.section}>
+        <div>
+          <h2 id="evaluation-heading">How an evaluation runs</h2>
+          <p className={styles.intro}>The core owns the runner, certification rules, and report format. Plugins supply the connector and checks for each application.</p>
+        </div>
+        <ol className={styles.pipeline}>
+          {evaluation.map(([name, detail], index) => (
+            <li key={name}><span aria-hidden="true">{index + 1}</span><h3>{name}</h3><p>{detail}</p></li>
+          ))}
         </ol>
+        <p className={styles.note}>A required failure or error blocks certification. Reports link from the run to the check and then to the case evidence.</p>
       </section>
-    </>
+
+      <section id="deployment" aria-labelledby="deployment-heading" className={styles.section}>
+        <div>
+          <h2 id="deployment-heading">Deployment and access</h2>
+          <p className={styles.intro}>GitHub Actions builds SHA-tagged images, applies Neon migrations, and rolls out the revision before running live certification.</p>
+        </div>
+        <dl className={styles.deployList}>
+          <div><dt>Frontend</dt><dd>Vercel builds the Next.js site from the production branch.</dd></div>
+          <div><dt>Evaluator</dt><dd>A Render deploy hook requests the same Git revision after the migration.</dd></div>
+          <div><dt>Targets</dt><dd>GitHub Actions assumes an AWS role through OIDC, invokes Systems Manager, and rolls out the matching GHCR images behind Caddy.</dd></div>
+          <div><dt>Access</dt><dd>GitHub OAuth authenticates people. Scoped runner credentials and server-side service keys secure machine requests.</dd></div>
+        </dl>
+      </section>
+    </div>
   );
 }

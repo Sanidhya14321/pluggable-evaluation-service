@@ -1,0 +1,74 @@
+:global(article):has(> .page) { max-width: none; }
+
+.page {
+  --diagram-flow: #21684d;
+  --diagram-store: #e7eee6;
+  --diagram-boundary: #829d8f;
+  --diagram-dot: #c5d5c9;
+  min-width: 0;
+}
+
+:global(.dark) .page {
+  --diagram-flow: #9be1bb;
+  --diagram-store: #25392e;
+  --diagram-boundary: #5e816e;
+  --diagram-dot: #30453a;
+}
+
+.section { display: grid; gap: 1rem; margin-bottom: clamp(2.25rem, 5vw, 4rem); scroll-margin-top: 6rem; }
+.section h2 { font-size: clamp(1.35rem, 3vw, 1.8rem); letter-spacing: -.028em; }
+.intro { max-width: 70ch; color: var(--muted-fg); margin-top: .35rem; }
+.figure { margin: 0; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); overflow: hidden; container: architecture / inline-size; }
+.diagram { display: none; width: 100%; height: auto; background: var(--card); }
+.legend { display: none; flex-wrap: wrap; gap: .65rem 1.15rem; border-top: 1px solid var(--border); padding: .8rem 1.15rem; color: var(--muted-fg); font-size: .8rem; }
+.legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.legend i { display: inline-block; width: .9rem; height: .7rem; border: 1px solid var(--diagram-flow); }
+.legend .processKey { border-radius: .25rem; background: var(--accent-soft); }
+.legend .storeKey { border-left: 3px double var(--diagram-flow); background: var(--diagram-store); }
+.legend .proxyKey { height: 0; border: 0; border-top: 2px dashed var(--diagram-flow); }
+
+@container architecture (min-width: 46rem) {
+  .diagram { display: block; }
+  .legend { display: flex; }
+}
+
+.gridDot { fill: var(--diagram-dot); }
+.boundary { fill: var(--bg); fill-opacity: .72; stroke: var(--diagram-boundary); stroke-dasharray: 7 5; }
+.groupLabel { fill: var(--muted-fg); font-size: 12px; font-weight: 700; letter-spacing: .095em; }
+.flow { fill: none; stroke: var(--diagram-flow); stroke-width: 1.65; }
+.proxy { stroke-dasharray: 6 4; }
+.edgeLabel { fill: var(--link); font-size: 12px; font-weight: 640; }
+.nodeTitle { fill: var(--fg); font-size: 17.5px; font-weight: 720; }
+.nodeDetail { fill: var(--muted-fg); font-size: 12.5px; }
+.entity rect { fill: var(--card); stroke: var(--diagram-boundary); stroke-width: 1.4; }
+.process rect { fill: var(--accent-soft); stroke: var(--diagram-flow); stroke-width: 1.4; }
+.store rect { fill: var(--diagram-store); stroke: var(--diagram-boundary); stroke-width: 1.4; }
+.store path { stroke: var(--diagram-boundary); stroke-width: 1.4; }
+
+.flowSummary { display: grid; grid-template-columns: 1fr; }
+.flowSummary div { min-width: 0; padding: 1rem 1.1rem; border-top: 1px solid var(--border); }
+.flowSummary div:first-child { border-top: 0; }
+.flowSummary dt { color: var(--fg); font-weight: 700; }
+.flowSummary dt span { display: block; margin-top: .15rem; color: var(--link); font-size: .82rem; font-weight: 620; overflow-wrap: anywhere; }
+.flowSummary dd { margin: .55rem 0 0; color: var(--muted-fg); font-size: .9rem; line-height: 1.6; }
+@container architecture (min-width: 46rem) {
+  .flowSummary { grid-template-columns: 1fr 1fr; }
+  .flowSummary div:first-child { border-top: 1px solid var(--border); }
+  .flowSummary div:nth-child(even) { border-left: 1px solid var(--border); }
+}
+
+.pipeline { display: grid; border-block: 1px solid var(--border); }
+.pipeline li { min-width: 0; margin: 0; padding: 1rem; border-top: 1px solid var(--border); }
+.pipeline li:first-child { border-top: 0; }
+.pipeline span { display: inline-grid; place-items: center; width: 1.65rem; height: 1.65rem; color: var(--link); background: var(--accent-soft); border-radius: .35rem; font-size: .85rem; font-weight: 700; }
+.pipeline h3 { margin: .45rem 0 .3rem; }
+.pipeline p, .note, .deployList dd { color: var(--muted-fg); font-size: .92rem; }
+@media (min-width: 56rem) {
+  .pipeline { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pipeline li { border-top: 0; border-inline-start: 1px solid var(--border); }
+  .pipeline li:first-child { border-inline-start: 0; }
+}
+.deployList { border-top: 1px solid var(--border); }
+.deployList div { display: grid; gap: .2rem .8rem; border-bottom: 1px solid var(--border); padding: .8rem 0; }
+.deployList dt { font-weight: 700; }
+@media (min-width: 36rem) { .deployList div { grid-template-columns: 8rem minmax(0, 1fr); } }
