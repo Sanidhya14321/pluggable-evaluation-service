@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { About } from "@/components/about";
 import { Checksum } from "@/components/client-bits";
 import { CertifiedBanner } from "@/components/honesty";
 import { CertBadge, RunCert } from "@/components/release";
@@ -15,7 +16,11 @@ export default async function Dashboard() {
   const latest = releases[0];
   return (
     <>
-      <PageHeader title="Dashboard" kicker="Latest release certification" />
+      <PageHeader title="Dashboard" kicker="Overview" />
+      <div className="mb-8">
+        <About />
+      </div>
+      <h2 className="mb-3 text-lg font-semibold">Latest release</h2>
       {latest ? (
         <div className="flex flex-col gap-4">
           <CertifiedBanner certified={latest.certified} reason={latest.reason} what={`Release ${latest.name}`} />
@@ -27,7 +32,7 @@ export default async function Dashboard() {
               <li key={c.name}>
                 <Card className="flex h-full flex-col gap-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="font-semibold">{c.name}</h2>
+                    <h3 className="font-semibold">{c.name}</h3>
                     <CertBadge certified={c.certified} error={c.error} />
                   </div>
                   <p className="font-mono text-sm break-all">{c.set}</p>

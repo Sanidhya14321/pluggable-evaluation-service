@@ -37,6 +37,8 @@ const providers = [
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers,
+  // Our own page, styled by the app and allowed by its CSP (the built-in one is blocked by it).
+  pages: { signIn: "/signin" },
   session: { strategy: "jwt", maxAge: 8 * 60 * 60 },
   trustHost: true,
   callbacks: {
