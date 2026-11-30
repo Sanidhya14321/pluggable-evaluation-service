@@ -25,7 +25,11 @@ services:
         generateValue: true
       - key: EVAL_BFF_SECRET      # shared with the Vercel frontend (same value there)
         sync: false
-      - key: EVAL_TARGET_ALLOWLIST  # e.g. https://*.onrender.com
+      - key: EVAL_TARGET_ALLOWLIST  # EXACT target hosts, e.g. https://rag-bot-xyz.onrender.com
+        sync: false                 # (a *.onrender.com wildcard would admit any Render tenant)
+      - key: EVAL_INTERNAL_HOSTS    # our services' hosts: the only ones sent SERVICE_KEY
+        sync: false
+      - key: EVAL_TARGET_KEY_ENVS   # env names a target may use as its API key (prod: required)
         sync: false
       - key: CORS_ORIGINS         # the Vercel production origin
         sync: false

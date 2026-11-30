@@ -174,6 +174,9 @@ def test_runner_sends_the_service_key_and_never_stores_it(api, monkeypatch):
     monkeypatch.setattr(fakes.FakeConnector, "invoke", spy)
     monkeypatch.setenv("EVAL_TARGET_SERVICE_KEY", "svc-key-0123456789-abcdef")
     r = c.post("/runs", json={"plugin": "fake", "set": "s", "target": "http://stub"})
+    assert r.status_code == 201 and "X-Service-Key" not in seen["headers"]  # not internal
+    monkeypatch.setenv("EVAL_INTERNAL_HOSTS", "stub:80")
+    r = c.post("/runs", json={"plugin": "fake", "set": "s", "target": "http://stub"})
     assert r.status_code == 201 and seen["headers"]["X-Service-Key"] == "svc-key-0123456789-abcdef"
     run_id = r.json()["run"]["id"]
     dumped = json.dumps([c.get(f"/runs/{run_id}").json(), c.get(f"/runs/{run_id}/cases/ok").json()])
@@ -344,6 +347,7 @@ def test_docs_are_removed_in_prod_and_openapi_needs_sign_in(api, monkeypatch, tm
         "EVAL_ENV": "prod",
         "EVAL_JWT_SECRET": "j" * 40,
         "EVAL_BFF_SECRET": "b" * 40,
+        "LLM_DAILY_TOKEN_BUDGET": "1000",
     }.items():
         monkeypatch.setenv(k, v)
     prod = TestClient(create_app(engine))

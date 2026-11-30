@@ -24,6 +24,7 @@ from typing import Any
 
 import httpx
 
+from common.llm_budget import BUDGET
 from evalcore import llm as core_llm
 from evalcore.testsets import canonical_json
 
@@ -110,7 +111,9 @@ class PinnedLLM:
         path = self.cache_dir / f"{key}.json"
         if path.exists():
             return json.loads(path.read_text())["content"], key
+        BUDGET.check()  # the daily token budget (common.llm_budget): exhausted → error, not a call
         content = self._post(messages, seed)
+        BUDGET.charge(None, [*messages, {"content": content}])
         path.parent.mkdir(parents=True, exist_ok=True)
         record = {"model": self.model, "seed": seed, "messages": messages, "content": content}
         path.write_text(json.dumps(record, ensure_ascii=False))

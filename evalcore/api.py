@@ -8,6 +8,7 @@ UI:    /ui/runs → /ui/runs/{id} → (click 1) /ui/runs/{id}/checks/{check}
 
 import logging
 import os
+import re
 from pathlib import Path
 from typing import Annotated, Any, Literal
 from urllib.parse import parse_qsl, urlsplit
@@ -63,11 +64,19 @@ class KeyRequest(BaseModel):
     role: Literal["viewer", "reviewer", "runner", "admin"]
 
 
+CREDENTIAL_PARAM = re.compile(r"header|secret|passw|token|auth|api[_-]?key|^key$", re.I)
+
+
 def check_target(url: str) -> None:
     """SSRF guard on a user-supplied target: the URL itself and any URL-valued query parameter
     (e.g. a traces_url) must pass the allowlist + public-address check (common/ssrf.py)."""
     ssrf.check_url(url)
-    for _, value in parse_qsl(urlsplit(url).query):
+    for name, value in parse_qsl(urlsplit(url).query):
+        if CREDENTIAL_PARAM.search(name) and not name.lower().endswith("_env"):
+            raise ssrf.TargetNotAllowed(
+                f"query parameter {name!r} would carry a credential in the target URL, which is "
+                "stored and audited: configure target credentials on the server instead"
+            )
         if value.lower().startswith(("http://", "https://")):
             ssrf.check_url(value)
 
@@ -428,7 +437,12 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         app,
         service="evalcore",
         llm_paths={"/runs"},
-        required_secrets=["EVAL_JWT_SECRET", "EVAL_BFF_SECRET", "DATABASE_URL"],
+        required_secrets=[
+            "EVAL_JWT_SECRET",
+            "EVAL_BFF_SECRET",
+            "DATABASE_URL",
+            "LLM_DAILY_TOKEN_BUDGET",
+        ],
         require_service_key=False,
     )
     # ------------------------------------------------------------------ docs behind auth (prod)

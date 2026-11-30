@@ -139,8 +139,20 @@ class RateLimiter:
         self.clock = clock
         self.hits: dict[str, deque] = defaultdict(deque)
 
+    MAX_KEYS = 50_000
+
+    def _prune(self, now: float) -> None:
+        """Drop idle keys; if still over the cap, drop the oldest (memory stays bounded)."""
+        for k in [k for k, q in self.hits.items() if not q or q[-1] <= now - 60]:
+            del self.hits[k]
+        while len(self.hits) >= self.MAX_KEYS:
+            self.hits.pop(next(iter(self.hits)))
+
     def allow(self, key: str, per_minute: int) -> tuple[bool, int]:
-        now, q = self.clock(), self.hits[key]
+        now = self.clock()
+        if key not in self.hits and len(self.hits) >= self.MAX_KEYS:
+            self._prune(now)
+        q = self.hits[key]
         while q and q[0] <= now - 60:
             q.popleft()
         if len(q) >= per_minute:
@@ -246,7 +258,7 @@ class Guard:
             return await self.app(scope, receive, send)
         headers = dict(scope.get("headers") or [])
         incoming = headers.get(b"x-request-id", b"").decode("latin-1")
-        rid = incoming if _RID.match(incoming) else uuid.uuid4().hex
+        rid = incoming if _RID.fullmatch(incoming) else uuid.uuid4().hex
         token = REQUEST_ID.set(rid)
         path, method = scope.get("path", ""), scope.get("method", "")
         started, status_box = time.perf_counter(), {"status": 500}
@@ -271,7 +283,7 @@ class Guard:
 
         try:
             if method != "OPTIONS" and path not in self.public:
-                is_llm = any(path == p or path.endswith(p) for p in self.llm)
+                is_llm = method == "POST" and any(path == p or path.endswith(p) for p in self.llm)
                 if self.service_key is not None:
                     got = headers.get(b"x-service-key", b"")
                     if not hmac.compare_digest(got, self.service_key.encode()):

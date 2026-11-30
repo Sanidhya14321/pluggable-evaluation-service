@@ -207,6 +207,8 @@ def edit_case(
     if bad := set(changes) - set(EDITABLE):
         raise TestSetError(f"only {EDITABLE} can be edited, not {sorted(bad)}")
     if not has_draft(name, root):
+        if case_id not in {c.id for c in load_published(name, "latest", root).cases}:
+            raise TestSetError(f"unknown case id: {case_id}")
         fork(name, root)
     ts = load_draft(name, root)
     if case_id not in {c.id for c in ts.cases}:

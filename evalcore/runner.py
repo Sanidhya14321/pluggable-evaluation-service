@@ -18,6 +18,7 @@ import numpy as np
 from sqlalchemy import Engine
 from sqlmodel import Session
 
+from common import outbound
 from evalcore import db, decide, llm, registry, stats, testsets
 from evalcore.db import Result, Run
 from evalcore.models import Case, Observation, TargetConfig, TestSet, Verdict
@@ -282,7 +283,7 @@ def execute(
     ) as e:
         raise ConfigError(str(e)) from e
     key = os.environ.get("EVAL_TARGET_SERVICE_KEY") or os.environ.get("SERVICE_KEY")
-    if key:  # targets require it (common/security)
+    if key and outbound.internal_host(target.url):  # our own services only, never third parties
         target = target.model_copy(update={"headers": {**target.headers, "X-Service-Key": key}})
     outcome = run(ts, plug, target, th, seed=seed)
     save(engine, outcome)

@@ -13,7 +13,6 @@ Redirects: callers use httpx with follow_redirects=False (its default); a 3xx is
 DNS rebinding: resolution is checked at validation time; the residual window between this
 check and the connect is recorded in docs/SECURITY.md."""
 
-import fnmatch
 import ipaddress
 import os
 import socket
@@ -37,9 +36,27 @@ def _resolve(host: str, port: int) -> list[str]:
     return sorted({str(i[4][0]) for i in infos})
 
 
+_NAT64 = ipaddress.ip_network("64:ff9b::/96")
+_SITE_LOCAL = ipaddress.ip_network("fec0::/10")
+
+
+def _embedded_v4(ip: ipaddress.IPv6Address) -> ipaddress.IPv4Address | None:
+    """The IPv4 address an IPv6 one carries (mapped, NAT64, 6to4), which is where it goes."""
+    if ip.ipv4_mapped:
+        return ip.ipv4_mapped
+    if ip in _NAT64:
+        return ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+    if ip.sixtofour:
+        return ip.sixtofour
+    return None
+
+
 def _forbidden(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> str | None:
-    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
-        ip = ip.ipv4_mapped
+    if isinstance(ip, ipaddress.IPv6Address):
+        if (v4 := _embedded_v4(ip)) is not None:
+            return _forbidden(v4)
+        if ip in _SITE_LOCAL:
+            return "private"
     if ip.is_link_local:
         return "link-local / metadata"
     if ip.is_loopback:
@@ -60,8 +77,24 @@ def parse_allowlist(raw: str | None) -> list[tuple[str, str, int]]:
         p = urlsplit(item)
         if p.scheme not in DEFAULT_PORTS or not p.hostname:
             raise ValueError(f"bad allowlist entry {item!r}: need scheme://host[:port]")
-        out.append((p.scheme, p.hostname.lower(), p.port or DEFAULT_PORTS[p.scheme]))
+        host = p.hostname.lower()
+        labels = host.split(".")
+        if "*" in host and (labels[0] != "*" or "*" in ".".join(labels[1:]) or len(labels) < 3):
+            raise ValueError(
+                f"bad allowlist entry {item!r}: '*' may only be the leftmost label of a name "
+                "with at least two more labels (e.g. https://*.example.com)"
+            )
+        out.append((p.scheme, host, p.port or DEFAULT_PORTS[p.scheme]))
     return out
+
+
+def _host_matches(host: str, rule: str) -> bool:
+    """Exact match, or '*.' + suffix where '*' is exactly ONE label (never crosses a dot)."""
+    if rule.startswith("*."):
+        suffix = rule[1:]  # ".example.com"
+        head = host[: -len(suffix)] if host.endswith(suffix) else ""
+        return bool(head) and "." not in head
+    return host == rule
 
 
 def check_url(
@@ -76,16 +109,22 @@ def check_url(
     rules = (
         parse_allowlist(os.environ.get("EVAL_TARGET_ALLOWLIST")) if allowlist is None else allowlist
     )
-    p = urlsplit(url)
+    try:
+        p = urlsplit(url)
+        port_in_url = p.port  # raises ValueError for ":99999" or ":abc"
+    except ValueError as exc:
+        raise TargetNotAllowed(f"malformed target URL: {exc}") from exc
     if p.scheme not in DEFAULT_PORTS or not p.hostname:
         raise TargetNotAllowed("target must be an http(s) URL with a host")
     if p.username or p.password:
         raise TargetNotAllowed("credentials in the target URL are not allowed")
     if prod and p.scheme != "https":
         raise TargetNotAllowed("targets must use https in prod")
-    host, port = p.hostname.lower(), p.port or DEFAULT_PORTS[p.scheme]
-    if not any(s == p.scheme and fnmatch.fnmatchcase(host, h) and pt == port for s, h, pt in rules):
+    host, port = p.hostname.lower(), port_in_url or DEFAULT_PORTS[p.scheme]
+    matched = [h for sc, h, pt in rules if sc == p.scheme and pt == port and _host_matches(host, h)]
+    if not matched:
         raise TargetNotAllowed(f"target {p.scheme}://{host}:{port} is not in the allowlist")
+    exact = host in matched  # a wildcard never vouches for a loopback/private address
     try:
         addrs = [ipaddress.ip_address(a.split("%")[0]) for a in (resolve or _resolve)(host, port)]
     except (OSError, ValueError) as exc:
@@ -96,7 +135,7 @@ def check_url(
         why = _forbidden(ip)
         if why is None:
             continue
-        if why == "link-local / metadata" or prod:  # metadata is never reachable
+        if why == "link-local / metadata" or prod or not exact:  # metadata is never reachable
             raise TargetNotAllowed(f"target host {host} resolves to a {why} address")
-        # dev: a loopback/private host is fine only because it was explicitly allowlisted
+        # dev: a loopback/private host is fine only because it was allowlisted by exact name
     return url

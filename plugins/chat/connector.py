@@ -27,6 +27,7 @@ from urllib.parse import parse_qs, urlsplit, urlunsplit
 
 import httpx
 
+from common.outbound import check_key_env
 from evalcore.models import Case, Observation, TargetConfig
 from plugins.chat.llm import PinnedLLM, retry_after
 from plugins.chat.refusal import Judge, label
@@ -75,6 +76,7 @@ def endpoint(target: TargetConfig) -> Endpoint:
             raise ValueError(f"header must be Name:Value, got {h!r}")
         headers[name.strip()] = value.strip()
     if env := one.get("api_key_env"):
+        check_key_env(env)  # never this deployment's own secrets; operator-listed names only
         if not os.environ.get(env):
             raise ValueError(f"api_key_env={env} but that environment variable is not set")
         headers["Authorization"] = f"Bearer {os.environ[env]}"
