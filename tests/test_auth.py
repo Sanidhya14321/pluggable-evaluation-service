@@ -88,8 +88,8 @@ def test_anonymous_cannot_write_and_runner_cannot_review(env):
     assert c.post("/testsets/grp/s/publish").status_code == 401
     body = {"case_ids": ["llm1"], "decision": "approve"}
     assert c.post("/testsets/grp/s/review", json=body, headers=_login(c, "rob")).status_code == 403
-    assert c.post("/runs", json={"plugin": "fake", "set": "grp/s", "target": "http://stub"},
-                  headers=_login(c, "alice")).status_code == 403  # fmt: skip
+    run = {"plugin": "fake", "set": "grp/s", "target": "http://stub", "target_version": "stub@1"}
+    assert c.post("/runs", json=run, headers=_login(c, "alice")).status_code == 403
 
 
 def test_review_sets_reviewed_by_from_the_token(env):
@@ -156,7 +156,7 @@ def test_api_key_lifecycle_and_revocation(env):
     assert all("hash" not in k and "salt" not in k for k in listed)
     assert made["key"] not in str(listed)
     ci = {"Authorization": f"Bearer {made['key']}"}
-    run = {"plugin": "fake", "set": "grp/s", "target": "http://stub"}
+    run = {"plugin": "fake", "set": "grp/s", "target": "http://stub", "target_version": "stub@1"}
     assert c.post("/runs", json=run, headers=ci).status_code == 201
     assert c.delete(f"/auth/keys/{made['id']}", headers=admin).status_code == 204
     assert c.post("/runs", json=run, headers=ci).status_code == 401

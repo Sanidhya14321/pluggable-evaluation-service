@@ -639,7 +639,12 @@ def test_api_token_endpoint_rejects_bad_logins(api, login):
 
 def test_api_run_with_out_of_range_port_is_400(api):
     eng, c, _ = api
-    run = {"plugin": "fake", "set": "grp/s", "target": "http://stub:99999"}
+    run = {
+        "plugin": "fake",
+        "set": "grp/s",
+        "target": "http://stub:99999",
+        "target_version": "stub@1",
+    }
     assert c.post("/runs", json=run, headers=auth_headers(eng, "runner")).status_code == 400
 
 

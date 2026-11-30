@@ -36,7 +36,9 @@ class RunRequest(BaseModel):
     plugin: Name
     set: Name  # NAME[@VERSION]
     target: str = Field(min_length=1, max_length=2000)
-    target_version: str | None = Field(default=None, max_length=200)
+    # Required here (CLAUDE.md rule 7): a run started over the API must record which build of
+    # the target it evaluated, or it cannot be reproduced or reused by a release.
+    target_version: str = Field(min_length=1, max_length=200)
     seed: int | None = Field(default=None, ge=0, le=2**32 - 1)
 
 

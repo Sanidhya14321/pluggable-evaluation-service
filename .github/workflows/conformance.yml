@@ -65,6 +65,11 @@ jobs:
           touch .env
           docker compose -f deploy/docker-compose.yml up -d --build evalcore-api echo-target
           curl -fsS --retry 40 --retry-all-errors --retry-delay 2 http://localhost:8000/health
+          # The fresh stack's database is empty: certify one echo release (stores a release and
+          # its run) so /runs and /releases are checked against real content (R30, R82).
+          docker compose -f deploy/docker-compose.yml exec -T evalcore-api \
+            sh -c 'cat > /tmp/local-echo.yaml && evalcore release --manifest /tmp/local-echo.yaml' \
+            < releases/local-echo.yaml
           export EVAL_BFF_SECRET="$(openssl rand -hex 32)" AUTH_SECRET="$(openssl rand -hex 32)"
           (cd web && EVALCORE_URL=http://127.0.0.1:8000 AUTH_URL=http://127.0.0.1:3000 \
             nohup npx next start --port 3000 > ../next.log 2>&1 &)

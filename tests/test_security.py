@@ -151,7 +151,9 @@ def api(stub_plugin_env, publish_set, tmp_path, monkeypatch):
 )
 def test_post_runs_refuses_internal_targets(api, target):
     engine, c = api
-    r = c.post("/runs", json={"plugin": "fake", "set": "s", "target": target})
+    r = c.post(
+        "/runs", json={"plugin": "fake", "set": "s", "target": target, "target_version": "stub@1"}
+    )
     assert r.status_code == 400 and "target not allowed" in r.json()["detail"]
     from evalcore import auth
 
@@ -173,10 +175,16 @@ def test_runner_sends_the_service_key_and_never_stores_it(api, monkeypatch):
 
     monkeypatch.setattr(fakes.FakeConnector, "invoke", spy)
     monkeypatch.setenv("EVAL_TARGET_SERVICE_KEY", "svc-key-0123456789-abcdef")
-    r = c.post("/runs", json={"plugin": "fake", "set": "s", "target": "http://stub"})
+    r = c.post(
+        "/runs",
+        json={"plugin": "fake", "set": "s", "target": "http://stub", "target_version": "stub@1"},
+    )
     assert r.status_code == 201 and "X-Service-Key" not in seen["headers"]  # not internal
     monkeypatch.setenv("EVAL_INTERNAL_HOSTS", "stub:80")
-    r = c.post("/runs", json={"plugin": "fake", "set": "s", "target": "http://stub"})
+    r = c.post(
+        "/runs",
+        json={"plugin": "fake", "set": "s", "target": "http://stub", "target_version": "stub@1"},
+    )
     assert r.status_code == 201 and seen["headers"]["X-Service-Key"] == "svc-key-0123456789-abcdef"
     run_id = r.json()["run"]["id"]
     dumped = json.dumps([c.get(f"/runs/{run_id}").json(), c.get(f"/runs/{run_id}/cases/ok").json()])
@@ -186,10 +194,18 @@ def test_runner_sends_the_service_key_and_never_stores_it(api, monkeypatch):
 # ------------------------------------------------------------------ 2. input validation
 def test_run_request_rejects_unknown_fields_and_bounds(api):
     _, c = api
-    base = {"plugin": "fake", "set": "s", "target": "http://stub"}
+    base = {"plugin": "fake", "set": "s", "target": "http://stub", "target_version": "stub@1"}
     assert c.post("/runs", json={**base, "admin": True}).status_code == 422
     assert c.post("/runs", json={**base, "seed": -1}).status_code == 422
     assert c.post("/runs", json={**base, "target": "x" * 2001}).status_code == 422
+
+
+def test_run_request_requires_a_target_version(api):
+    """CLAUDE.md rule 7: an API run must record which build of the target it evaluated."""
+    _, c = api
+    base = {"plugin": "fake", "set": "s", "target": "http://stub"}
+    assert c.post("/runs", json=base).status_code == 422
+    assert c.post("/runs", json={**base, "target_version": ""}).status_code == 422
 
 
 def _toy(**kw) -> TestClient:
