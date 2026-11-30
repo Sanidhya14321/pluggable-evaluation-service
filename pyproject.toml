@@ -41,9 +41,13 @@ assistant = "plugins.assistant.plugin:plugin"
 [project.entry-points."evalcore.extensions"]
 conformance = "conformance.api:router"
 history = "conformance.api:history_router"
+meta = "conformance.api:meta_router"
 
 [tool.setuptools.packages.find]
 include = ["evalcore*", "plugins*", "common*", "conformance*"]
+
+[tool.setuptools.package-data]
+"conformance.meta" = ["report.json"]  # the evaluator-accuracy report served by /meta/evaluator
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

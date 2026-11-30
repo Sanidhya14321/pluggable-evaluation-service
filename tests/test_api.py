@@ -29,7 +29,10 @@ def test_json_endpoints(client):
     sets = client.get("/testsets").json()  # published files mirrored into the DB at startup
     assert sets[0]["name"] == "s" and sets[0]["version"] == 1 and len(sets[0]["checksum"]) == 64
 
-    created = client.post("/runs", json={"plugin": "fake", "set": "s@1", "target": "http://stub"})
+    created = client.post(
+        "/runs",
+        json={"plugin": "fake", "set": "s@1", "target": "http://stub", "target_version": "stub@1"},
+    )
     assert created.status_code == 201
     rep = created.json()
     run_id = rep["run"]["id"]
@@ -44,7 +47,10 @@ def test_json_endpoints(client):
 
 
 def test_post_runs_config_error_is_400(client):
-    res = client.post("/runs", json={"plugin": "nope", "set": "s", "target": "http://stub"})
+    res = client.post(
+        "/runs",
+        json={"plugin": "nope", "set": "s", "target": "http://stub", "target_version": "stub@1"},
+    )
     assert res.status_code == 400 and "not registered" in res.json()["detail"]
 
 
@@ -55,7 +61,8 @@ def test_404s(client):
 
 def test_failing_case_reachable_in_exactly_two_links(client):
     run_id = client.post(
-        "/runs", json={"plugin": "fake", "set": "s", "target": "http://stub"}
+        "/runs",
+        json={"plugin": "fake", "set": "s", "target": "http://stub", "target_version": "stub@1"},
     ).json()["run"]["id"]
 
     run_page = client.get(f"/ui/runs/{run_id}").text

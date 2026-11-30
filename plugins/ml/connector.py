@@ -4,7 +4,12 @@ Target URL: http://host:8002?model=gbm (query params from the URL win over targe
 Every column except the target and the id column is sent (sex/race are part of the record;
 the service declares that it ignores them). The label is never sent. Row ids are sent as
 "ids" and must come back on the predictions in the same order: the alignment check in
-checks.rows() then compares what the TARGET returned with the pinned data."""
+checks.rows() then compares what the TARGET returned with the pinned data.
+
+Connections: one kept-alive client per target origin, as a real caller would hold. Each
+batch's latency is still its full request/response time; only the first batch also pays
+TCP+TLS setup (2026-11-30: a new connection per batch added ~3 round trips between the
+Singapore evaluator and the Sydney target to every batch)."""
 
 import time
 from urllib.parse import parse_qs, urlsplit, urlunsplit
@@ -13,6 +18,18 @@ import httpx
 
 from evalcore.models import Case, Observation, TargetConfig
 from plugins.ml import dataset
+
+_CLIENTS: dict[str, httpx.Client] = {}  # scheme://host:port → kept-alive client
+
+
+def post(url: str, **kw) -> httpx.Response:
+    """POST over the kept-alive client for this URL's origin."""
+    parts = urlsplit(url)
+    origin = f"{parts.scheme}://{parts.netloc}"
+    client = _CLIENTS.get(origin)
+    if client is None:
+        client = _CLIENTS[origin] = httpx.Client()
+    return client.post(url, **kw)
 
 
 def split_target(target: TargetConfig) -> tuple[str, dict[str, str]]:
@@ -36,7 +53,7 @@ class MlHttpConnector:
         base, params = split_target(target)
         ids, rows = payload_rows(case)
         t0 = time.perf_counter()
-        r = httpx.post(
+        r = post(
             f"{base}/predict",
             params=params,
             json={"rows": rows, "ids": ids},

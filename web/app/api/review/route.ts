@@ -7,23 +7,13 @@
 import { z } from "zod";
 
 import { editCase, publishSet, reviewCases } from "@/lib/review-actions";
+import { sameOrigin } from "@/lib/same-origin";
 
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.enum(["approve", "reject"]), name: z.string(), case_ids: z.array(z.string()) }).strict(),
   z.object({ action: z.literal("edit"), name: z.string(), case_id: z.string(), input: z.unknown(), expected: z.unknown() }).strict(),
   z.object({ action: z.literal("publish"), name: z.string() }).strict(),
 ]);
-
-function sameOrigin(req: Request): boolean {
-  const origin = req.headers.get("origin");
-  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
-  if (!origin || !host) return false;
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
-}
 
 export async function POST(req: Request): Promise<Response> {
   if (!sameOrigin(req)) return Response.json({ ok: false, error: "cross-origin request refused" }, { status: 403 });

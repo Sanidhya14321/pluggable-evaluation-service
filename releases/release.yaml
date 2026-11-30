@@ -1,7 +1,11 @@
+# The live release (certify.yml). The bots, the simulated user and the judge share one free-tier
+# LLM quota, so LLM-backed components are paced as in the local evaluations (README: 8 s for
+# conversations): without it the 2026-11-30 release got 502 "upstream LLM error" on rag and chat.
+# Pacing happens before each request's clock starts, so it is never counted as latency.
 name: northwind-live
 components:
   - {name: echo, plugin: echo, set: echo, target: "${ECHO_TARGET}", target_version: "${TARGET_SHA}", required: true}
-  - {name: rag, plugin: rag, set: rag/policies, target: "${RAG_TARGET}?profile=baseline", target_version: "${TARGET_SHA}", required: true}
+  - {name: rag, plugin: rag, set: rag/policies, target: "${RAG_TARGET}?profile=baseline&min_interval_s=4.5", target_version: "${TARGET_SHA}", required: true}
   - {name: ml, plugin: ml, set: ml/adult_test, target: "${ML_TARGET}?model=gbm", target_version: "${TARGET_SHA}", required: true}
-  - {name: chat, plugin: chat, set: chat/banking, target: "${CHAT_TARGET}/v1?model=northwind-faq&seed=none&timeout_s=300", target_version: "${TARGET_SHA}", required: true}
-  - {name: assistant, plugin: assistant, set: assistant/journeys, target: "${ASSISTANT_TARGET}/v1?model=northwind-assistant&seed=none&timeout_s=300", target_version: "${TARGET_SHA}", required: true}
+  - {name: chat, plugin: chat, set: chat/banking, target: "${CHAT_TARGET}/v1?model=northwind-faq&seed=none&timeout_s=300&min_interval_s=8", target_version: "${TARGET_SHA}", required: true}
+  - {name: assistant, plugin: assistant, set: assistant/journeys, target: "${ASSISTANT_TARGET}/v1?model=northwind-assistant&seed=none&timeout_s=300&min_interval_s=8", target_version: "${TARGET_SHA}", required: true}

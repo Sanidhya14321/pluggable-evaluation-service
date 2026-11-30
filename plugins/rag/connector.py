@@ -7,7 +7,11 @@ request + response.
 Corpus awareness: if the target exposes GET /corpus (chunk → doc → title), the connector fetches
 it once per corpus hash and (a) names the documents behind each gold chunk, so miss reasons are
 in document terms for ANY corpus, and (b) raises when a case's gold ids do not exist in the
-target's corpus: a test set written for a different corpus is an error, not a silent 0."""
+target's corpus: a test set written for a different corpus is an error, not a silent 0.
+
+Pacing: ?min_interval_s=N (0–60) waits until N seconds have passed since the previous /ask to
+the same target, so a free-tier LLM quota behind the bot is not exceeded. It is not sent to
+the target, and the wait is not part of the measured latency."""
 
 import time
 from urllib.parse import parse_qs, urlsplit, urlunsplit
@@ -20,6 +24,21 @@ from plugins.rag import corpus
 REQUIRED = ("answer", "refused", "refusal_reason", "citations", "retrieved")
 _CORPUS: dict[str, dict | None] = {}  # base URL → /corpus payload (None: target has no /corpus)
 REQUIRED_HIT = ("chunk_id", "doc_id", "doc_title", "rank")
+_LAST_ASK: dict[str, float] = {}  # base URL → monotonic time of the last /ask (pacing)
+MAX_INTERVAL_S = 60.0
+
+
+def pace(base: str, params: dict[str, str], sleep=time.sleep) -> None:
+    """Pop min_interval_s from params and wait out the rest of that interval for this base."""
+    raw = params.pop("min_interval_s", None)
+    interval = float(raw) if raw not in (None, "") else 0.0
+    if not 0 <= interval <= MAX_INTERVAL_S:
+        raise ValueError(f"min_interval_s must be between 0 and {MAX_INTERVAL_S:g}, got {raw}")
+    if interval:
+        gap = interval - (time.monotonic() - _LAST_ASK.get(base, -1e9))
+        if gap > 0:
+            sleep(gap)
+    _LAST_ASK[base] = time.monotonic()
 
 
 def split_target(target: TargetConfig) -> tuple[str, dict[str, str]]:
@@ -92,6 +111,7 @@ class RagHttpConnector:
     def invoke(self, case: Case, target: TargetConfig) -> Observation:
         base, params = split_target(target)
         body = {"question": case.input["question"]}
+        pace(base, params)  # before the clock starts: pacing is not the bot's latency
         start = time.perf_counter()
         resp = httpx.post(
             f"{base}/ask",

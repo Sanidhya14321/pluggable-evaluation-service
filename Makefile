@@ -113,6 +113,13 @@ ml-fetch:                         # UCI Adult → .cache/raw (sha256-pinned)
 ml-data: ml-fetch                 # clean + split → .cache/ml/*.parquet + manifest.json
 	cd apps/ml_target && ../../$(PY) -m ml_target.data
 
+# ---- How accurate is the evaluator? (seeded fault injection; conformance/meta)
+meta-eval: ml-data                # rebuild conformance/meta/report.json
+	$(PY) -m conformance.meta.report
+
+meta-eval-check: ml-data          # CI: the committed report must rebuild byte-identically
+	$(PY) -m conformance.meta.report --check
+
 ml-train:                         # gbm + logreg → apps/ml_target/models/ (train/valid only)
 	cd apps/ml_target && ../../$(PY) -m ml_target.train
 

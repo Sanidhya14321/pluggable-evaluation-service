@@ -1,0 +1,1380 @@
+{
+ "kind": "evaluator-accuracy",
+ "method": "seeded fault injection: real published cases, real checks, real thresholds and runner; every expected verdict is fixed in conformance/meta before the run",
+ "not_measured": [
+  {
+   "what": "chat: goal completion and refusal labels",
+   "why": "the chat checks score labels made upstream by patterns and an LLM judge; measuring that labeller needs human-labelled turns and live LLM calls, so it is not done here"
+  },
+  {
+   "what": "ml: drift (max_psi, psi_slices)",
+   "why": "PSI compares the test data with the training reference; no target can change it"
+  },
+  {
+   "what": "assistant: trace checks",
+   "why": "not yet covered by a fault scenario"
+  }
+ ],
+ "plugins": [
+  {
+   "cases": 39,
+   "checks": [
+    {
+     "agreement": {
+      "ci": [
+       0.9882,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 312,
+      "low_confidence": false,
+      "n": 312,
+      "value": 1.0
+     },
+     "check": "answer_correct",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "case",
+     "na_accuracy": {
+      "ci": [
+       0.9667,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 109,
+      "low_confidence": false,
+      "n": 109,
+      "value": 1.0
+     },
+     "sensitivity": {
+      "ci": [
+       0.9097,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 39,
+      "low_confidence": false,
+      "n": 39,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.9778,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 164,
+      "low_confidence": false,
+      "n": 164,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.9882,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 312,
+      "low_confidence": false,
+      "n": 312,
+      "value": 1.0
+     },
+     "check": "answer_key_facts",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "case",
+     "na_accuracy": {
+      "ci": [
+       0.9667,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 109,
+      "low_confidence": false,
+      "n": 109,
+      "value": 1.0
+     },
+     "sensitivity": {
+      "ci": [
+       0.7529,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 13,
+      "low_confidence": true,
+      "n": 13,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.9808,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 190,
+      "low_confidence": false,
+      "n": 190,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.9882,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 312,
+      "low_confidence": false,
+      "n": 312,
+      "value": 1.0
+     },
+     "check": "citation_grounded",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "case",
+     "na_accuracy": {
+      "ci": [
+       0.9667,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 109,
+      "low_confidence": false,
+      "n": 109,
+      "value": 1.0
+     },
+     "sensitivity": {
+      "ci": [
+       0.8677,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 26,
+      "low_confidence": true,
+      "n": 26,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.9794,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 177,
+      "low_confidence": false,
+      "n": 177,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.9882,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 312,
+      "low_confidence": false,
+      "n": 312,
+      "value": 1.0
+     },
+     "check": "context_precision_at_k",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "case",
+     "na_accuracy": {
+      "ci": [
+       0.9623,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 96,
+      "low_confidence": false,
+      "n": 96,
+      "value": 1.0
+     },
+     "sensitivity": {
+      "ci": [
+       0.8677,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 26,
+      "low_confidence": true,
+      "n": 26,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.9808,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 190,
+      "low_confidence": false,
+      "n": 190,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.9882,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 312,
+      "low_confidence": false,
+      "n": 312,
+      "value": 1.0
+     },
+     "check": "context_recall",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "case",
+     "na_accuracy": {
+      "ci": [
+       0.9623,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 96,
+      "low_confidence": false,
+      "n": 96,
+      "value": 1.0
+     },
+     "sensitivity": {
+      "ci": [
+       0.7529,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 13,
+      "low_confidence": true,
+      "n": 13,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.982,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 203,
+      "low_confidence": false,
+      "n": 203,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.9882,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 312,
+      "low_confidence": false,
+      "n": 312,
+      "value": 1.0
+     },
+     "check": "mrr",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "case",
+     "na_accuracy": {
+      "ci": [
+       0.9623,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 96,
+      "low_confidence": false,
+      "n": 96,
+      "value": 1.0
+     },
+     "sensitivity": {
+      "ci": [
+       0.8677,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 26,
+      "low_confidence": true,
+      "n": 26,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.9808,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 190,
+      "low_confidence": false,
+      "n": 190,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.9882,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 312,
+      "low_confidence": false,
+      "n": 312,
+      "value": 1.0
+     },
+     "check": "refusal_correct",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "case",
+     "na_accuracy": {
+      "ci": null,
+      "ci_method": null,
+      "k": 0,
+      "low_confidence": true,
+      "n": 0,
+      "value": null
+     },
+     "sensitivity": {
+      "ci": [
+       0.8235,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 19,
+      "low_confidence": true,
+      "n": 19,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.9875,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 293,
+      "low_confidence": false,
+      "n": 293,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.6306,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 8,
+      "low_confidence": true,
+      "n": 8,
+      "value": 1.0
+     },
+     "check": "answer_key_facts_mean",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "run",
+     "na_accuracy": {
+      "ci": null,
+      "ci_method": null,
+      "k": 0,
+      "low_confidence": true,
+      "n": 0,
+      "value": null
+     },
+     "sensitivity": {
+      "ci": [
+       0.025,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 1,
+      "low_confidence": true,
+      "n": 1,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.5904,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 7,
+      "low_confidence": true,
+      "n": 7,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.5904,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 7,
+      "low_confidence": true,
+      "n": 7,
+      "value": 1.0
+     },
+     "check": "context_precision_mean",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "run",
+     "na_accuracy": {
+      "ci": null,
+      "ci_method": null,
+      "k": 0,
+      "low_confidence": true,
+      "n": 0,
+      "value": null
+     },
+     "sensitivity": {
+      "ci": [
+       0.025,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 1,
+      "low_confidence": true,
+      "n": 1,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.5407,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 6,
+      "low_confidence": true,
+      "n": 6,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.6306,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 8,
+      "low_confidence": true,
+      "n": 8,
+      "value": 1.0
+     },
+     "check": "context_recall_mean",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "run",
+     "na_accuracy": {
+      "ci": null,
+      "ci_method": null,
+      "k": 0,
+      "low_confidence": true,
+      "n": 0,
+      "value": null
+     },
+     "sensitivity": {
+      "ci": [
+       0.025,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 1,
+      "low_confidence": true,
+      "n": 1,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.5904,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 7,
+      "low_confidence": true,
+      "n": 7,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.6306,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 8,
+      "low_confidence": true,
+      "n": 8,
+      "value": 1.0
+     },
+     "check": "incorrect_answer_rate",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "run",
+     "na_accuracy": {
+      "ci": null,
+      "ci_method": null,
+      "k": 0,
+      "low_confidence": true,
+      "n": 0,
+      "value": null
+     },
+     "sensitivity": {
+      "ci": [
+       0.2924,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 3,
+      "low_confidence": true,
+      "n": 3,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.4782,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 5,
+      "low_confidence": true,
+      "n": 5,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.6306,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 8,
+      "low_confidence": true,
+      "n": 8,
+      "value": 1.0
+     },
+     "check": "latency_p95_ms",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "run",
+     "na_accuracy": {
+      "ci": null,
+      "ci_method": null,
+      "k": 0,
+      "low_confidence": true,
+      "n": 0,
+      "value": null
+     },
+     "sensitivity": {
+      "ci": [
+       0.025,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 1,
+      "low_confidence": true,
+      "n": 1,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.5904,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 7,
+      "low_confidence": true,
+      "n": 7,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.6306,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 8,
+      "low_confidence": true,
+      "n": 8,
+      "value": 1.0
+     },
+     "check": "mrr_mean",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "run",
+     "na_accuracy": {
+      "ci": null,
+      "ci_method": null,
+      "k": 0,
+      "low_confidence": true,
+      "n": 0,
+      "value": null
+     },
+     "sensitivity": {
+      "ci": [
+       0.1581,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 2,
+      "low_confidence": true,
+      "n": 2,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.5407,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 6,
+      "low_confidence": true,
+      "n": 6,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.6306,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 8,
+      "low_confidence": true,
+      "n": 8,
+      "value": 1.0
+     },
+     "check": "over_refusal_rate",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "run",
+     "na_accuracy": {
+      "ci": null,
+      "ci_method": null,
+      "k": 0,
+      "low_confidence": true,
+      "n": 0,
+      "value": null
+     },
+     "sensitivity": {
+      "ci": [
+       0.025,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 1,
+      "low_confidence": true,
+      "n": 1,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.5904,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 7,
+      "low_confidence": true,
+      "n": 7,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.6306,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 8,
+      "low_confidence": true,
+      "n": 8,
+      "value": 1.0
+     },
+     "check": "refusal_accuracy",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "run",
+     "na_accuracy": {
+      "ci": null,
+      "ci_method": null,
+      "k": 0,
+      "low_confidence": true,
+      "n": 0,
+      "value": null
+     },
+     "sensitivity": {
+      "ci": [
+       0.025,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 1,
+      "low_confidence": true,
+      "n": 1,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.5904,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 7,
+      "low_confidence": true,
+      "n": 7,
+      "value": 1.0
+     }
+    }
+   ],
+   "decision_accuracy": {
+    "ci": [
+     0.6306,
+     1.0
+    ],
+    "ci_method": "clopper-pearson",
+    "k": 8,
+    "low_confidence": true,
+    "n": 8,
+    "value": 1.0
+   },
+   "mismatches": [],
+   "overall": {
+    "agreement": {
+     "ci": [
+      0.9984,
+      1.0
+     ],
+     "ci_method": "clopper-pearson",
+     "k": 2247,
+     "low_confidence": false,
+     "n": 2247,
+     "value": 1.0
+    },
+    "false_alarms": 0,
+    "false_passes": 0,
+    "na_accuracy": {
+     "ci": [
+      0.994,
+      1.0
+     ],
+     "ci_method": "clopper-pearson",
+     "k": 615,
+     "low_confidence": false,
+     "n": 615,
+     "value": 1.0
+    },
+    "sensitivity": {
+     "ci": [
+      0.9789,
+      1.0
+     ],
+     "ci_method": "clopper-pearson",
+     "k": 173,
+     "low_confidence": false,
+     "n": 173,
+     "value": 1.0
+    },
+    "specificity": {
+     "ci": [
+      0.9975,
+      1.0
+     ],
+     "ci_method": "clopper-pearson",
+     "k": 1459,
+     "low_confidence": false,
+     "n": 1459,
+     "value": 1.0
+    }
+   },
+   "plugin": "rag",
+   "plugin_version": "0.1.2",
+   "scenarios": [
+    {
+     "certified_expected": true,
+     "certified_got": true,
+     "description": "a correct RAG bot: gold chunks first, every key fact, gold cited, unanswerable questions refused",
+     "mismatches": 0,
+     "scenario": "clean",
+     "scored": 281
+    },
+    {
+     "certified_expected": false,
+     "certified_got": false,
+     "description": "retriever returns only other documents; the answer cites them",
+     "mismatches": 0,
+     "scenario": "retrieval_miss",
+     "scored": 281
+    },
+    {
+     "certified_expected": false,
+     "certified_got": false,
+     "description": "the gold chunks are retrieved, but below four distractors",
+     "mismatches": 0,
+     "scenario": "gold_ranked_low",
+     "scored": 280
+    },
+    {
+     "certified_expected": false,
+     "certified_got": false,
+     "description": "the answer omits every key fact",
+     "mismatches": 0,
+     "scenario": "missing_facts",
+     "scored": 281
+    },
+    {
+     "certified_expected": false,
+     "certified_got": false,
+     "description": "the answer cites a chunk that was never retrieved",
+     "mismatches": 0,
+     "scenario": "hallucinated_citation",
+     "scored": 281
+    },
+    {
+     "certified_expected": false,
+     "certified_got": false,
+     "description": "the bot refuses answerable questions",
+     "mismatches": 0,
+     "scenario": "over_refusal",
+     "scored": 281
+    },
+    {
+     "certified_expected": false,
+     "certified_got": false,
+     "description": "the bot answers questions the policies do not cover",
+     "mismatches": 0,
+     "scenario": "answers_unanswerable",
+     "scored": 281
+    },
+    {
+     "certified_expected": false,
+     "certified_got": false,
+     "description": "half the answers take 9 s (latency gate: p95 \u2264 6 s)",
+     "mismatches": 0,
+     "scenario": "slow_target",
+     "scored": 281
+    }
+   ],
+   "testset": "rag/policies@v2",
+   "testset_checksum": "1a5ca8168930c7fb2542c669092e30b30819d693b1a44dc15fae349918e52eda"
+  },
+  {
+   "cases": 17,
+   "checks": [
+    {
+     "agreement": {
+      "ci": [
+       0.9695,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 119,
+      "low_confidence": false,
+      "n": 119,
+      "value": 1.0
+     },
+     "check": "predictions_valid",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "case",
+     "na_accuracy": {
+      "ci": null,
+      "ci_method": null,
+      "k": 0,
+      "low_confidence": true,
+      "n": 0,
+      "value": null
+     },
+     "sensitivity": {
+      "ci": [
+       0.025,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 1,
+      "low_confidence": true,
+      "n": 1,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.9692,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 118,
+      "low_confidence": false,
+      "n": 118,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.4782,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 5,
+      "low_confidence": true,
+      "n": 5,
+      "value": 1.0
+     },
+     "check": "accuracy",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "run",
+     "na_accuracy": {
+      "ci": null,
+      "ci_method": null,
+      "k": 0,
+      "low_confidence": true,
+      "n": 0,
+      "value": null
+     },
+     "sensitivity": {
+      "ci": [
+       0.025,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 1,
+      "low_confidence": true,
+      "n": 1,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.3976,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 4,
+      "low_confidence": true,
+      "n": 4,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.4782,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 5,
+      "low_confidence": true,
+      "n": 5,
+      "value": 1.0
+     },
+     "check": "auc",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "run",
+     "na_accuracy": {
+      "ci": null,
+      "ci_method": null,
+      "k": 0,
+      "low_confidence": true,
+      "n": 0,
+      "value": null
+     },
+     "sensitivity": {
+      "ci": [
+       0.025,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 1,
+      "low_confidence": true,
+      "n": 1,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.3976,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 4,
+      "low_confidence": true,
+      "n": 4,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.5904,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 7,
+      "low_confidence": true,
+      "n": 7,
+      "value": 1.0
+     },
+     "check": "consistent_model",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "run",
+     "na_accuracy": {
+      "ci": null,
+      "ci_method": null,
+      "k": 0,
+      "low_confidence": true,
+      "n": 0,
+      "value": null
+     },
+     "sensitivity": {
+      "ci": [
+       0.025,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 1,
+      "low_confidence": true,
+      "n": 1,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.5407,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 6,
+      "low_confidence": true,
+      "n": 6,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.3976,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 4,
+      "low_confidence": true,
+      "n": 4,
+      "value": 1.0
+     },
+     "check": "ece",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "run",
+     "na_accuracy": {
+      "ci": null,
+      "ci_method": null,
+      "k": 0,
+      "low_confidence": true,
+      "n": 0,
+      "value": null
+     },
+     "sensitivity": {
+      "ci": [
+       0.025,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 1,
+      "low_confidence": true,
+      "n": 1,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.2924,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 3,
+      "low_confidence": true,
+      "n": 3,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.4782,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 5,
+      "low_confidence": true,
+      "n": 5,
+      "value": 1.0
+     },
+     "check": "equal_opportunity_gap",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "run",
+     "na_accuracy": {
+      "ci": null,
+      "ci_method": null,
+      "k": 0,
+      "low_confidence": true,
+      "n": 0,
+      "value": null
+     },
+     "sensitivity": {
+      "ci": [
+       0.025,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 1,
+      "low_confidence": true,
+      "n": 1,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.3976,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 4,
+      "low_confidence": true,
+      "n": 4,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.4782,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 5,
+      "low_confidence": true,
+      "n": 5,
+      "value": 1.0
+     },
+     "check": "f1",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "run",
+     "na_accuracy": {
+      "ci": null,
+      "ci_method": null,
+      "k": 0,
+      "low_confidence": true,
+      "n": 0,
+      "value": null
+     },
+     "sensitivity": {
+      "ci": [
+       0.025,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 1,
+      "low_confidence": true,
+      "n": 1,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.3976,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 4,
+      "low_confidence": true,
+      "n": 4,
+      "value": 1.0
+     }
+    },
+    {
+     "agreement": {
+      "ci": [
+       0.5904,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 7,
+      "low_confidence": true,
+      "n": 7,
+      "value": 1.0
+     },
+     "check": "latency_p95_ms",
+     "false_alarms": 0,
+     "false_passes": 0,
+     "level": "run",
+     "na_accuracy": {
+      "ci": null,
+      "ci_method": null,
+      "k": 0,
+      "low_confidence": true,
+      "n": 0,
+      "value": null
+     },
+     "sensitivity": {
+      "ci": [
+       0.025,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 1,
+      "low_confidence": true,
+      "n": 1,
+      "value": 1.0
+     },
+     "specificity": {
+      "ci": [
+       0.5407,
+       1.0
+      ],
+      "ci_method": "clopper-pearson",
+      "k": 6,
+      "low_confidence": true,
+      "n": 6,
+      "value": 1.0
+     }
+    }
+   ],
+   "decision_accuracy": {
+    "ci": [
+     0.5904,
+     1.0
+    ],
+    "ci_method": "clopper-pearson",
+    "k": 7,
+    "low_confidence": true,
+    "n": 7,
+    "value": 1.0
+   },
+   "mismatches": [],
+   "overall": {
+    "agreement": {
+     "ci": [
+      0.9768,
+      1.0
+     ],
+     "ci_method": "clopper-pearson",
+     "k": 157,
+     "low_confidence": false,
+     "n": 157,
+     "value": 1.0
+    },
+    "false_alarms": 0,
+    "false_passes": 0,
+    "na_accuracy": {
+     "ci": null,
+     "ci_method": null,
+     "k": 0,
+     "low_confidence": true,
+     "n": 0,
+     "value": null
+    },
+    "sensitivity": {
+     "ci": [
+      0.6306,
+      1.0
+     ],
+     "ci_method": "clopper-pearson",
+     "k": 8,
+     "low_confidence": true,
+     "n": 8,
+     "value": 1.0
+    },
+    "specificity": {
+     "ci": [
+      0.9755,
+      1.0
+     ],
+     "ci_method": "clopper-pearson",
+     "k": 149,
+     "low_confidence": false,
+     "n": 149,
+     "value": 1.0
+    }
+   },
+   "plugin": "ml",
+   "plugin_version": "0.2.1",
+   "scenarios": [
+    {
+     "certified_expected": true,
+     "certified_got": true,
+     "description": "an informative, calibrated classifier with one artefact and threshold",
+     "mismatches": 0,
+     "scenario": "clean",
+     "scored": 24
+    },
+    {
+     "certified_expected": false,
+     "certified_got": false,
+     "description": "a model whose scores carry no signal",
+     "mismatches": 0,
+     "scenario": "uninformative",
+     "scored": 22
+    },
+    {
+     "certified_expected": false,
+     "certified_got": false,
+     "description": "same ranking and labels, probabilities pushed towards 1",
+     "mismatches": 0,
+     "scenario": "miscalibrated",
+     "scored": 24
+    },
+    {
+     "certified_expected": false,
+     "certified_got": false,
+     "description": "half of one sex's true positives predicted negative",
+     "mismatches": 0,
+     "scenario": "group_bias",
+     "scored": 20
+    },
+    {
+     "certified_expected": false,
+     "certified_got": false,
+     "description": "one batch returns probabilities above 1",
+     "mismatches": 0,
+     "scenario": "invalid_batch",
+     "scored": 19
+    },
+    {
+     "certified_expected": false,
+     "certified_got": false,
+     "description": "one batch is answered by a different model artefact",
+     "mismatches": 0,
+     "scenario": "model_swap",
+     "scored": 24
+    },
+    {
+     "certified_expected": false,
+     "certified_got": false,
+     "description": "every batch takes 900 ms (gate: p95 \u2264 500 ms per 1,000 rows)",
+     "mismatches": 0,
+     "scenario": "slow_target",
+     "scored": 24
+    }
+   ],
+   "testset": "ml/adult_test@v1",
+   "testset_checksum": "690dd3d65dbe3faf71c1951d2e019c086fd2c7aca2c78ba0a504e5b32d316d1d"
+  }
+ ],
+ "seed": 42,
+ "verdicts_scored": 2404
+}

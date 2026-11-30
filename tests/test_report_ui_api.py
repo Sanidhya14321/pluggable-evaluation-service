@@ -155,7 +155,15 @@ def test_review_and_publish_need_the_reviewer_role(client):
 
 
 def test_check_view_has_threshold_and_failing_context(client):
-    run = client.post("/runs", json={"plugin": "fake", "set": "grp/s@1", "target": "http://stub"})
+    run = client.post(
+        "/runs",
+        json={
+            "plugin": "fake",
+            "set": "grp/s@1",
+            "target": "http://stub",
+            "target_version": "stub@1",
+        },
+    )
     run_id = run.json()["run"]["id"]
     chk = client.get(f"/runs/{run_id}/checks/x_positive").json()
     assert chk["threshold"] == {"min_pass_rate": 1.0}
@@ -169,7 +177,15 @@ def test_check_view_has_threshold_and_failing_context(client):
 def test_latency_check_carries_its_distribution(client, tmp_path):
     cfg = tmp_path / "configs" / "fake.yaml"
     cfg.write_text(cfg.read_text() + "  latency_p95_ms:\n    max: 1000000\n")
-    run = client.post("/runs", json={"plugin": "fake", "set": "grp/s@1", "target": "http://stub"})
+    run = client.post(
+        "/runs",
+        json={
+            "plugin": "fake",
+            "set": "grp/s@1",
+            "target": "http://stub",
+            "target_version": "stub@1",
+        },
+    )
     chk = client.get(f"/runs/{run.json()['run']['id']}/checks/latency_p95_ms").json()
     dist = chk["data"]["distribution"]
     assert dist["unit"] == "ms" and dist["samples"] == sorted(dist["samples"])

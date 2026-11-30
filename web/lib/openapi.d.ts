@@ -573,6 +573,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/meta/evaluator": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Evaluator
+         * @description Per plugin: decision accuracy, and per check sensitivity / specificity / N/A
+         *     correctness with 95% CIs; plus what the benchmark does not measure.
+         */
+        get: operations["evaluator_meta_evaluator_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -651,7 +672,7 @@ export interface components {
             /** Target */
             target: string;
             /** Target Version */
-            target_version?: string | null;
+            target_version: string;
             /** Seed */
             seed?: number | null;
         };
@@ -1841,6 +1862,39 @@ export interface operations {
         };
     };
     quality_flaky_quality_flaky_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evaluator_meta_evaluator_get: {
         parameters: {
             query?: never;
             header?: {

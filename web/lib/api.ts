@@ -101,6 +101,7 @@ export const api = {
   releaseHistory: () => call(client.GET("/history/releases"), S.ReleaseHistory, "release history"),
   qualitySummary: () => call(client.GET("/quality/summary"), S.QualitySummary, "test-suite history"),
   qualityFlaky: () => call(client.GET("/quality/flaky"), S.QualityFlaky, "flaky tests"),
+  evaluatorAccuracy: () => call(client.GET("/meta/evaluator"), S.MetaLatest, "evaluator accuracy", { report: null }),
   conformanceRule: (id: string) =>
     call(
       client.GET("/conformance/rules/{rule_id}", { params: { path: { rule_id: id } } }),

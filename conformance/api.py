@@ -94,3 +94,24 @@ def history_router(eng: Engine) -> APIRouter:
             return {"tests": []}
 
     return r
+
+
+def meta_router(eng: Engine) -> APIRouter:
+    """How accurate the evaluator is: the committed fault-injection report (conformance/meta),
+    rebuilt byte-identically by `python -m conformance.meta.report --check` in CI."""
+    import json
+
+    from conformance.meta.report import OUT
+
+    r = APIRouter(prefix="/meta", tags=["meta"])
+
+    @r.get("/evaluator")
+    def evaluator() -> dict[str, Any]:
+        """Per plugin: decision accuracy, and per check sensitivity / specificity / N/A
+        correctness with 95% CIs; plus what the benchmark does not measure."""
+        try:
+            return {"report": json.loads(OUT.read_text())}
+        except FileNotFoundError:
+            return {"report": None}
+
+    return r

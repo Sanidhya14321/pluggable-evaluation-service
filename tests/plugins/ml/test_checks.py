@@ -194,7 +194,7 @@ def test_connector_never_sends_label_or_id_and_checks_counts(tmp_path, monkeypat
         body = {"model": "gbm", "model_sha256": "abc", "threshold": 0.5, "predictions": preds}
         return httpx.Response(200, json=body, request=httpx.Request("POST", url))
 
-    monkeypatch.setattr(httpx, "post", post)
+    monkeypatch.setattr(connector, "post", post)
     o = connector.MlHttpConnector().invoke(case, TargetConfig(url="http://ml:8002?model=gbm"))
     assert sent["url"] == "http://ml:8002/predict" and sent["params"] == {"model": "gbm"}
     assert all("y" not in r and "row_id" not in r for r in sent["rows"])
@@ -206,7 +206,7 @@ def test_connector_never_sends_label_or_id_and_checks_counts(tmp_path, monkeypat
                 "predictions": [{"proba": 0.2, "label": 0}]}  # fmt: skip
         return httpx.Response(200, json=body, request=httpx.Request("POST", url))
 
-    monkeypatch.setattr(httpx, "post", short)
+    monkeypatch.setattr(connector, "post", short)
     with pytest.raises(ValueError, match="sent 10 rows, got 1"):
         connector.MlHttpConnector().invoke(case, TargetConfig(url="http://ml:8002?model=gbm"))
 
@@ -221,7 +221,7 @@ def test_target_that_reorders_predictions_is_caught(tmp_path, monkeypatch):
         body = {"model": "gbm", "model_sha256": "abc", "threshold": 0.5, "predictions": preds}
         return httpx.Response(200, json=body, request=httpx.Request("POST", url))
 
-    monkeypatch.setattr(httpx, "post", shuffled)
+    monkeypatch.setattr(connector, "post", shuffled)
     obs = [connector.MlHttpConnector().invoke(c, TargetConfig(url="http://ml")) for c in cases]
     with pytest.raises(ValueError, match="not aligned"):
         checks.accuracy.evaluate(cases, obs, ctx("accuracy", {"min": 0.5}))
@@ -235,7 +235,7 @@ def test_target_that_does_not_echo_ids_is_refused(tmp_path, monkeypatch):
         body = {"model": "gbm", "model_sha256": "abc", "threshold": 0.5, "predictions": preds}
         return httpx.Response(200, json=body, request=httpx.Request("POST", url))
 
-    monkeypatch.setattr(httpx, "post", no_ids)
+    monkeypatch.setattr(connector, "post", no_ids)
     with pytest.raises(ValueError, match="did not echo row ids"):
         connector.MlHttpConnector().invoke(case, TargetConfig(url="http://ml"))
 

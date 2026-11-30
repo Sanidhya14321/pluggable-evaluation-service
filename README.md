@@ -547,6 +547,28 @@ conformance diff conformance/reports/A.json conformance/reports/B.json
 - **CI:** `.github/workflows/conformance.yml` runs on every push to main (compose stack) and
   nightly (live).
 - **Live API:** checks against the live API need `CONFORMANCE_API_KEY`, a read key.
+- **Local stack in CI:** the push job certifies `releases/local-echo.yaml` in the fresh compose
+  stack first, so `/runs` and `/releases` are checked against real content.
+- **Evidence in the deployed DB:** the `run` / `db` rules read the database the job is given.
+  Copy end-to-end runs made locally into it with
+  `python deploy/neon/sync_runs.py --source sqlite:///evalcore.db --dest "$URL"` (dry run;
+  add `--apply`). It only inserts missing rows and never updates or deletes existing ones.
+
+## Evaluate your own model (`/evaluate`)
+Sign in with the runner role, pick the application type and a published test set, and give
+your endpoint's URL and version. The same checks and thresholds that certify the three
+applications then judge it, and the verdict links to the usual two-click report. The target's
+host must be on `EVAL_TARGET_ALLOWLIST`. `POST /runs` now requires `target_version`.
+
+## How accurate is the evaluator? (`make meta-eval`)
+The home page shows the evaluator's own accuracy, from a seeded fault-injection benchmark
+(`conformance/meta`). Synthetic targets answer the real published cases (RAG and ML) correctly
+or with one known defect: a missed retrieval, an unanswerable question answered, a
+miscalibrated or biased model, an invalid batch, a model swapped mid-run, a slow target. The
+real checks then judge them. Per check: faults caught, clean verdicts kept, N/A where a check
+cannot apply, and certification decisions, each with k/n and a 95% CI. `make meta-eval-check`
+(CI) proves the committed report rebuilds byte-identically; `GET /meta/evaluator` serves it.
+What it does not measure (chat labels from the LLM judge, drift) is listed on the page.
 
 ## Evaluation and test-suite history
 - **Evaluation history:** `certify.yml` certifies the live release after every deploy and

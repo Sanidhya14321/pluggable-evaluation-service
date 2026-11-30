@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { EvaluatorAccuracy } from "@/components/evaluator-accuracy";
 import { HowToUse, KnowledgeGrid, TargetsAndScores, TestHealth } from "@/components/home-sections";
 import { LiveStrip, OptionCards, RunFlow, latestRelease } from "@/components/landing";
 import { Button, Skeleton } from "@/components/ui/primitives";
@@ -38,6 +39,7 @@ export default function Home() {
             <Suspense fallback={<Skeleton className="h-10 w-64 max-w-full" />}>
               <FailingCaseLink />
             </Suspense>
+            <Button asChild><Link href="/evaluate" className="no-underline">Evaluate your model</Link></Button>
             <Button asChild><Link href="/playground" className="no-underline">Try the assistant</Link></Button>
           </div>
           <Link href="/about#access" className="w-fit text-sm font-semibold">Demo access</Link>
@@ -63,6 +65,13 @@ export default function Home() {
         <h2 id="targets" className="home-section-heading">Targets and latest scores</h2>
         <Suspense fallback={<Skeleton className="h-72 w-full" />}>
           <TargetsAndScores />
+        </Suspense>
+      </section>
+
+      <section aria-labelledby="accuracy" className="grid gap-4 sm:gap-6">
+        <h2 id="accuracy" className="home-section-heading">How accurate is the evaluator?</h2>
+        <Suspense fallback={<Skeleton className="h-72 w-full" />}>
+          <EvaluatorAccuracy />
         </Suspense>
       </section>
 

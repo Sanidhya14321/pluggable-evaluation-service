@@ -1,0 +1,7 @@
+# Smoke release for the local docker-compose stack (CI conformance, push to main): one
+# required echo component against the echo-target container. It stores one release and one
+# run in the fresh stack's database, so the API's /runs and /releases have real content to
+# check. It is not evidence about the three applications: those runs live in the deployed DB.
+name: local-echo-smoke
+components:
+  - {name: echo, plugin: echo, set: echo, target: "http://echo-target:8000", target_version: "echo_target@1.0.0", required: true}

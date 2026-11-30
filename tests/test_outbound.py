@@ -105,13 +105,27 @@ def api(stub_plugin_env, publish_set, tmp_path, allow_stub_targets):
     ["header=Authorization:Bearer%20sk-x", "api_key=sk-x", "token=abc", "secret=1", "key=abc"],
 )
 def test_api_refuses_credentials_in_target_urls(api, query):
-    r = api.post("/runs", json={"plugin": "fake", "set": "s", "target": f"http://stub?{query}"})
+    r = api.post(
+        "/runs",
+        json={
+            "plugin": "fake",
+            "set": "s",
+            "target": f"http://stub?{query}",
+            "target_version": "stub@1",
+        },
+    )
     assert r.status_code == 400 and "credential" in r.json()["detail"]
 
 
 def test_api_key_env_names_are_not_credentials(api):
     r = api.post(
-        "/runs", json={"plugin": "fake", "set": "s", "target": "http://stub?api_key_env=X"}
+        "/runs",
+        json={
+            "plugin": "fake",
+            "set": "s",
+            "target": "http://stub?api_key_env=X",
+            "target_version": "stub@1",
+        },
     )
     assert r.status_code == 201
 

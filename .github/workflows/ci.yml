@@ -28,6 +28,8 @@ jobs:
         run: make lint
       - name: Tests
         run: .venv/bin/python -m pytest --junitxml=reports/pytest.xml
+      - name: Evaluator-accuracy report is current (fault injection on the pinned data)
+        run: make meta-eval-check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -178,12 +180,16 @@ jobs:
           touch .env
           docker compose -f deploy/docker-compose.yml up -d --build evalcore-api echo-target
           curl -fsS --retry 40 --retry-all-errors --retry-delay 2 http://localhost:8000/health
+      - name: The evaluator can write its LLM caches (simulator, judge, core) as the app user
+        run: |
+          docker compose -f deploy/docker-compose.yml exec -T evalcore-api sh -ec \
+            'for d in llm llm-sim llm-judge; do mkdir -p ".cache/$d" && touch ".cache/$d/.w"; done; id -u'
       - name: Persist and read a real evaluation report
         run: |
           runner_key="$(docker compose -f deploy/docker-compose.yml exec -T evalcore-api \
             evalcore keys create --name compose-ci --role runner | tail -n 1)"
           echo "::add-mask::$runner_key"
-          result="$(curl -fsS -H "Authorization: Bearer $runner_key" -H 'Content-Type: application/json' -d             '{"plugin":"echo","set":"echo","target":"http://echo-target:8000"}'             http://localhost:8000/runs)"
+          result="$(curl -fsS -H "Authorization: Bearer $runner_key" -H 'Content-Type: application/json' -d             '{"plugin":"echo","set":"echo","target":"http://echo-target:8000","target_version":"echo_target@1.0.0"}'             http://localhost:8000/runs)"
           id="$(jq -er 'select(.certified == true) | .run.id' <<< "$result")"
           test "$(curl -fsS "http://localhost:8000/runs/$id" | jq -r '.run.id')" = "$id"
       - if: failure()

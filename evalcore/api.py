@@ -36,7 +36,9 @@ class RunRequest(BaseModel):
     plugin: Name
     set: Name  # NAME[@VERSION]
     target: str = Field(min_length=1, max_length=2000)
-    target_version: str | None = Field(default=None, max_length=200)
+    # Required here (CLAUDE.md rule 7): a run started over the API must record which build of
+    # the target it evaluated, or it cannot be reproduced or reused by a release.
+    target_version: str = Field(min_length=1, max_length=200)
     seed: int | None = Field(default=None, ge=0, le=2**32 - 1)
 
 
@@ -85,6 +87,7 @@ def check_target(url: str) -> None:
             "temperature",
             "max_tokens",
             "timeout_s",
+            "min_interval_s",  # a bounded pause between calls (free-tier LLM quotas); no URL
         }:
             raise ssrf.TargetNotAllowed("Target query is outside the deployment policy")
         if CREDENTIAL_PARAM.search(name) and not name.lower().endswith("_env"):
