@@ -180,6 +180,10 @@ jobs:
           touch .env
           docker compose -f deploy/docker-compose.yml up -d --build evalcore-api echo-target
           curl -fsS --retry 40 --retry-all-errors --retry-delay 2 http://localhost:8000/health
+      - name: The evaluator can write its LLM caches (simulator, judge, core) as the app user
+        run: |
+          docker compose -f deploy/docker-compose.yml exec -T evalcore-api sh -ec \
+            'for d in llm llm-sim llm-judge; do mkdir -p ".cache/$d" && touch ".cache/$d/.w"; done; id -u'
       - name: Persist and read a real evaluation report
         run: |
           runner_key="$(docker compose -f deploy/docker-compose.yml exec -T evalcore-api \

@@ -32,6 +32,10 @@ COPY web/templates ./web/templates
 COPY configs ./configs
 COPY --chown=10001:10001 testsets ./testsets
 COPY deploy/neon/migrate.py ./deploy/neon/migrate.py
+# The COPY of .cache/ml above created /app/.cache as root. The evaluator writes its LLM response
+# caches there at run time (.cache/llm, .cache/llm-sim, .cache/llm-judge), so the directory must
+# belong to the app user; the pinned ML data inside stays root-owned and read-only.
+RUN chown 10001:10001 /app/.cache
 USER app
 EXPOSE 8000
 CMD ["sh", "-c", "exec uvicorn evalcore.api:create_app --factory --host 0.0.0.0 --port ${PORT} --proxy-headers"]

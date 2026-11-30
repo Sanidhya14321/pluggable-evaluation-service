@@ -87,6 +87,7 @@ def check_target(url: str) -> None:
             "temperature",
             "max_tokens",
             "timeout_s",
+            "min_interval_s",  # a bounded pause between calls (free-tier LLM quotas); no URL
         }:
             raise ssrf.TargetNotAllowed("Target query is outside the deployment policy")
         if CREDENTIAL_PARAM.search(name) and not name.lower().endswith("_env"):
