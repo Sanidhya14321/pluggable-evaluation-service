@@ -6,7 +6,8 @@
  * estimate (framed as an estimate, not a decision), guardrail decisions and the trace id.
  */
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Bot, Send, ShieldAlert, ShieldCheck, User } from "lucide-react";
+import { Bot, LockKeyhole, LogIn, Send, ShieldAlert, ShieldCheck, User } from "lucide-react";
+import Link from "next/link";
 import { useId, useState } from "react";
 import { z } from "zod";
 
@@ -18,6 +19,21 @@ import { Button, Card, Skeleton, cx } from "./ui/primitives";
 
 type Msg = { role: "user" | "assistant"; content: string; trace_id?: string | null };
 
+class ChatError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+const EXAMPLES = [
+  "What does the travel policy say about hotel stays?",
+  "Am I likely in the higher income band? I'm 45, a manager, 50 hours a week.",
+  "Going back to the hotel answer: does that apply to international trips?",
+];
+
 const Estimate = z.object({ model: z.string(), model_sha256: z.string().optional(), proba: z.number(), threshold: z.number() });
 const Policy = z.object({ citations: z.array(z.string()) });
 
@@ -28,7 +44,7 @@ async function post(messages: Msg[], session: string | null) {
     body: JSON.stringify({ messages: messages.map(({ role, content }) => ({ role, content })), session_id: session }),
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((body as { error?: string }).error ?? `HTTP ${res.status}`);
+  if (!res.ok) throw new ChatError((body as { error?: string }).error ?? `HTTP ${res.status}`, res.status);
   return ChatReply.parse(body);
 }
 
@@ -121,7 +137,21 @@ function TracePanel({ id }: { id: string }) {
   );
 }
 
-export function Playground() {
+function SignInNotice() {
+  return (
+    <div className="flex flex-col items-start gap-2 rounded-md border border-border bg-muted p-3 text-sm sm:flex-row sm:items-center">
+      <LockKeyhole aria-hidden="true" className="size-4 shrink-0 text-muted-fg" />
+      <p className="flex-1">Sign in to chat: replies call a live LLM with a daily budget, so the playground is not anonymous.</p>
+      <Button asChild variant="primary">
+        <Link href="/signin?callbackUrl=%2Fplayground" className="text-bg no-underline">
+          <LogIn aria-hidden="true" className="size-4" /> Sign in
+        </Link>
+      </Button>
+    </div>
+  );
+}
+
+export function Playground({ signedIn }: { signedIn: boolean }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [session, setSession] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -149,7 +179,25 @@ export function Playground() {
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <Card className="flex min-h-96 flex-col gap-3">
         <ol className="flex flex-1 flex-col gap-3" aria-label="Conversation" aria-live="polite">
-          {msgs.length === 0 ? <li className="text-sm text-muted-fg">Ask about a policy, your card, or an income-band estimate.</li> : null}
+          {msgs.length === 0 ? (
+            <li className="flex flex-col gap-2 text-sm text-muted-fg">
+              <p>Ask about a policy, your card, or an income-band estimate. Try a multi-turn thread:</p>
+              <ul className="flex flex-col gap-1.5">
+                {EXAMPLES.map((x) => (
+                  <li key={x}>
+                    <button
+                      type="button"
+                      disabled={!signedIn}
+                      onClick={() => setDraft(x)}
+                      className="rounded-md border border-border bg-bg px-2.5 py-1.5 text-left text-fg hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {x}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ) : null}
           {msgs.map((m, i) => {
             const user = m.role === "user";
             const Icon = user ? User : Bot;
@@ -183,7 +231,8 @@ export function Playground() {
             </li>
           ) : null}
         </ol>
-        {send.isError ? (
+        {!signedIn || (send.error instanceof ChatError && send.error.status === 401) ? <SignInNotice /> : null}
+        {send.isError && !(send.error instanceof ChatError && send.error.status === 401) ? (
           <p role="alert" className="text-sm text-fail-fg">
             {send.error.message}{" "}
             <Button variant="ghost" onClick={() => send.mutate(msgs)}>
@@ -204,6 +253,7 @@ export function Playground() {
           <textarea
             id={inputId}
             value={draft}
+            disabled={!signedIn}
             maxLength={4000}
             rows={2}
             onChange={(e) => setDraft(e.target.value)}
@@ -213,10 +263,10 @@ export function Playground() {
                 submit();
               }
             }}
-            className="min-w-0 flex-1 rounded-md border border-border bg-bg p-2 text-sm"
-            placeholder="Type a message (Enter to send, Shift+Enter for a new line)"
+            className="min-w-0 flex-1 rounded-md border border-border bg-bg p-2 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+            placeholder={signedIn ? "Type a message (Enter to send, Shift+Enter for a new line)" : "Sign in to send a message"}
           />
-          <Button type="submit" variant="primary" disabled={send.isPending || !draft.trim()} aria-label="Send">
+          <Button type="submit" variant="primary" disabled={!signedIn || send.isPending || !draft.trim()} aria-label="Send">
             <Send aria-hidden="true" className="size-4" />
           </Button>
         </form>

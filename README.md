@@ -22,7 +22,10 @@ All three options, built in order **core → A (RAG) → C (ML) → B (Chat)**.
 
 ## Deployment endpoints
 
-The endpoints below are deployed. Reviewer sign-in and release certification are tracked separately.
+The endpoints below are deployed. Reports are readable without an account; reviewing, publishing,
+starting runs and the playground need GitHub sign-in with a role (see
+[Security, sign-in and roles](#security-sign-in-and-roles)). Target endpoints other than `/health`
+require the internal service key.
 
 | Service | Address |
 |---|---|
@@ -484,9 +487,10 @@ The threat model, the final state of every control and the scan results are in
   | runner | start runs |
   | admin | everything, plus API keys and the audit log |
 
-  Reading needs sign-in in production (`EVAL_PUBLIC_READ=0` in render.yaml): any signed-in
-  GitHub account is a viewer. Locally the default is public read (`EVAL_PUBLIC_READ=1`). Every
-  write checks the role on the server.
+  Reports are public for the demo (`EVAL_PUBLIC_READ=1`, set in `render.yaml`). Every write
+  checks the role on the server. Any other GitHub user who signs in is a viewer; to review,
+  publish or start runs, ask for your GitHub login to be added to `EVAL_REVIEWERS`,
+  `EVAL_RUNNERS` or `EVAL_ADMINS` on Render.
 - **Sign-in setup (GitHub):**
   1. Create a GitHub OAuth app with callback `https://<frontend>/api/auth/callback/github`.
   2. On Vercel, set `AUTH_SECRET` (`npx auth secret`), `AUTH_GITHUB_ID`,

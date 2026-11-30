@@ -15,7 +15,7 @@ services:
       - key: EVAL_SEED
         value: "42"
       - key: EVAL_PUBLIC_READ
-        value: "0"
+        value: "1"                # reports are public for the demo; every write still needs a role
       - key: TRUST_PROXY
         value: "1"
       - key: DATABASE_URL
@@ -37,6 +37,8 @@ services:
       - key: EVAL_ADMINS
         sync: false
       - key: EVAL_REVIEWERS
+        sync: false
+      - key: EVAL_RUNNERS
         sync: false
       - key: LLM_BASE_URL
         sync: false

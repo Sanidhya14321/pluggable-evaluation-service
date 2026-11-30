@@ -31,7 +31,7 @@ export default function About() {
         </ul>
         <h2 id="access">Demo access</h2>
         <ul>
-          <li><strong>Reading:</strong> sign in with GitHub (top right). Any signed-in GitHub account is a viewer and can read reports, releases, runs, history and conformance; the production API does not serve them anonymously. Then start at the <Link href="/dashboard">dashboard</Link>.</li>
+          <li><strong>Reading:</strong> reports, releases, runs, history and conformance are public for the demo (<code>EVAL_PUBLIC_READ=1</code>); every write still needs a role. Start at the <Link href="/dashboard">dashboard</Link>.</li>
           <li><strong>Reviewing and publishing test sets:</strong> evalcore grants the reviewer, runner or admin role only to GitHub logins in its configuration. Ask the maintainer to add yours.</li>
           <li><strong>The assistant:</strong> the <Link href="/playground">playground</Link> works for any signed-in GitHub account. It is rate limited per user and per IP, and has a daily LLM token budget.</li>
           <li><strong>Code and docs:</strong> <a href={REPO}>{REPO.replace("https://", "")}</a>: README, docs/TECHNICAL.md, docs/ARCHITECTURE.md, AI_LOG.md.</li>
