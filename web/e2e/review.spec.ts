@@ -54,6 +54,7 @@ test("the review queue blocks publishing until every case is reviewed", async ({
 
   await page.goto(`${QUEUE}?case=e2e-unreviewed`);
   await expect(page.getByText("LLM-drafted")).toBeVisible();
+  await page.waitForLoadState("networkidle"); // hydrated: the shortcut handler is attached (CI is slower)
   await page.keyboard.press("a"); // approve via the keyboard shortcut
   await expect(page.getByRole("status").filter({ hasText: "Approved e2e-unreviewed" })).toBeVisible();
   await page.reload();
