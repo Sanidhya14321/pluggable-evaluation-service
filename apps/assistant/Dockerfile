@@ -12,8 +12,9 @@ ARG GIT_SHA=local
 ENV GIT_SHA=$GIT_SHA PATH=/opt/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 PORT=8000 EVAL_SEED=42 TARGET_APP=assistant.app:app \
     OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-ENV ASSISTANT_ENV_FILE=/nonexistent ASSISTANT_LLM_CACHE_DIR=.cache/llm
-RUN useradd --create-home --uid 10001 app
+ENV ASSISTANT_ENV_FILE=/nonexistent ASSISTANT_LLM_CACHE_DIR=/home/app/.cache/llm
+RUN useradd --create-home --uid 10001 app \
+    && install -d -m 0700 -o app -g app /home/app/.cache/llm
 WORKDIR /srv/repo/apps/assistant
 COPY --from=build /opt/venv /opt/venv
 COPY --from=build /opt/assets /opt/assets
