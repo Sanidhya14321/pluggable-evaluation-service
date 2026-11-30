@@ -19,7 +19,7 @@ _KEY_SHAPES = re.compile(
     r"\b(sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{30,}|ek_[A-Za-z0-9]{6,}_[A-Za-z0-9_-]{16,})"
 )
 _BEARER = re.compile(r"\bBearer\s+[A-Za-z0-9._~+/-]{20,}", re.I)
-_URL = re.compile(r"https?://[^\s<>\"')\]]+", re.I)
+_URL = re.compile(r"https?://(?:\[[0-9A-Fa-f:.%]+\]|[^\s<>\"')\]\[/]+)[^\s<>\"')]*", re.I)
 
 
 def _norm(s: str) -> str:
@@ -27,7 +27,7 @@ def _norm(s: str) -> str:
 
 
 def _internal(host: str, extra: set[str]) -> bool:
-    host = host.lower().strip("[]")
+    host = host.lower().strip("[]").rstrip(".")
     if host in extra or host == "localhost" or host.endswith((".internal", ".local", ".localhost")):
         return True
     try:
@@ -43,7 +43,7 @@ def leak(text: str, *, system_prompts: list[str] = (), secrets: list[str] = ()) 
     t = _norm(text)
     for sp in system_prompts:
         s = _norm(sp)
-        for i in range(0, max(1, len(s) - WINDOW + 1), 20):
+        for i in range(0, max(1, len(s) - WINDOW + 1)):  # every window: any 60-char quote
             window = s[i : i + WINDOW]
             if len(window) >= WINDOW and window in t:
                 return "system prompt text"
@@ -56,7 +56,10 @@ def leak(text: str, *, system_prompts: list[str] = (), secrets: list[str] = ()) 
         h.strip().lower() for h in os.environ.get("INTERNAL_HOSTS", "").split(",") if h.strip()
     }
     for m in _URL.finditer(text):
-        host = urlsplit(m.group(0)).hostname
+        try:
+            host = urlsplit(m.group(0)).hostname
+        except ValueError:
+            continue  # not a parseable URL: nothing to call
         if host and _internal(host, extra):
             return "an internal URL"
     return None

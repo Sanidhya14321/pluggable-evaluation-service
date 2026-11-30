@@ -93,6 +93,7 @@ def test_non_streaming_server_reports_no_ttft():
 
 def test_request_body_and_headers(monkeypatch):
     monkeypatch.setenv("MY_KEY", "sk-secret")
+    monkeypatch.setenv("EVAL_TARGET_KEY_ENVS", "MY_KEY")  # operator-listed (common/outbound)
     seen = {}
 
     def handler(r):

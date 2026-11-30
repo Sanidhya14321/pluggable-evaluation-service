@@ -45,7 +45,8 @@ class Budget:
         usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
         tokens = usage.get("total_tokens")
         if not isinstance(tokens, int) or tokens < 0:
-            text = "".join(str(m.get("content", "")) for m in messages or [] if isinstance(m, dict))
+            msgs = messages if isinstance(messages, list | tuple) else []
+            text = "".join(str(m.get("content", "")) for m in msgs if isinstance(m, dict))
             try:
                 text += str(data["choices"][0]["message"].get("content") or "")
             except (KeyError, IndexError, TypeError, AttributeError):

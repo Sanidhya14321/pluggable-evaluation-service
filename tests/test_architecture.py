@@ -50,3 +50,16 @@ def test_core_never_averages_latency():
             low = line.lower()
             if "mean" in low and ("latency" in low or "ttft" in low):
                 raise AssertionError(f"{p.name}:{i} looks like a mean latency: {line.strip()}")
+
+
+def test_common_imports_nothing_from_core_plugins_or_apps():
+    """common/ is shared infrastructure imported by evalcore AND by every app: it must not
+    depend on any of them (else the core would reach apps through it)."""
+    common = Path(__file__).resolve().parents[1] / "common"
+    bad = [
+        f"{p.name}: {m}"
+        for p in sorted(common.rglob("*.py"))
+        for m in _imports(p)
+        if m.split(".")[0] in ("evalcore", "plugins", "apps")
+    ]
+    assert bad == [], bad

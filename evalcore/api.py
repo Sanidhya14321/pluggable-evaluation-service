@@ -8,6 +8,7 @@ UI:    /ui/runs → /ui/runs/{id} → (click 1) /ui/runs/{id}/checks/{check}
 
 import logging
 import os
+import re
 from pathlib import Path
 from typing import Annotated, Any, Literal
 from urllib.parse import parse_qsl, urlsplit
@@ -63,6 +64,9 @@ class KeyRequest(BaseModel):
     role: Literal["viewer", "reviewer", "runner", "admin"]
 
 
+CREDENTIAL_PARAM = re.compile(r"header|secret|passw|token|auth|api[_-]?key|^key$", re.I)
+
+
 def check_target(url: str) -> None:
     """SSRF guard on a user-supplied target: the URL itself and any URL-valued query parameter
     (e.g. a traces_url) must pass the allowlist + public-address check (common/ssrf.py)."""
@@ -72,8 +76,8 @@ def check_target(url: str) -> None:
         parts.fragment or parts.path not in {"", "/", "/v1", "/v1/", "/c/synthetic", "/c/real"}
     ):
         raise ssrf.TargetNotAllowed("Target path is outside the deployment policy")
-    for key, value in parse_qsl(parts.query, keep_blank_values=True):
-        if ssrf.is_prod() and key not in {
+    for name, value in parse_qsl(parts.query, keep_blank_values=True):
+        if ssrf.is_prod() and name not in {
             "profile",
             "corpus",
             "model",
@@ -83,6 +87,11 @@ def check_target(url: str) -> None:
             "timeout_s",
         }:
             raise ssrf.TargetNotAllowed("Target query is outside the deployment policy")
+        if CREDENTIAL_PARAM.search(name) and not name.lower().endswith("_env"):
+            raise ssrf.TargetNotAllowed(
+                f"query parameter {name!r} would carry a credential in the target URL, which is "
+                "stored and audited: configure target credentials on the server instead"
+            )
         if value.lower().startswith(("http://", "https://")):
             ssrf.check_url(value)
 

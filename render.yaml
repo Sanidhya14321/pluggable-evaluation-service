@@ -20,7 +20,11 @@ services:
         value: "1"
       - key: DATABASE_URL
         sync: false
-      - key: EVAL_TARGET_ALLOWLIST
+      - key: EVAL_TARGET_ALLOWLIST  # EXACT target origins (the six EC2 hosts)
+        sync: false
+      - key: EVAL_INTERNAL_HOSTS    # our services' hosts: the only ones sent SERVICE_KEY
+        sync: false                 # (unset: the EVAL_TARGET_ALLOWLIST hosts)
+      - key: EVAL_TARGET_KEY_ENVS   # env names a target may use as its API key
         sync: false
       - key: CORS_ORIGINS
         sync: false

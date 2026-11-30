@@ -1262,3 +1262,23 @@
 - Write REFLECTION.md and the AI_LOG summary in your own words (drafts in docs/drafts/).
 - Confirm R00, R32 and R58.
 - Re-run RAG with live LLM calls (R93, R19, R15).
+
+### milestone: ui-security (core-guardian + test-author)
+- **Prompt:** the /milestone skill. core-guardian reviewed the evalcore/common diff of steps
+  3–6. test-author wrote adversarial tests for the security layer: no plugin was new in this
+  milestone, so the security layer was the new attack surface.
+- **What the AI got wrong, and how it was caught.** Three serious design gaps in my steps 3–4
+  that my own 1245 tests did not catch:
+  - **F1:** a runner could choose a target URL naming `api_key_env=EVAL_JWT_SECRET`, making
+    evalcore send its own JWT secret to an attacker's host, so admin tokens could be forged.
+    I had hardened the URL's host but not what the URL can make the connector do.
+  - **F2:** the internal service key was attached to every outbound run, Google included.
+  - **F3:** `fnmatch` wildcards cross dots, so my recommended `https://*.onrender.com` admitted
+    any Render tenant.
+
+  core-guardian also listed 11 warnings; 8 are fixed, and the rest are recorded in
+  SECURITY.md. test-author's 162 cases exposed 9 more bugs, all fixed, as strict xfails that
+  now pass.
+- **Lesson:** for every user-controlled input, ask what it can make the server send, not
+  just where.
+- **Verified:** 1438 pytest pass, 15/15 Playwright e2e, ruff clean.

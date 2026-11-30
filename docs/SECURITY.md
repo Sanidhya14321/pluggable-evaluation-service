@@ -263,6 +263,59 @@ Bugs these scans and tests found in the new code, all fixed:
 - **Indirect injection inside the policy corpus** is tested at the prompt level, not as a
   test-set case, because the corpus is pinned.
 
+### Milestone review (core-guardian + test-author), fixed
+
+core-guardian found three must-fix issues in steps 3–6, all fixed with tests in
+tests/test_outbound.py:
+- **F1, privilege escalation.**
+  - The problem: the chat connector sent `os.environ[api_key_env]` to the target, and a
+    runner chooses the target URL. `?api_key_env=EVAL_JWT_SECRET` therefore leaked the JWT
+    secret, which means forged admin tokens.
+  - The fix (`common/outbound.py`): names in NEVER_SEND, and any `EVAL_*` / `AUTH_*` name,
+    are always refused. Other names must be listed in `EVAL_TARGET_KEY_ENVS`; when that is
+    unset, dev accepts `*_API_KEY` names and prod accepts none.
+- **F2: the internal service key went to every target**, third parties included. It is now
+  sent only to hosts listed exactly in `EVAL_INTERNAL_HOSTS`.
+- **F3: the SSRF wildcard crossed dots.** It used fnmatch, so `https://*.onrender.com`
+  admitted any Render tenant. `*` is now exactly one leftmost label, too-broad entries are
+  refused when the config loads, and the Blueprint recommends exact hosts.
+
+Warnings fixed:
+- **W1:** a bad port now gives a 400, not a 500.
+- **W2:** credential-looking query parameters (header, token, secret, password, key,
+  `api_key`) are refused in API target URLs, so they never reach `Run.target_url` or the audit
+  log.
+- **W3:** rate-limit keys are pruned and capped.
+- **W4:** the LLM limit applies to POST requests only.
+- **W5:** evalcore requires `LLM_DAILY_TOKEN_BUDGET` in prod, and the chat plugin's simulated
+  user and judge are budgeted.
+- **W7:** a refused edit no longer leaves a fork behind.
+- **W8:** an architecture test ensures `common/` never imports evalcore, plugins or apps.
+- **W10 (part):** NAT64 / 6to4 / IPv4-mapped addresses are checked against the IPv4 address
+  they carry; site-local `fec0::/10` is refused; in dev, a wildcard never vouches for a
+  loopback or private address.
+
+test-author's 162 adversarial cases (tests/test_security_adversarial.py) found 9 bugs, all
+fixed:
+- a malformed port crashed the SSRF check, which made `POST /runs` return 500;
+- a request id with a trailing newline was accepted;
+- a non-ASCII BFF secret raised `TypeError`;
+- IPv6 URLs crashed the leak check;
+- trailing-dot internal hosts were not flagged;
+- leak windows stepped by 20, missing some 60–79-character quotes;
+- `charge()` could raise on odd input;
+- a wildcard rule vouched for loopback in dev.
+
+Accepted, recorded here:
+- **W6:** `POST /runs` runs synchronously in the request. Only runners can start one; a job
+  queue is future work.
+- **W9:** JWTs cannot be revoked one by one. A role removed from config takes effect within
+  the 15-minute TTL.
+- **W11:** Guard's 401/413/429 replies carry no CORS headers. Browsers never call evalcore
+  directly (the BFF does), so this is cosmetic.
+- **A reviewer may edit a case and then approve it themselves.** There is no second-reviewer
+  rule; the audit log shows both actions.
+
 ## 10. Assumptions (written with the threat model)
 
 - "Current edition" means OWASP Top 10:**2025** and LLM Top 10 **2025**, the latest

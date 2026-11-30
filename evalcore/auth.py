@@ -272,5 +272,9 @@ def require(engine: Engine, permission: str, *, allow_anonymous: bool = True):
 
 def verify_bff(secret_header: str | None) -> None:
     expected = os.environ.get("EVAL_BFF_SECRET")
-    if not expected or not secret_header or not hmac.compare_digest(secret_header, expected):
+    if (
+        not expected
+        or not secret_header
+        or not hmac.compare_digest(secret_header.encode(), expected.encode())
+    ):
         raise HTTPException(401, "unknown client")
