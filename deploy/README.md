@@ -30,7 +30,8 @@ flowchart LR
 | Vercel | `EVALCORE_URL` | Render HTTPS origin |
 | Vercel | `AUTH_URL` | Vercel production HTTPS origin |
 | Vercel | `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | Random session secret and OAuth app credentials |
-| Render | `EVAL_ADMINS`, `EVAL_REVIEWERS` | Comma-separated GitHub logins for mutating operations |
+| Render | `EVAL_ADMINS`, `EVAL_REVIEWERS`, `EVAL_RUNNERS` | Comma-separated GitHub logins for mutating operations |
+| Render | `EVAL_PUBLIC_READ` | `1` (in `render.yaml`): reports readable without sign-in; writes still need a role |
 | Render and Vercel | `EVAL_BFF_SECRET` | Shared random server-side credential for exchanging OAuth identity |
 | Render | `EVAL_JWT_SECRET` | Distinct random JWT signing secret |
 | Render and Vercel | `SERVICE_KEY` | Value of AWS SSM `/evalsvc/INTERNAL_SERVICE_KEY` |
