@@ -6,7 +6,9 @@
 import { RunInput, startRun } from "@/lib/run-actions";
 import { sameOrigin } from "@/lib/same-origin";
 
-export const maxDuration = 900; // runs are synchronous in evalcore; a chat set can take minutes
+// Vercel caps function duration by plan (900 was refused at deploy: invalid_max_duration). A
+// longer run is not lost: evalcore finishes and stores it after this request stops waiting.
+export const maxDuration = 300;
 
 export async function POST(req: Request): Promise<Response> {
   if (!sameOrigin(req)) return Response.json({ ok: false, error: "cross-origin request refused" }, { status: 403 });

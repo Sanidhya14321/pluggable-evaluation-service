@@ -32,7 +32,7 @@ export type RunResult =
   | { ok: true; run_id: string; certified: boolean; decision_reason: string; status: 201 }
   | { ok: false; error: string; status: number };
 
-const RUN_TIMEOUT_MS = 15 * 60_000;
+const RUN_TIMEOUT_MS = 280_000; // under the route's 300 s maxDuration, so we answer before Vercel cuts us off
 
 function base(): string {
   return (process.env.EVALCORE_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
@@ -54,7 +54,7 @@ export async function startRun(input: RunInput): Promise<RunResult> {
     redirect: "error",
     signal: AbortSignal.timeout(RUN_TIMEOUT_MS),
   }).catch((e: Error) => (e.name === "TimeoutError" ? "timeout" : null));
-  if (res === "timeout") return { ok: false, error: "The run took longer than 15 minutes; check Runs for its result.", status: 504 };
+  if (res === "timeout") return { ok: false, error: "Still running after almost 5 minutes. evalcore keeps going and stores the result: check Runs in a few minutes.", status: 504 };
   if (!res) return { ok: false, error: "evalcore is unreachable", status: 502 };
   const payload = (await res.json().catch(() => ({}))) as { detail?: unknown };
   if (!res.ok) {

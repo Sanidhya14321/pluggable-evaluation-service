@@ -941,7 +941,7 @@ Measured with Chrome over CDP against `next start`; this is compressed bytes on 
 - **`/evaluate` in the frontend** starts a run on any allow-listed target with a published
   set. It adds no new authority: the BFF route (`POST /api/runs`, same-origin only) forwards the
   signed-in user's token, and evalcore still enforces the runner role, the SSRF allow-list,
-  the prod path/query policy and rate limits. Runs stay synchronous (the route allows 15 min).
+  the prod path/query policy and rate limits. Runs stay synchronous; the route waits up to 280 s (Vercel caps it at 300 s), and a longer run finishes and is stored by evalcore, so the page points to Runs.
 - **`target_version` is required on `POST /runs`** (CLAUDE.md rule 7, R83). Runs from the
   website must say which build they evaluated. The CLI keeps it optional for local scripts.
 - **Evaluator accuracy is measured by seeded fault injection** (`conformance/meta`): synthetic
