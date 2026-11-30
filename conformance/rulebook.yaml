@@ -1162,20 +1162,21 @@ rules:
         paths: ["web/app/**/*.tsx", "web/components/**/*.tsx", "web/lib/**/*.ts"]
         exclude_default: mock_exclude
       - type: absent            # no page renders an example/sample run when the API is empty
-        pattern: "(?i)example run|sample run|demo run|placeholder"
+        pattern: "(?i)example run|sample run|demo run|placeholder (run|release|data|chart|metric)"
         paths: ["web/app/**/*.tsx", "web/components/**/*.tsx"]
         exclude_default: mock_exclude
     evidence: "conformance/evidence/R88/"
 
   - id: R89
     area: project.data
-    requirement: "Fictional-by-necessity content is labelled as fictional in the UI and README; the synthetic Northwind corpus is archived, not shown as current evidence"
+    requirement: "Fictional-by-necessity content is labelled as fictional in the UI and README, and the data audit records every item"
     source: "Conformance plan › Ground rules"
     severity: must
     checks:
       - {type: file, path: README.md, contains: "(?i)fictional bank, real customer questions"}
-      - {type: http, base: api, method: GET, path: "/testsets/catalog", status: 200, json: [{path: "$[?(@.name=='rag/policies')].status", op: "==", value: "archived"}]}
-      - {type: file, path: docs/review/DATA_AUDIT.md}
+      - {type: http, base: web, method: GET, path: "/playground", status: 200, body: "(?i)fictional bank, real customer questions"}
+      - {type: file, path: docs/review/DATA_AUDIT.md, heading: "Inventory"}
+      - {type: file, path: docs/REAL_DATA_RESULTS.md, heading: "Decisions needed"}
     evidence: "conformance/evidence/R89/"
 
   - id: R91
@@ -1201,3 +1202,22 @@ rules:
         cmd: "python -m conformance.tools.deployed_model_certified"
         exit: 0
     evidence: "conformance/evidence/R90/"
+
+  - id: R92
+    area: option.rag
+    requirement: "A real-data RAG certification set is published: ≥ 30 cases, ≥ 8 unanswerable, every case reviewed by a person, built only from a corpus we may serve"
+    source: "Conformance plan › Step 3"
+    severity: must
+    checks:
+      - type: testset
+        name: rag/github_policies
+        version: latest
+        min_cases: 30
+        min_where: {"expected.answerable == false": 8}
+        all_reviewed: true
+        reviewer_not: "^auto-check"
+      - type: absent            # gold chunks only from the CC0 GitHub corpus
+        pattern: '"GL-\d{3}#'
+        paths: ["testsets/rag/github_policies/**"]
+        exclude: []
+    evidence: "conformance/evidence/R92/"

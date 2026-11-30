@@ -224,7 +224,7 @@ thresholds. No verdict changed. gbm's ECE moved from 0.0104 to 0.0134.
 confidence because there are only 17 batches (n < 30).
 
 ### Option B: scoped chatbot (`make chat-eval`)
-A fictional bank FAQ assistant (`apps/chat_bot`, scope in `apps/chat_bot/SCOPE.md`) behind an
+**Northwind Bank: fictional bank, real customer questions.** A fictional bank FAQ assistant (`apps/chat_bot`, scope in `apps/chat_bot/SCOPE.md`) behind an
 OpenAI-compatible `/v1/chat/completions` with streaming, and a `chat` plugin that tests **any**
 such endpoint with a seeded simulated user.
 
@@ -366,10 +366,16 @@ What the not-certified components show (0 errors in every run, so these are real
 |---|---|---|---|---|
 | Synthetic policy corpus: 40 fictional docs, the **certification set** for Option A | `data/policies/` | fictional, provided with the brief | yes | (static) |
 | GitHub site policies: 15 pages | `data/real/policies/GH-*.md` | CC0-1.0 | yes | `make fetch-real` |
-| GitLab Handbook: 45 people, travel, expense and security pages | `data/real/policies/GL-*.md` | **not stated for the handbook text** (repo LICENSE covers "the GitLab Software" only) | **no**, reproduced locally at pinned commit `3f489816` | `make fetch-real` |
+| GitLab Handbook: 45 people, travel, expense and security pages | `data/real/policies/GL-*.md` | **All Rights Reserved** (site footer "© GitLab All Rights Reserved"; the repo LICENSE covers "the GitLab Software" only; checked 2026-11-30) → never deployed | **no**, reproduced locally at pinned commit `3f489816` | `make fetch-real` |
 | UCI Adult (census income), Option C | `.cache/raw/` (source, sha256s, licence in `data/adult/README.md`) | CC BY 4.0 | **no** (cached, sha256-pinned) | `make ml-data` |
 | BANKING77 + CLINC150 seeds for the Part 4 chatbot | `data/banking/` | CC BY 4.0 / CC BY 3.0 (BANKING77-OOS: no licence → only its intent list is used) | yes | `python scripts/data/fetch_banking_data.py` |
 
+- **Fictional by necessity, labelled as such:** the Northwind policies and the Northwind Bank FAQ
+  answers. A real employer's policies or a real bank's fee table aren't ours to republish. The
+  bank bot is tested on **real customer questions** (every opening is a verbatim BANKING77/CLINC150
+  utterance, linked by `opening_seed`; checked by `python -m conformance.tools.chat_openings_real`).
+- **Real-data RAG certification set (in review):** `testsets/rag/github_policies` (draft) uses only
+  the CC0 GitHub corpus, the one real source we may serve publicly. See `docs/REAL_DATA_RESULTS.md`.
 - **Real corpus is for robustness testing only.** It checks that the core and the `rag` plugin cope
   with messy documents *without code changes*, and has its own test set
   (`testsets/rag/real_policies`). It isn't the certification set, because real documents are

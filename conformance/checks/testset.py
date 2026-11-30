@@ -83,7 +83,17 @@ def problems(ts, spec) -> list[str]:
 
 
 def run(spec, ctx) -> CheckResult:
-    sets = _sets(spec, ctx.root / "testsets")
+    root, name = ctx.root / "testsets", spec["name"]
+    exact = not any(ch in name for ch in "*?[")
+    if exact and name in testsets.names(root) and not testsets.published_versions(name, root):
+        # a known set that was never published is a failing requirement, not a crash
+        blocker = testsets.publish_blocker(name, root) if testsets.has_draft(name, root) else None
+        return CheckResult.bad(
+            T,
+            f"{name} has no published version" + (f" ({blocker[:200]})" if blocker else ""),
+            blocker or "",
+        )
+    sets = _sets(spec, root)
     found = [p for ts in sets for p in problems(ts, spec)]
     refs = ", ".join(f"{ts.name}@v{ts.version}" for ts in sets)
     if found:

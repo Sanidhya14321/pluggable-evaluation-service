@@ -64,6 +64,7 @@ select = ["E", "F", "I", "UP", "B"]
 # a data table of verbatim policy sentences: wrapping them would break the verbatim check
 "scripts/testsets/draft_real_testset.py" = ["E501"]
 "scripts/testsets/draft_assistant_journeys.py" = ["E501"]  # utterances are data
+"scripts/testsets/draft_github_testset.py" = ["E501"]  # verbatim policy sentences
 # pinned sha256 values, URLs and the literal text of the generated scope_draft.md
 "scripts/data/fetch_banking_data.py" = ["E501"]
 

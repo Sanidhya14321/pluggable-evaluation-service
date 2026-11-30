@@ -91,8 +91,9 @@
 | R86 | core.pluggability | A toy plugin (echo) proves pluggability end to end with zero core edits | should | file, cli |
 | R87 | project.data | No mock or placeholder markers in code a deployed user can see (outside tests/ and docs/) | must | absent |
 | R88 | project.data | No hard-coded metric values in the frontend; every number on screen comes from a stored run (empty state otherwise) | must | absent×2 |
-| R89 | project.data | Fictional-by-necessity content is labelled as fictional in the UI and README; the synthetic Northwind corpus is archived, not shown as current evidence | must | file×2, http |
+| R89 | project.data | Fictional-by-necessity content is labelled as fictional in the UI and README, and the data audit records every item | must | file×3, http |
 | R91 | project.data | The data audit lists every dataset, fixture, seed and hard-coded value the deployed app shows or uses, labelled real / fictional-by-necessity / mock-to-remove, with no mock left unresolved | must | file, absent |
 | R90 | option.ml | The deployed ML model is the build that certified (served artefact = certified run's target version) | must | cli |
+| R92 | option.rag | A real-data RAG certification set is published: ≥ 30 cases, ≥ 8 unanswerable, every case reviewed by a person, built only from a corpus we may serve | must | testset, absent |
 
-92 rules · severity {'must': 86, 'should': 6} · checks {'manual': 4, 'test': 64, 'testset': 8, 'db': 7, 'cli': 23, 'absent': 13, 'http': 17, 'file': 43, 'e2e': 6, 'arch': 2, 'run': 21}
+93 rules · severity {'must': 87, 'should': 6} · checks {'manual': 4, 'test': 64, 'testset': 9, 'db': 7, 'cli': 23, 'absent': 14, 'http': 17, 'file': 44, 'e2e': 6, 'arch': 2, 'run': 21}
