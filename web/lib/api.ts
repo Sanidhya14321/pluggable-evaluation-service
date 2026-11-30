@@ -93,4 +93,12 @@ export const api = {
   catalog: () => call(client.GET("/testsets/catalog"), z.array(S.CatalogEntry), "test sets"),
   draft: (name: string) =>
     call(client.GET("/testsets/{name}/draft", { params: { path: { name } } }), S.Draft, `draft ${name}`),
+  conformance: () => call(client.GET("/conformance/latest"), S.ConfLatest, "conformance report"),
+  conformanceHistory: () => call(client.GET("/conformance/history"), S.ConfHistory, "conformance history"),
+  conformanceRule: (id: string) =>
+    call(
+      client.GET("/conformance/rules/{rule_id}", { params: { path: { rule_id: id } } }),
+      S.ConfRuleDetail,
+      `conformance rule ${id}`,
+    ),
 };

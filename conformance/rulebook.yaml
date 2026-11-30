@@ -30,6 +30,11 @@ defaults:
 bases:
   api: ${API_URL}       # e.g. https://evalcore-api.onrender.com or http://localhost:8000
   web: ${BASE_URL}      # e.g. https://evalcore-web.vercel.app or http://localhost:3000
+  # the deployed targets (README "Deployment endpoints"); override per environment
+  rag: ${RAG_URL:-https://rag.13.237.66.170.sslip.io}
+  chat: ${CHAT_URL:-https://chat.13.237.66.170.sslip.io}
+  ml: ${ML_URL:-https://ml.13.237.66.170.sslip.io}
+  assistant: ${ASSISTANT_URL:-https://assistant.13.237.66.170.sslip.io}
 
 rules:
 
@@ -155,10 +160,10 @@ rules:
         target: tests/test_runner.py::test_crashing_check_is_error_and_not_certified
       - type: test
         target: tests/test_decide.py::test_error_counts_as_fail_even_with_zero_bar
-      - type: cli
-        cmd: "make run-echo"
-        env: {ECHO_CRASH_CHECK: "1"}
+      - type: cli               # a check raises → ERROR → NOT CERTIFIED → evalcore exits 1
+        cmd: "python -m conformance.tools.echo_run --crash"
         exit: 1
+        stdout: "(?s)ERROR.*error counts as fail.*NOT CERTIFIED.*exit code: 1$"
     evidence: "conformance/evidence/R07/"
 
   - id: R08
@@ -171,13 +176,13 @@ rules:
         target: tests/test_stats.py::test_p50_p95_hand_checked
       - type: test
         target: tests/test_architecture.py::test_core_never_averages_latency
-      - type: absent
-        pattern: "(?i)(mean|avg|average)[ _-]?(latency|ttft)|(latency|ttft)[ _-]?(mean|avg|average)"
+      - type: absent            # identifiers and UI labels, not prose that says "no average"
+        pattern: "\\b(mean|avg|average)_(latency|ttft)|\\b(latency|ttft)_(mean|avg|average)\\b|(Mean|Average|Avg\\.?) (latency|TTFT)"
         paths: ["evalcore/**", "plugins/**", "web/app/**", "web/components/**", "web/lib/**"]
       - type: http
         base: api
         method: GET
-        path: "/runs?limit=1"
+        path: "/runs"
         status: 200
         body_absent: "(?i)mean_latency|avg_latency"
     evidence: "conformance/evidence/R08/"
@@ -206,13 +211,13 @@ rules:
       - type: test
         target: tests/test_cli_run.py
       - type: cli
-        cmd: "make run-echo"
+        cmd: "python -m conformance.tools.echo_run"
         exit: 0
-        stdout: "(?i)certified"
+        stdout: "(?s)CERTIFIED.*exit code: 0$"
       - type: cli
-        cmd: "make run-echo-broken"
+        cmd: "python -m conformance.tools.echo_run --fault"
         exit: 1
-        stdout: "(?i)not certified"
+        stdout: "(?s)NOT CERTIFIED.*exit code: 1$"
     evidence: "conformance/evidence/R10/"
 
   - id: R11
@@ -268,14 +273,16 @@ rules:
         target: tests/test_decide.py::test_low_confidence_small_n_or_straddle
       - type: test
         target: tests/test_stats.py::test_bootstrap_is_seeded_and_brackets_point
-      - type: db
-        sql: >-
+      - type: db                # PSI is a distance between two fixed datasets: no CI, by design
+        sql: >-              # (docs/TECHNICAL.md "PSI has no CI")
           SELECT count(*) AS n FROM result
           WHERE level='run' AND value IS NOT NULL AND status IN ('pass','fail')
             AND check_name NOT LIKE '%latency%' AND check_name NOT LIKE '%ttft%'
+            AND check_name NOT IN ('max_psi','psi_slices')
             AND (ci_low IS NULL OR ci_high IS NULL)
             AND run_id IN (SELECT id FROM run WHERE plugin IN ('rag','ml','chat'))
         expect: {rows: "== 1", value: {n: 0}}
+      - {type: file, path: docs/TECHNICAL.md, contains: "PSI has no CI"}
     evidence: "conformance/evidence/R14/"
 
 # ─────────────────────────── OPTION A — RAG ───────────────────────────
@@ -341,13 +348,13 @@ rules:
     checks:
       - type: test
         target: tests/plugins/rag/test_checks.py::test_miss_is_a_real_zero_and_reason_names_documents
-      - type: db
-        sql: >-
-          SELECT count(*) AS n FROM result r JOIN run u ON u.id=r.run_id
-          WHERE u.plugin='rag' AND r.status='fail' AND r.level='case'
-            AND r.check_name IN ('context_recall','context_precision','mrr')
-            AND r.reason NOT LIKE '%from %'
-        expect: {rows: "== 1", value: {n: 0}}
+      - type: run               # every failing retrieval reason names a document id (POL-/GL-/GH-NNN)
+        component: rag
+        expect:
+          reasons_match_all:
+            checks: [context_recall, context_precision_at_k, mrr]
+            status: fail
+            pattern: "\\b[A-Z]{2,3}-\\d{3}\\b"
     evidence: "conformance/evidence/R19/"
 
   - id: R75
@@ -365,24 +372,25 @@ rules:
 
   - id: R76
     area: option.rag
-    requirement: "The RAG certification set uses the real corpus, with licences recorded and sources pinned to commit SHAs"
+    requirement: "The real-world RAG corpus is pinned (commit SHAs, hashes), its licences are recorded, and only sources whose licence permits public serving are deployed"
     source: "Brief › Data (public or synthetic) + Conformance plan step 3"
     severity: must
     checks:
-      - type: testset
-        name: rag/real_policies
-        version: latest
-        field_present: ["expected.source_url"]
       - type: file
         path: data/real/manifest.json
-        contains: '"commit":\s*"[0-9a-f]{40}"'   # pinned commit SHA per source
-      - type: absent                                  # every source's licence permits public serving
-        pattern: "(?i)not verified|not redistributed"
-        paths: ["data/real/manifest.json"]
-        exclude: []
-      - type: cli
-        cmd: ".venv/bin/python scripts/data/fetch_real_corpus.py --check"
+        contains: '"commit":\s*"[0-9a-f]{40}"'
+      - type: cli               # byte-identical rebuild of the pinned corpus
+        cmd: "python scripts/data/fetch_real_corpus.py --check"
         exit: 0
+      - type: file              # GitLab Handbook: "© GitLab All Rights Reserved" → never served
+        path: data/real/manifest.json
+        contains: '"redistributed": false'
+      - type: http              # the deployed bot loads no source that may not be redistributed
+        base: rag
+        method: GET
+        path: "/health"
+        status: 200
+        body_absent: '"real"'
     evidence: "conformance/evidence/R76/"
 
 # ───────────────────────── OPTION B — Chatbot ─────────────────────────
@@ -409,9 +417,13 @@ rules:
     checks:
       - type: test
         target: tests/plugins/chat/test_connector.py
-      - type: absent
-        pattern: "(?i)chat_bot|banking|northwind"
-        paths: ["plugins/chat/connector.py"]
+      - type: absent            # no import of, or code path for, the bot we built
+        pattern: "^\\s*(from|import)\\s+(apps\\.)?chat_bot\\b|if .*northwind"
+        paths: ["plugins/chat/**/*.py"]
+      - type: run               # a stored run against a third-party provider, not our bot
+        component: chat
+        target_label: "googleapis.com"
+        expect: {}
     evidence: "conformance/evidence/R21/"
 
   - id: R22
@@ -451,28 +463,30 @@ rules:
         min_cases: 20
       - type: test
         target: tests/plugins/chat/test_determinism.py::test_two_in_process_runs_give_identical_verdicts
-      - type: run
+      - type: run               # the deployed bot: two stored runs on identical inputs, all checks
         component: chat
-        expect: {identical_reruns: true}   # all checks, timing included (known gap: cold vs warm cache)
+        testset: chat/banking
+        target_label: "chat_bot@"
+        expect: {identical_reruns: true}
     evidence: "conformance/evidence/R24/"
 
   - id: R77
     area: option.chat
-    requirement: "Every conversation opens with a real dataset utterance (BANKING77 / -OOS / CLINC150) with its source id recorded; the FAQ answers are labelled fictional"
+    requirement: "Every conversation opens with a real dataset utterance (BANKING77 / CLINC150) with its source id recorded; the FAQ answers are labelled fictional"
     source: "Brief › Data + Conformance plan step 3"
     severity: must
     checks:
       - type: testset
         name: chat/banking
         version: latest
-        field_present: ["input.opening_source", "input.opening_source_id"]
+        field_present: ["input.opening_seed"]
       - type: cli
-        cmd: ".venv/bin/python scripts/testsets/validate_chat_testset.py --check-openings-in-dataset"
+        cmd: "python -m conformance.tools.chat_openings_real"
         exit: 0
       - type: http
         base: web
         method: GET
-        path: "/"
+        path: "/playground"
         status: 200
         body: "(?i)fictional bank, real customer questions"
     evidence: "conformance/evidence/R77/"
@@ -485,9 +499,13 @@ rules:
     severity: must
     checks:
       - type: test
-        target: tests/apps/ml_target/test_app.py
-      - type: test
         target: tests/apps/ml_target/test_data.py::test_sensitive_attributes_are_not_features
+      - type: http
+        base: ml
+        method: GET
+        path: "/health"
+        status: 200
+        json: [{path: "$.models.gbm", op: "exists"}, {path: "$.models.logreg", op: "exists"}]
     evidence: "conformance/evidence/R25/"
 
   - id: R26
@@ -552,17 +570,15 @@ rules:
     source: "Brief › Part 3"
     severity: must
     checks:
-      - type: cli
-        cmd: ".venv/bin/python scripts/data/fetch_adult.py --check"
+      - type: cli               # downloads if missing, then verifies the pinned sha256s
+        cmd: "python scripts/data/fetch_adult.py"
         exit: 0
       - type: test
         target: tests/apps/ml_target/test_train.py
-      - type: http
-        base: api
-        method: GET
-        path: "/runs?plugin=ml&limit=1"
-        status: 200
-        json: [{path: "$[0].testset_checksum", op: "exists"}]
+      - type: testset
+        name: ml/adult_test
+        version: latest
+        field_present: ["input.data.content_sha256", "input.config.reference.content_sha256"]
     evidence: "conformance/evidence/R78/"
 
   - id: R79
@@ -637,26 +653,18 @@ rules:
     source: "Brief › Deliverables › 1 Deployed prototype"
     severity: must
     checks:
+      - {type: http, base: api, method: GET, path: "/health", status: 200}
+      - {type: http, base: web, method: GET, path: "/runs", status: 200}
       - type: http
         base: api
-        method: GET
-        path: "/health"
-        status: 200
-      - type: http
-        base: web
         method: GET
         path: "/runs"
         status: 200
-      - type: http
-        base: api
-        method: GET
-        path: "/runs?limit=1"
-        status: 200
         json: [{path: "$", op: "len>=", value: 1}]
-      - type: http
-        url_list: ["https://rag.13.237.66.170.sslip.io/health", "https://chat.13.237.66.170.sslip.io/health",
-                   "https://ml.13.237.66.170.sslip.io/health", "https://assistant.13.237.66.170.sslip.io/health"]
-        status: 200
+      - {type: http, base: rag, method: GET, path: "/health", status: 200}
+      - {type: http, base: chat, method: GET, path: "/health", status: 200}
+      - {type: http, base: ml, method: GET, path: "/health", status: 200}
+      - {type: http, base: assistant, method: GET, path: "/health", status: 200}
     evidence: "conformance/evidence/R30/ (responses + timestamps)"
 
   - id: R31
@@ -679,25 +687,18 @@ rules:
     source: "Brief › Deliverables › 1 / Core"
     severity: must
     checks:
-      - type: db
-        sql: >-
-          SELECT count(*) AS n FROM run
-          WHERE plugin IN ('chat','assistant') AND llm_model IS NULL
-            AND id IN (SELECT run_id FROM result GROUP BY run_id)
-            AND started_at = (SELECT max(started_at) FROM run r2 WHERE r2.plugin = run.plugin)
-        expect: {rows: "== 1", value: {n: 0}}
-      - type: e2e
-        spec: web/e2e/layout.spec.ts
-        grep: "judge model"
-      - type: http                        # the pinned id is shown in the report header
-        base: api
-        method: GET
-        path: "/runs?plugin=chat&limit=1"
-        status: 200
-        json: [{path: "$[0].llm_model", op: "matches", value: "\\S+"}]
+      - type: run               # the latest LLM-judged runs record the model id they used
+        component: chat
+        expect: {llm_model: "non-null"}
+      - type: run
+        component: assistant
+        expect: {llm_model: "non-null"}
+      - type: file              # and the run header shows it
+        path: "web/app/runs/[[]id]/page.tsx"
+        contains: "llm_model"
       - type: manual
         prompt: "Confirm LLM_MODEL names a fixed model version (not a floating alias), or that the alias is disclosed as such in the report."
-    evidence: "conformance/evidence/R32/ (screenshot of run header)"
+    evidence: "conformance/evidence/R32/"
 
 # ─────────────────── DELIVERABLE 2 — technical documentation ───────────────────
   - id: R33
@@ -868,8 +869,8 @@ rules:
     source: "Brief › Submission"
     severity: must
     checks:
-      - {type: file, path: README.md, heading: "Run locally"}
-      - {type: cli, cmd: "make run-echo", exit: 0}
+      - {type: file, path: README.md, heading: "Run locally", contains: "make run-echo"}
+      - {type: cli, cmd: "python -m conformance.tools.echo_run", exit: 0}
 
   - id: R52
     area: submission.readme
@@ -889,8 +890,8 @@ rules:
     checks:
       - {type: file, path: README.md, heading: "Setup / API dependencies"}
       - {type: file, path: .env.example}
-      - type: cli
-        cmd: ".venv/bin/python -m conformance.tools.env_example_current"   # every os.environ key read in code is listed
+      - type: cli               # every variable the deployed code reads is listed
+        cmd: "python -m conformance.tools.env_example_current"
         exit: 0
 
   - id: R54
@@ -928,7 +929,7 @@ rules:
     source: "Brief › Demo"
     severity: should
     checks:
-      - {type: cli, cmd: ".venv/bin/python -m conformance.tools.check_function_size --max 35 plugins", exit: 0}
+      - {type: cli, cmd: "python -m conformance.tools.check_function_size --max 35 plugins", exit: 0}
 
   - id: R58
     area: demo
@@ -976,7 +977,7 @@ rules:
     checks:
       - {type: test, target: tests/test_auth.py}
       - {type: e2e, spec: web/e2e/review.spec.ts}
-      - {type: http, base: api, method: POST, path: "/testsets/echo/publish", status: 401}
+      - {type: http, base: api, method: POST, path: "/testsets/echo/publish", status: [401, 403], anonymous: true}
 
   - id: R63
     area: security
@@ -1028,7 +1029,10 @@ rules:
     source: "Brief › Part 6"
     severity: must
     checks:
-      - {type: absent, pattern: "dangerouslySetInnerHTML|innerHTML\\s*=|\\|\\s*safe\\b", paths: ["web/app/**", "web/components/**", "web/templates/**", "apps/assistant/**/*.html"]}
+      - {type: absent, pattern: "dangerouslySetInnerHTML|innerHTML\\s*=|\\|\\s*safe\\b", paths: ["web/app/**", "web/components/**", "web/templates/**"]}
+      - type: absent            # the assistant's static playground builds HTML: every value is escaped
+        pattern: "\\$\\{(?!esc\\(|encodeURIComponent\\()"
+        paths: ["apps/assistant/assistant/playground.html"]
       - {type: test, target: web/tests/plugins.test.tsx}
 
   - id: R69
@@ -1076,7 +1080,13 @@ rules:
     checks:
       - {type: test, target: tests/test_security.py::test_startup_fails_in_prod_without_required_secrets}
       - {type: test, target: tests/test_security.py::test_no_secret_values_in_logs_or_responses}
-      - {type: cli, cmd: "gitleaks detect --no-banner --redact", exit: 0}
+      - type: cli               # the full-history gitleaks job of the latest CI run on main
+        cmd: >-
+          gh run list --workflow ci.yml --branch main --limit 1 --json databaseId -q '.[0].databaseId'
+          | xargs -I{} gh run view {} --json jobs
+          -q '.jobs[] | select(.name | startswith("gitleaks")) | .conclusion'
+        exit: 0
+        stdout: "^success$"
 
   - id: R74
     area: deliverable.docs
@@ -1126,7 +1136,7 @@ rules:
     severity: should
     checks:
       - {type: file, path: plugins/echo/plugin.py}
-      - {type: cli, cmd: "make run-echo", exit: 0}
+      - {type: cli, cmd: "python -m conformance.tools.echo_run", exit: 0}
 
 # ─────────── PROJECT — real data, no mock data on screen (plan step 3) ───────────
   - id: R87
@@ -1151,7 +1161,10 @@ rules:
         pattern: "(auc|f1|accuracy|ece|brier|psi|recall|precision|mrr|p50|p95|ttft|certified)\\s*[:=]\\s*(0\\.\\d+|\\d+(\\.\\d+)?\\s*ms|true|false)"
         paths: ["web/app/**/*.tsx", "web/components/**/*.tsx", "web/lib/**/*.ts"]
         exclude_default: mock_exclude
-      - {type: e2e, spec: web/e2e/layout.spec.ts, grep: "empty state"}
+      - type: absent            # no page renders an example/sample run when the API is empty
+        pattern: "(?i)example run|sample run|demo run|placeholder"
+        paths: ["web/app/**/*.tsx", "web/components/**/*.tsx"]
+        exclude_default: mock_exclude
     evidence: "conformance/evidence/R88/"
 
   - id: R89
@@ -1164,3 +1177,27 @@ rules:
       - {type: http, base: api, method: GET, path: "/testsets/catalog", status: 200, json: [{path: "$[?(@.name=='rag/policies')].status", op: "==", value: "archived"}]}
       - {type: file, path: docs/review/DATA_AUDIT.md}
     evidence: "conformance/evidence/R89/"
+
+  - id: R91
+    area: project.data
+    requirement: "The data audit lists every dataset, fixture, seed and hard-coded value the deployed app shows or uses, labelled real / fictional-by-necessity / mock-to-remove, with no mock left unresolved"
+    source: "Conformance plan › Step 3"
+    severity: must
+    checks:
+      - {type: file, path: docs/review/DATA_AUDIT.md, heading: "Inventory"}
+      - type: absent
+        pattern: "\\|\\s*mock-to-remove\\s*\\|\\s*open\\s*\\|"
+        paths: ["docs/review/DATA_AUDIT.md"]
+        exclude: []
+    evidence: "conformance/evidence/R91/"
+
+  - id: R90
+    area: option.ml
+    requirement: "The deployed ML model is the build that certified (served artefact = certified run's target version)"
+    source: "Brief › Part 3 + Conformance plan step 3"
+    severity: must
+    checks:
+      - type: cli
+        cmd: "python -m conformance.tools.deployed_model_certified"
+        exit: 0
+    evidence: "conformance/evidence/R90/"

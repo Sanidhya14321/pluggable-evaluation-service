@@ -89,7 +89,9 @@ def context_precision_at_k(case, obs, ctx) -> Verdict:
     got, g = ranked(obs), set(gold(case))
     ap, p = metrics.average_precision(got, g), metrics.precision_at_k(got, g)
     ranks = [i for i, c in enumerate(got, 1) if c in g]
-    where = f"gold at rank {ranks}" if ranks else miss(case, obs)
+    found = describe([c for c in got if c in g], obs)
+    above = f", below {describe(got[: ranks[0] - 1], obs)}" if ranks and ranks[0] > 1 else ""
+    where = f"gold at rank {ranks}: {found}{above}" if ranks else miss(case, obs)
     reason = f"rank-aware precision {ap:.2f} (precision@{len(got)} {p:.2f}); {where}"
     return ctx.threshold(ap, reason, ctx.ref(case))
 

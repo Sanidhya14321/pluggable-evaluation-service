@@ -16,33 +16,33 @@
 | R11 | core.report | A reviewer finds the failing case and its cause in two clicks | must | test, e2e |
 | R12 | core.pluggability | Clean core/plugin split; a new app = connector + checks, no core change | must | arch×2, test |
 | R13 | core.reproducibility | Reproducibility: same test set + same target → same results, per component | must | test, run |
-| R14 | core.uncertainty | Uncertainty stated: intervals, and low-confidence flags instead of guesses | must | test×2, db |
+| R14 | core.uncertainty | Uncertainty stated: intervals, and low-confidence flags instead of guesses | must | test×2, db, file |
 | R15 | option.rag | RAG bot over ~40 policy docs returns an answer plus retrieved chunks {doc_id, chunk_id, text, score} | must | test, run |
 | R16 | option.rag | Context precision@k, context recall and MRR are computed | must | test, run |
 | R17 | option.rag | Refusal on questions the documents can't answer | must | test, run |
 | R18 | option.rag | The RAG certification set has ≥ 30 questions and ≥ 8 unanswerable | must | test, testset |
-| R19 | option.rag | Failure reasons name documents (e.g. 'retrieved 3 chunks from travel policy, none from expense policy') | must | test, db |
+| R19 | option.rag | Failure reasons name documents (e.g. 'retrieved 3 chunks from travel policy, none from expense policy') | must | test, run |
 | R75 | option.rag | Unanswerable cases make recall and MRR N/A, never 0 | must | test, run |
-| R76 | option.rag | The RAG certification set uses the real corpus, with licences recorded and sources pinned to commit SHAs | must | testset, file, absent, cli |
+| R76 | option.rag | The real-world RAG corpus is pinned (commit SHAs, hashes), its licences are recorded, and only sources whose licence permits public serving are deployed | must | file×2, cli, http |
 | R20 | option.chat | Scoped assistant with a written scope list behind an OpenAI-compatible chat endpoint (streaming) | must | file, test×2 |
-| R21 | option.chat | The connector can test any OpenAI-compatible endpoint | must | test, absent |
+| R21 | option.chat | The connector can test any OpenAI-compatible endpoint | must | test, absent, run |
 | R22 | option.chat | Multi-turn conversations driven by a seeded simulated user (scripted turns + seeded LLM) | must | test×2 |
 | R23 | option.chat | Goal completion, over-refusal, under-refusal and time to first token (p50/p95) | must | test, run |
 | R24 | option.chat | ≥ 20 conversations, and two runs of the same set give identical verdicts | must | testset, test, run |
-| R77 | option.chat | Every conversation opens with a real dataset utterance (BANKING77 / -OOS / CLINC150) with its source id recorded; the FAQ answers are labelled fictional | must | testset, cli, http |
-| R25 | option.ml | Two classifiers (gbm, logreg) on a public tabular dataset (UCI Adult) behind a prediction endpoint; sensitive attributes are never features | must | test×2 |
+| R77 | option.chat | Every conversation opens with a real dataset utterance (BANKING77 / CLINC150) with its source id recorded; the FAQ answers are labelled fictional | must | testset, cli, http |
+| R25 | option.ml | Two classifiers (gbm, logreg) on a public tabular dataset (UCI Adult) behind a prediction endpoint; sensitive attributes are never features | must | test, http |
 | R26 | option.ml | AUC, F1 and accuracy with 95% bootstrap intervals | must | test, run |
 | R27 | option.ml | Calibration: ECE and Brier | must | test, run |
 | R28 | option.ml | Fairness by declared sensitive attribute: selection-rate ratio (reported) and equal-opportunity gap (gated); none declared → N/A | must | test×2, run |
 | R29 | option.ml | Drift (PSI): main evaluation gated, slices reported | must | test, run |
-| R78 | option.ml | Thresholds are chosen on validation; the official adult.test is held out for evaluation only and its hash matches the pinned snapshot | must | cli, test, http |
+| R78 | option.ml | Thresholds are chosen on validation; the official adult.test is held out for evaluation only and its hash matches the pinned snapshot | must | cli, test, testset |
 | R79 | option.ml | The numbers decide: gbm certifies and logreg does not, with thresholds unchanged since before adult.test was evaluated | must | run×2, cli |
 | R80 | option.assistant | The assistant is a thin orchestrator over the three services: public endpoints only, no copied logic | must | absent, test |
 | R81 | option.assistant | The assistant is evaluated by the unchanged chat plugin plus trace checks (routing, context carry-over, citations kept, sensitive-attribute guard) | must | test, run |
 | R82 | core.release | Release certification: certified only if every required component certifies; a component that can't run is an error | must | test×2, http |
-| R30 | deliverable.prototype | End-to-end system running on the internet, not only locally | must | http×4 |
+| R30 | deliverable.prototype | End-to-end system running on the internet, not only locally | must | http×7 |
 | R31 | deliverable.prototype | At least one LLM is used for options A and B | must | run×2 |
-| R32 | deliverable.prototype | Scores are computed in code where possible; any LLM judge has a pinned model version named in the report | must | db, e2e, http, manual |
+| R32 | deliverable.prototype | Scores are computed in code where possible; any LLM judge has a pinned model version named in the report | must | run×2, file, manual |
 | R33 | deliverable.docs | Problem framing and assumptions | must | file×2 |
 | R34 | deliverable.docs | Which option(s) were chosen and why | must | file |
 | R35 | deliverable.docs | Data used (public or synthetic only), with licences | must | file |
@@ -78,7 +78,7 @@
 | R65 | security | Target URLs are protected against SSRF | must | test |
 | R66 | security | Inputs bounded (rows, messages, characters, body size, unknown fields rejected) | must | test×2 |
 | R67 | security | CORS, security headers and rate limits in place | must | test, http, e2e |
-| R68 | security | LLM output is never rendered as HTML | must | absent, test |
+| R68 | security | LLM output is never rendered as HTML | must | absent×2, test |
 | R69 | security | Prompt-injection tests are part of the published test sets (human reviewed) | should | testset×2 |
 | R70 | security | Scans pass: pip-audit, npm audit, bandit, gitleaks, ZAP baseline, axe, Playwright | must | cli×4, e2e |
 | R71 | security | Lighthouse scores recorded | should | file |
@@ -90,7 +90,9 @@
 | R85 | core.report | Low-confidence flags are set when n < 30 or the CI straddles the threshold, and are visible in the report | must | test×2 |
 | R86 | core.pluggability | A toy plugin (echo) proves pluggability end to end with zero core edits | should | file, cli |
 | R87 | project.data | No mock or placeholder markers in code a deployed user can see (outside tests/ and docs/) | must | absent |
-| R88 | project.data | No hard-coded metric values in the frontend; every number on screen comes from a stored run (empty state otherwise) | must | absent, e2e |
+| R88 | project.data | No hard-coded metric values in the frontend; every number on screen comes from a stored run (empty state otherwise) | must | absent×2 |
 | R89 | project.data | Fictional-by-necessity content is labelled as fictional in the UI and README; the synthetic Northwind corpus is archived, not shown as current evidence | must | file×2, http |
+| R91 | project.data | The data audit lists every dataset, fixture, seed and hard-coded value the deployed app shows or uses, labelled real / fictional-by-necessity / mock-to-remove, with no mock left unresolved | must | file, absent |
+| R90 | option.ml | The deployed ML model is the build that certified (served artefact = certified run's target version) | must | cli |
 
-90 rules · severity {'must': 84, 'should': 6} · checks {'manual': 4, 'test': 65, 'testset': 8, 'db': 9, 'cli': 22, 'absent': 11, 'http': 14, 'file': 39, 'e2e': 8, 'arch': 2, 'run': 17}
+92 rules · severity {'must': 86, 'should': 6} · checks {'manual': 4, 'test': 64, 'testset': 8, 'db': 7, 'cli': 23, 'absent': 13, 'http': 17, 'file': 43, 'e2e': 6, 'arch': 2, 'run': 21}

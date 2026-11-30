@@ -27,6 +27,7 @@ ml = ["pandas==3.1.1", "pyarrow==26.0.1"]  # plugins/ml reads the hash-pinned pa
 
 [project.scripts]
 evalcore = "evalcore.cli:app"
+conformance = "conformance.cli:app"
 
 # Plugins register here. Adding a plugin = one line below, zero edits in evalcore/.
 [project.entry-points."evalcore.plugins"]
@@ -36,8 +37,12 @@ ml = "plugins.ml.plugin:plugin"
 chat = "plugins.chat.plugin:plugin"
 assistant = "plugins.assistant.plugin:plugin"
 
+# Read-only API extensions (a router factory each); the core never imports them by name.
+[project.entry-points."evalcore.extensions"]
+conformance = "conformance.api:router"
+
 [tool.setuptools.packages.find]
-include = ["evalcore*", "plugins*", "common*"]
+include = ["evalcore*", "plugins*", "common*", "conformance*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -55,6 +60,7 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.ruff.lint.per-file-ignores]
 # FastAPI resolves Depends()/Header() defaults per request: the idiom B008 warns about
 "evalcore/api.py" = ["B008"]
+"conformance/cli.py" = ["B008"]  # typer reads Option() defaults per call, the same idiom
 # a data table of verbatim policy sentences: wrapping them would break the verbatim check
 "scripts/testsets/draft_real_testset.py" = ["E501"]
 "scripts/testsets/draft_assistant_journeys.py" = ["E501"]  # utterances are data

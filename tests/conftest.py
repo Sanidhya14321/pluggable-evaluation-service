@@ -49,7 +49,7 @@ def stub_plugin_env(monkeypatch, tmp_path, ts_root):
     from evalcore import registry
 
     ep = EntryPoint("fake", "tests.fakes:plugin", "evalcore.plugins")
-    monkeypatch.setattr(registry, "entry_points", lambda group: [ep])
+    monkeypatch.setattr(registry, "entry_points", lambda group: [ep] if group == ep.group else [])
     configs = tmp_path / "configs"
     configs.mkdir()
     (configs / "fake.yaml").write_text("checks:\n  x_positive:\n    min_pass_rate: 1.0\n")

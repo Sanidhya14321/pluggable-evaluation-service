@@ -27,6 +27,15 @@ def discover() -> dict[str, Plugin]:
     return found
 
 
+EXTENSION_GROUP = "evalcore.extensions"
+
+
+def extensions() -> list:
+    """Read-only API extensions ("evalcore.extensions"): each entry point is a factory
+    `(engine) -> APIRouter`. Like plugins, the core never imports one by name."""
+    return [(ep.name, ep.load()) for ep in entry_points(group=EXTENSION_GROUP)]
+
+
 def get_plugin(name: str) -> Plugin:
     plugins = discover()
     if name not in plugins:

@@ -11,6 +11,7 @@ const LINKS = [
   ["/runs", "Runs"],
   ["/testsets", "Test sets"],
   ["/playground", "Playground"],
+  ["/conformance", "Conformance"],
 ] as const;
 
 export function NavLinks() {

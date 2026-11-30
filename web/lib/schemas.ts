@@ -298,3 +298,73 @@ export const ChatReply = z.object({
   session_id: z.string().nullable(),
 });
 export type ChatReply = z.infer<typeof ChatReply>;
+
+// ---------------------------------------------------------------- conformance (rulebook checks)
+export const RuleStatus = z.enum(["PASS", "FAIL", "ERROR", "MANUAL-PENDING"]);
+export type RuleStatus = z.infer<typeof RuleStatus>;
+
+const ConfCheck = z.object({
+  type: z.string(),
+  status: z.enum(["pass", "fail", "error", "pending"]),
+  reason: z.string(),
+  evidence: z.string().optional(),
+});
+export const ConfRule = z.object({
+  id: z.string(),
+  area: z.string(),
+  requirement: z.string(),
+  severity: z.enum(["must", "should"]),
+  status: RuleStatus,
+  reason: z.string(),
+  checks: z.array(ConfCheck),
+});
+export type ConfRule = z.infer<typeof ConfRule>;
+
+export const ConfReport = z.object({
+  id: z.string(),
+  at: z.string(),
+  git_sha: z.string().nullable(),
+  ci_url: z.string().nullable().optional(),
+  bases: z.record(z.string(), z.string()),
+  local: z.boolean(),
+  exit_code: z.number(),
+  summary: z.object({
+    total: z.number(),
+    PASS: z.number(),
+    FAIL: z.number(),
+    ERROR: z.number(),
+    "MANUAL-PENDING": z.number(),
+    must_total: z.number(),
+    must_passed: z.number(),
+  }),
+  rules: z.array(ConfRule),
+});
+export type ConfReport = z.infer<typeof ConfReport>;
+export const ConfLatest = z.object({ report: ConfReport.nullable() });
+
+export const ConfRun = z.object({
+  id: z.string(),
+  at: z.string(),
+  git_sha: z.string().nullable(),
+  ci_url: z.string().nullable(),
+  local: z.number(),
+  total: z.number(),
+  passed: z.number(),
+  failed: z.number(),
+  errors: z.number(),
+  pending: z.number(),
+  must_total: z.number(),
+  must_passed: z.number(),
+  exit_code: z.number(),
+});
+export type ConfRun = z.infer<typeof ConfRun>;
+export const ConfHistory = z.object({ runs: z.array(ConfRun) });
+
+export const ConfRuleDetail = z.object({
+  report_id: z.string(),
+  at: z.string(),
+  git_sha: z.string().nullable(),
+  rule: ConfRule,
+  history: z.array(z.object({ run_id: z.string(), status: RuleStatus, reason: z.string(), at: z.string() })),
+});
+export type ConfRuleDetail = z.infer<typeof ConfRuleDetail>;

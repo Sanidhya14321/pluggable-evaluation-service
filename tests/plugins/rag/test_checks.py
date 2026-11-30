@@ -100,6 +100,9 @@ def test_case_retrieval_metrics_hand_computed():
     assert (
         v.value == pytest.approx(0.5) and "precision@5 0.20" in v.reason and "rank [2]" in v.reason
     )
+    # the reason names the gold chunk's document and what outranked it, in document terms
+    assert f"1 chunk from {title_of('POL-002')} (POL-002#s1)" in v.reason
+    assert f"below 1 chunk from {title_of('POL-013')} (POL-013#s3)" in v.reason
     assert run_case(rc.context_recall, A).value == pytest.approx(1.0)
     assert run_case(rc.mrr, A).value == pytest.approx(0.5)
     # B: golds at ranks 1 and 3 → AP = (1/1 + 2/3) / 2 = 0.8333; RR = 1

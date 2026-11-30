@@ -121,7 +121,29 @@ def main() -> None:
         tags=["e2e"],
     )
     testsets.save_draft(draft.model_copy(update={"cases": [*draft.cases, new]}), a.testsets)
-    print(f"release {rec.id} certified={rec.certified}; draft echo has 1 unreviewed case")
+    conf = seed_conformance(a.db)
+    print(
+        f"release {rec.id} certified={rec.certified}; draft echo has 1 unreviewed case; "
+        f"conformance {conf}"
+    )
+
+
+def seed_conformance(db_path: Path) -> str:
+    """A real (not sample) conformance check of a few doc and manual rules, stored for the
+    Conformance page: no network, no test runs, so the seed stays fast."""
+    import time
+
+    from conformance import engine as ce
+    from conformance import store
+
+    book = ce.load_rulebook(ROOT / "conformance" / "rulebook.yaml")
+    ctx = ce.make_context(
+        book, api=None, web=None, local=True, db_url=None, root=ROOT, confirmations={}
+    )
+    rules = ce.select_rules(book, rule=["R00", "R33", "R34", "R39", "R46"])
+    report = ce.build_report(ce.evaluate(rules, ctx), ctx, time.monotonic())
+    store.save(store.engine(f"sqlite:///{db_path}"), report)
+    return f"{report['summary']['PASS']}/{report['summary']['total']} pass"
 
 
 if __name__ == "__main__":

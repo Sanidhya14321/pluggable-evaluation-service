@@ -482,6 +482,8 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         return {"name": ts.name, "version": ts.version, "checksum": ts.checksum}
 
     app.include_router(read)
+    for _name, factory in registry.extensions():  # read-only, behind the same read permission
+        app.include_router(factory(eng), dependencies=[Depends(READ)])
     harden(
         app,
         service="evalcore",

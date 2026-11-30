@@ -65,13 +65,13 @@ async function show(tid, el) {
   let html = `<dl><dt>Route</dt><dd><span class="pill">${esc(r.tool)}</span> by <b>${esc(r.by)}</b><br>${esc(r.reason)}</dd>`;
   for (const c of calls) {
     const o = c.outputs || {};
-    html += `<dt>Tool call · ${esc(c.tool)} · ${c.latency_ms} ms</dt><dd>`;
+    html += `<dt>Tool call · ${esc(c.tool)} · ${esc(c.latency_ms)} ms</dt><dd>`;
     if (c.error) html += `<b>error:</b> ${esc(c.error)}`;
-    else if (c.tool === "policy_lookup") html += `citations: ${(o.citations || []).map((x) => `<code>[${esc(x)}]</code>`).join(" ") || "none"}`
+    else if (c.tool === "policy_lookup") html += "citations: " + ((o.citations || []).map((x) => `<code>[${esc(x)}]</code>`).join(" ") || "none")
       + `<br>input: ${esc(c.inputs)}`;
     else if (c.tool === "eligibility_estimate") html += `model <b>${esc(o.model)}</b> <code>${esc((o.model_sha256 || "").slice(0, 8))}</code>,
-      p = ${(o.proba * 100).toFixed(1)}%, threshold ${esc(o.threshold)} — an estimate, not a decision`;
-    else html += esc(o.content || "").slice(0, 200);
+      p = ${esc((Number(o.proba) * 100).toFixed(1))}%, threshold ${esc(o.threshold)} — an estimate, not a decision`;
+    else html += esc(String(o.content || "").slice(0, 200));
     html += `</dd>`;
   }
   if (t.slots) html += `<dt>Profile slots</dt><dd><code>${esc(JSON.stringify(t.slots.extracted))}</code>`

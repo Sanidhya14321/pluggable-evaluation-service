@@ -2,9 +2,21 @@
 import { render, screen } from "@testing-library/react";
 
 import { sortChecks } from "@/components/checks-table";
-import { CiBar, StatusBadge, ThresholdText, ValueCell } from "@/components/honesty";
+import { CiBar, LowConfidencePill, StatusBadge, ThresholdText, ValueCell } from "@/components/honesty";
 import { fmtThreshold, fmtValue } from "@/lib/format";
 import type { CheckSummary } from "@/lib/schemas";
+
+describe("low confidence is flagged, never hidden", () => {
+  it("a low confidence check shows the flag with its rule", () => {
+    render(<LowConfidencePill on />);
+    const pill = screen.getByText("Low confidence");
+    expect(pill.closest("span")).toHaveAttribute("title", "n < 30, or the 95% CI straddles the threshold");
+  });
+  it("a confident check shows no flag", () => {
+    const { container } = render(<LowConfidencePill on={false} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
 
 describe("status is icon + text, never colour alone", () => {
   it.each([

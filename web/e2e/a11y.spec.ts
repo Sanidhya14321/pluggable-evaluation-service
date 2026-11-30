@@ -11,7 +11,7 @@ async function pages(page: Page): Promise<string[]> {
   const run = check.replace(/\/checks\/.*/, "");
   const caseHref = await page.locator("section[aria-labelledby=failing] li a").first().getAttribute("href");
   const chart = `${run}/checks/latency_p95_ms`; // Recharts under the CSP
-  return ["/", "/releases", release, "/runs", run, check, chart, caseHref!, "/testsets", "/testsets/echo/review", "/playground"];
+  return ["/", "/releases", release, "/runs", run, check, chart, caseHref!, "/testsets", "/testsets/echo/review", "/playground", "/conformance", "/conformance/R46"];
 }
 
 test("every page: no serious or critical axe violations, in light and dark", async ({ page }) => {

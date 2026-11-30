@@ -1,0 +1,92 @@
+# Conformance: check the application against conformance/rulebook.yaml (every brief requirement).
+# - push to main: http checks against the docker-compose stack + a local `next start`;
+# - nightly + manual: http checks against the live frontend and API.
+# Both read stored evaluation runs from Neon (read-only transactions) and store their own
+# result there (conformance_runs / conformance_results), so the history is kept.
+# Exit code gates the job: 0 only if every `must` rule passes.
+name: Conformance
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * *" # nightly, 03:17 UTC
+  workflow_dispatch:
+    inputs:
+      target:
+        description: live or local
+        type: choice
+        options: [live, local]
+        default: live
+
+permissions:
+  contents: read
+
+concurrency:
+  group: conformance-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      TARGET: ${{ github.event_name == 'push' && 'local' || inputs.target || 'live' }}
+      CONFORMANCE_DATABASE_URL: ${{ secrets.CONFORMANCE_DATABASE_URL || secrets.NEON_MIGRATION_DATABASE_URL }}
+      GH_TOKEN: ${{ github.token }}
+      E2E_PYTHON: python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # arch rules diff the core between two commits
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install (evalcore, apps, conformance, Postgres driver)
+        run: |
+          make install
+          uv pip install --python .venv/bin/python "psycopg[binary]>=3.1"
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Web build + Playwright
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+      - name: Local stack (push only)
+        if: env.TARGET == 'local'
+        run: |
+          touch .env
+          docker compose -f deploy/docker-compose.yml up -d --build evalcore-api echo-target
+          curl -fsS --retry 40 --retry-all-errors --retry-delay 2 http://localhost:8000/health
+          export EVAL_BFF_SECRET="$(openssl rand -hex 32)" AUTH_SECRET="$(openssl rand -hex 32)"
+          (cd web && EVALCORE_URL=http://127.0.0.1:8000 AUTH_URL=http://127.0.0.1:3000 \
+            nohup npx next start --port 3000 > ../next.log 2>&1 &)
+          curl -fsS --retry 30 --retry-all-errors --retry-delay 2 -o /dev/null http://127.0.0.1:3000/
+      - name: Check
+        env:
+          API_URL: ${{ env.TARGET == 'live' && vars.API_URL || 'http://127.0.0.1:8000' }}
+          BASE_URL: ${{ env.TARGET == 'live' && vars.FRONTEND_URL || 'http://127.0.0.1:3000' }}
+        run: |
+          flag=""; [[ "$TARGET" == local ]] && flag="--local"
+          conformance check --api-url "$API_URL" --base-url "$BASE_URL" $flag \
+            --db-url "$CONFORMANCE_DATABASE_URL" | tee conformance.txt
+      - name: Summary
+        if: always()
+        run: |
+          md="$(ls -t conformance/reports/*.md 2>/dev/null | head -1)"
+          [[ -n "$md" ]] && cat "$md" >> "$GITHUB_STEP_SUMMARY" || echo "no report written" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: conformance-${{ env.TARGET }}-${{ github.run_id }}
+          path: |
+            conformance/reports
+            conformance/evidence
+          retention-days: 90
