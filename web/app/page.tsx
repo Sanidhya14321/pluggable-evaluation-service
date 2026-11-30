@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { KnowledgeGrid, TargetsAndScores, TestHealth } from "@/components/home-sections";
 import { LiveStrip, OptionCards, RunFlow, latestRelease } from "@/components/landing";
 import { Button, Skeleton } from "@/components/ui/primitives";
 
@@ -51,6 +52,26 @@ export default function Home() {
         <Suspense fallback={<Skeleton className="h-40 w-full" />}>
           <OptionCards />
         </Suspense>
+      </section>
+
+      <section aria-labelledby="targets" className="grid gap-4 sm:gap-6">
+        <h2 id="targets" className="home-section-heading">Targets and latest scores</h2>
+        <Suspense fallback={<Skeleton className="h-72 w-full" />}>
+          <TargetsAndScores />
+        </Suspense>
+      </section>
+
+      <section aria-labelledby="tests" className="grid gap-4 sm:gap-6">
+        <h2 id="tests" className="home-section-heading">Test suites</h2>
+        <Suspense fallback={<Skeleton className="h-28 w-full" />}>
+          <TestHealth />
+        </Suspense>
+        <Link href="/quality" className="w-fit text-sm font-semibold">Pass rate history and flaky tests →</Link>
+      </section>
+
+      <section aria-labelledby="built" className="grid gap-4 sm:gap-6">
+        <h2 id="built" className="home-section-heading">What it is built on, and why</h2>
+        <KnowledgeGrid />
       </section>
 
       <section aria-labelledby="how" className="grid gap-4 sm:gap-6">

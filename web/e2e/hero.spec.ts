@@ -42,3 +42,15 @@ test("about pages render and link to each other", async ({ page }) => {
   await page.goto("/about/architecture");
   await expect(page.getByRole("img", { name: /Deployment topology/ })).toBeVisible();
 });
+
+test("home: targets and scores, test suites and the knowledge grid are on the home page", async ({ page }) => {
+  await page.goto("/");
+  for (const h of ["Targets and latest scores", "Test suites", "What it is built on, and why"]) {
+    await expect(page.getByRole("heading", { level: 2, name: h })).toBeVisible();
+  }
+  // the seeded release has only the echo control: the section says so instead of inventing scores
+  await expect(page.getByText(/only the echo control/)).toBeVisible();
+  for (const card of ["Data, and why", "Models", "Architecture", "Honesty rules", "Security", "Testing and conformance"]) {
+    await expect(page.getByRole("heading", { level: 3, name: card, exact: true })).toBeVisible();
+  }
+});
