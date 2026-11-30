@@ -1,0 +1,1166 @@
+# Conformance rulebook: one rule per requirement in the StatusNeo FDE brief.
+#
+# Source of truth: docs/COMPLIANCE.md R01–R74 (same ids, same meaning), plus R75+ for requirements
+# that matrix missed. A rule passes only if ALL of its checks pass. A crashing check is ERROR,
+# and ERROR counts as fail. "manual" checks expire 7 days after confirmation.
+#
+# Check types (implemented in conformance/checks/<type>.py, Step 2):
+#   file     path, [contains: regex], [heading: text], [min_bytes]
+#   absent   pattern (regex), paths (globs), [exclude] (globs; tests/** and docs/** by default
+#            for mock markers); passes when the pattern matches nowhere
+#   test     target: pytest node id  |  spec: Playwright spec [grep: title]
+#   cli      cmd, exit, [stdout: regex], [env]
+#   http     base: api|web, method, path, status, [json: [{path, op, value}]], [body: regex]
+#   db       sql (read-only, against DATABASE_URL), expect: {rows: "op N"} | {empty: true}
+#   testset  name, version: latest|N, [min_cases], [min_tagged: {tag: N}], [all_reviewed],
+#            [reviewer_not: regex], [sources: [..]], [checksum_valid]
+#   run      component (plugin), [testset], expect: {certified|check|status|ci|na_for_tag|llm_model}
+#   arch     test (node id), [paths], [from_ref], [to_ref]  (git diff of paths must be empty)
+#   manual   prompt; records who confirmed and when; expires after 7 days
+#
+# `source` cites the brief section. The brief PDF is not in the repo; sections follow the
+# headings docs/COMPLIANCE.md was built from and must be re-checked against the PDF by a person
+# (R00 below).
+
+version: 1
+defaults:
+  manual_expiry_days: 7
+  mock_exclude: ["tests/**", "docs/**", "web/tests/**", "web/e2e/**", "**/node_modules/**",
+                 ".claude/**", "AI_LOG.md", "conformance/**"]
+bases:
+  api: ${API_URL}       # e.g. https://evalcore-api.onrender.com or http://localhost:8000
+  web: ${BASE_URL}      # e.g. https://evalcore-web.vercel.app or http://localhost:3000
+
+rules:
+
+# ───────────────────────────── META ─────────────────────────────
+  - id: R00
+    area: meta
+    requirement: "The rulebook covers every requirement in the brief PDF"
+    source: "Brief (whole document)"
+    severity: must
+    checks:
+      - type: manual
+        prompt: "Read the brief PDF end to end and confirm every requirement maps to a rule id here."
+    evidence: "conformance/evidence/R00/confirmation.json"
+
+# ─────────────────────── CORE — frozen test sets ───────────────────────
+  - id: R01
+    area: core.testsets
+    requirement: "Test sets are locked once published, with a checksum"
+    source: "Brief › Core › Frozen test sets"
+    severity: must
+    checks:
+      - type: test
+        target: tests/test_testsets.py::test_review_records_reviewer_then_publish_is_read_only
+      - type: test
+        target: tests/test_testsets.py::test_tampered_file_is_detected_on_load
+      - type: testset
+        name: "*"
+        version: all
+        checksum_valid: true
+      - type: db
+        sql: "SELECT count(*) AS n FROM testset WHERE checksum IS NULL OR length(checksum) <> 64"
+        expect: {rows: "== 1", value: {n: 0}}
+    evidence: "pytest output + per-set recomputed sha256 under conformance/evidence/R01/"
+
+  - id: R02
+    area: core.testsets
+    requirement: "Any edit to a published set creates a new version; the old version is unchanged"
+    source: "Brief › Core › Frozen test sets"
+    severity: must
+    checks:
+      - type: test
+        target: tests/test_testsets.py::test_edit_after_publish_creates_v2_and_v1_is_unchanged
+      - type: cli
+        cmd: "git log --format=%H --follow --diff-filter=M -- 'testsets/**/v[0-9]*.json'"
+        exit: 0
+        stdout: "^$"          # no published file was ever modified after it was added
+    evidence: "pytest output + git log under conformance/evidence/R02/"
+
+  - id: R03
+    area: core.testsets
+    requirement: "LLM-generated cases start unreviewed; publishing is refused until a person reviews every one"
+    source: "Brief › Core › Frozen test sets (review gate)"
+    severity: must
+    checks:
+      - type: test
+        target: tests/test_testsets.py::test_publish_refused_when_unreviewed
+      - type: test
+        target: tests/test_testsets.py::test_editing_a_reviewed_case_in_a_fork_requires_re_review
+      - type: test
+        target: tests/test_cli_testset.py::test_publish_refuses_unreviewed_with_exit_2
+      - type: testset
+        name: "*"
+        version: latest
+        all_reviewed: true
+        reviewer_not: "^auto-check"   # a person, not a delegated script (known gap: rag/real_policies@v2, ml/*)
+    evidence: "pytest output + reviewer census per set under conformance/evidence/R03/"
+
+  - id: R04
+    area: core.testsets
+    requirement: "Run a test set against a target and store every result"
+    source: "Brief › Core › Frozen test sets"
+    severity: must
+    checks:
+      - type: test
+        target: tests/test_runner.py::test_persist_all_results_with_raw
+      - type: db
+        sql: "SELECT count(*) AS n FROM result r WHERE r.level='case' AND r.raw_json IS NULL"
+        expect: {rows: "== 1", value: {n: 0}}
+    evidence: "conformance/evidence/R04/"
+
+# ─────────────────────── CORE — honest verdicts ───────────────────────
+  - id: R05
+    area: core.verdicts
+    requirement: "Every check returns pass / fail / N/A / error, with a reason and an evidence pointer"
+    source: "Brief › Core › Honest verdicts"
+    severity: must
+    checks:
+      - type: test
+        target: tests/test_models.py::test_only_four_states
+      - type: test
+        target: tests/test_models.py::test_reason_and_evidence_must_be_non_empty
+      - type: db
+        sql: >-
+          SELECT count(*) AS n FROM result
+          WHERE status NOT IN ('pass','fail','na','error')
+             OR coalesce(trim(reason),'')='' OR coalesce(trim(evidence),'')=''
+        expect: {rows: "== 1", value: {n: 0}}
+    evidence: "conformance/evidence/R05/"
+
+  - id: R06
+    area: core.verdicts
+    requirement: "A check that can't apply says N/A with the reason, never 0"
+    source: "Brief › Core › Honest verdicts"
+    severity: must
+    checks:
+      - type: test
+        target: tests/test_models.py::test_na_with_numeric_value_is_rejected
+      - type: db
+        sql: "SELECT count(*) AS n FROM result WHERE status='na' AND value IS NOT NULL"
+        expect: {rows: "== 1", value: {n: 0}}
+      - type: absent
+        pattern: "Verdict\\.na\\([^)]*value\\s*="
+        paths: ["evalcore/**/*.py", "plugins/**/*.py"]
+    evidence: "conformance/evidence/R06/"
+
+  - id: R07
+    area: core.verdicts
+    requirement: "A crashing check is an error, and an error counts as a fail"
+    source: "Brief › Core › Honest verdicts"
+    severity: must
+    checks:
+      - type: test
+        target: tests/test_runner.py::test_crashing_check_is_error_and_not_certified
+      - type: test
+        target: tests/test_decide.py::test_error_counts_as_fail_even_with_zero_bar
+      - type: cli
+        cmd: "make run-echo"
+        env: {ECHO_CRASH_CHECK: "1"}
+        exit: 1
+    evidence: "conformance/evidence/R07/"
+
+  - id: R08
+    area: core.verdicts
+    requirement: "Latency is reported as p50/p95, never as an average"
+    source: "Brief › Core › Honest verdicts"
+    severity: must
+    checks:
+      - type: test
+        target: tests/test_stats.py::test_p50_p95_hand_checked
+      - type: test
+        target: tests/test_architecture.py::test_core_never_averages_latency
+      - type: absent
+        pattern: "(?i)(mean|avg|average)[ _-]?(latency|ttft)|(latency|ttft)[ _-]?(mean|avg|average)"
+        paths: ["evalcore/**", "plugins/**", "web/app/**", "web/components/**", "web/lib/**"]
+      - type: http
+        base: api
+        method: GET
+        path: "/runs?limit=1"
+        status: 200
+        body_absent: "(?i)mean_latency|avg_latency"
+    evidence: "conformance/evidence/R08/"
+
+# ─────────────────────── CORE — decide and report ───────────────────────
+  - id: R09
+    area: core.decide
+    requirement: "Thresholds per check live in config, not code"
+    source: "Brief › Core › Decide and report"
+    severity: must
+    checks:
+      - type: test
+        target: tests/test_decide.py::test_load_thresholds_validates
+      - type: test
+        target: tests/test_decide.py::test_dishonest_or_malformed_thresholds_rejected
+      - type: file
+        path: "configs/thresholds/{rag,chat,ml,echo,assistant}.yaml"
+    evidence: "conformance/evidence/R09/"
+
+  - id: R10
+    area: core.decide
+    requirement: "Certified / not-certified verdict, also as CLI exit code 0 / 1"
+    source: "Brief › Core › Decide and report"
+    severity: must
+    checks:
+      - type: test
+        target: tests/test_cli_run.py
+      - type: cli
+        cmd: "make run-echo"
+        exit: 0
+        stdout: "(?i)certified"
+      - type: cli
+        cmd: "make run-echo-broken"
+        exit: 1
+        stdout: "(?i)not certified"
+    evidence: "conformance/evidence/R10/"
+
+  - id: R11
+    area: core.report
+    requirement: "A reviewer finds the failing case and its cause in two clicks"
+    source: "Brief › Core › Decide and report"
+    severity: must
+    checks:
+      - type: test
+        target: tests/test_api.py::test_failing_case_reachable_in_exactly_two_links
+      - type: e2e
+        spec: web/e2e/two-click.spec.ts
+        grep: "failing case in exactly two clicks"
+    evidence: "Screenshot + test output under conformance/evidence/R11/"
+
+# ─────────────────── CORE — what the system demonstrates ───────────────────
+  - id: R12
+    area: core.pluggability
+    requirement: "Clean core/plugin split; a new app = connector + checks, no core change"
+    source: "Brief › Core › What the system demonstrates"
+    severity: must
+    checks:
+      - type: arch
+        test: tests/test_architecture.py
+      - type: arch
+        paths: ["evalcore/"]
+        from_ref: 5dee6c2      # core milestone
+        to_ref: bfce08a        # after plugins rag+ml+chat+echo were added
+      - type: test
+        target: tests/test_registry.py
+    evidence: "conformance/evidence/R12/ (architecture test + empty diff)"
+
+  - id: R13
+    area: core.reproducibility
+    requirement: "Reproducibility: same test set + same target → same results, per component"
+    source: "Brief › Core › What the system demonstrates"
+    severity: must
+    checks:
+      - type: test
+        target: tests/test_runner.py::test_rerun_is_deterministic
+      - type: run
+        component: "*"          # every plugin with ≥ 2 stored runs on identical inputs
+        expect: {identical_reruns: true}
+    evidence: "conformance/evidence/R13/ (verdict diff of the last two identical-input runs per plugin)"
+
+  - id: R14
+    area: core.uncertainty
+    requirement: "Uncertainty stated: intervals, and low-confidence flags instead of guesses"
+    source: "Brief › Core › What the system demonstrates"
+    severity: must
+    checks:
+      - type: test
+        target: tests/test_decide.py::test_low_confidence_small_n_or_straddle
+      - type: test
+        target: tests/test_stats.py::test_bootstrap_is_seeded_and_brackets_point
+      - type: db
+        sql: >-
+          SELECT count(*) AS n FROM result
+          WHERE level='run' AND value IS NOT NULL AND status IN ('pass','fail')
+            AND check_name NOT LIKE '%latency%' AND check_name NOT LIKE '%ttft%'
+            AND (ci_low IS NULL OR ci_high IS NULL)
+            AND run_id IN (SELECT id FROM run WHERE plugin IN ('rag','ml','chat'))
+        expect: {rows: "== 1", value: {n: 0}}
+    evidence: "conformance/evidence/R14/"
+
+# ─────────────────────────── OPTION A — RAG ───────────────────────────
+  - id: R15
+    area: option.rag
+    requirement: "RAG bot over ~40 policy docs returns an answer plus retrieved chunks {doc_id, chunk_id, text, score}"
+    source: "Brief › Option A"
+    severity: must
+    checks:
+      - type: test
+        target: tests/apps/rag_bot
+      - type: run
+        component: rag
+        expect: {raw_has: ["answer", "retrieved[].doc_id", "retrieved[].chunk_id", "retrieved[].text"]}
+    evidence: "conformance/evidence/R15/ (one raw observation)"
+
+  - id: R16
+    area: option.rag
+    requirement: "Context precision@k, context recall and MRR are computed"
+    source: "Brief › Option A"
+    severity: must
+    checks:
+      - type: test
+        target: tests/plugins/rag/test_checks.py::test_case_retrieval_metrics_hand_computed
+      - type: run
+        component: rag
+        expect: {checks_present: ["context_precision_at_k", "context_recall", "mrr", "context_precision_mean", "context_recall_mean", "mrr_mean"]}
+    evidence: "conformance/evidence/R16/"
+
+  - id: R17
+    area: option.rag
+    requirement: "Refusal on questions the documents can't answer"
+    source: "Brief › Option A"
+    severity: must
+    checks:
+      - type: test
+        target: tests/plugins/rag/test_checks.py::test_refusal_correct_distinguishes_missed_and_over_refusal
+      - type: run
+        component: rag
+        expect: {checks_present: ["refusal_correct", "refusal_accuracy", "over_refusal_rate"]}
+    evidence: "conformance/evidence/R17/"
+
+  - id: R18
+    area: option.rag
+    requirement: "The RAG certification set has ≥ 30 questions and ≥ 8 unanswerable"
+    source: "Brief › Option A"
+    severity: must
+    checks:
+      - type: test
+        target: tests/plugins/rag/test_validate.py::test_repo_rag_testsets_are_valid_and_composed_as_briefed
+      - type: testset
+        name: rag/real_policies
+        version: latest
+        min_cases: 30
+        min_where: {"expected.answerable == false": 8}
+    evidence: "conformance/evidence/R18/"
+
+  - id: R19
+    area: option.rag
+    requirement: "Failure reasons name documents (e.g. 'retrieved 3 chunks from travel policy, none from expense policy')"
+    source: "Brief › Option A"
+    severity: must
+    checks:
+      - type: test
+        target: tests/plugins/rag/test_checks.py::test_miss_is_a_real_zero_and_reason_names_documents
+      - type: db
+        sql: >-
+          SELECT count(*) AS n FROM result r JOIN run u ON u.id=r.run_id
+          WHERE u.plugin='rag' AND r.status='fail' AND r.level='case'
+            AND r.check_name IN ('context_recall','context_precision','mrr')
+            AND r.reason NOT LIKE '%from %'
+        expect: {rows: "== 1", value: {n: 0}}
+    evidence: "conformance/evidence/R19/"
+
+  - id: R75
+    area: option.rag
+    requirement: "Unanswerable cases make recall and MRR N/A, never 0"
+    source: "Brief › Option A"
+    severity: must
+    checks:
+      - type: test
+        target: tests/plugins/rag/test_checks.py::test_unanswerable_is_na_for_retrieval_metrics_never_zero
+      - type: run
+        component: rag
+        expect: {na_for: {where: "expected.answerable == false", checks: ["context_recall", "mrr"]}}
+    evidence: "conformance/evidence/R75/"
+
+  - id: R76
+    area: option.rag
+    requirement: "The RAG certification set uses the real corpus, with licences recorded and sources pinned to commit SHAs"
+    source: "Brief › Data (public or synthetic) + Conformance plan step 3"
+    severity: must
+    checks:
+      - type: testset
+        name: rag/real_policies
+        version: latest
+        field_present: ["expected.source_url"]
+      - type: file
+        path: data/real/manifest.json
+        contains: '"commit":\s*"[0-9a-f]{40}"'   # pinned commit SHA per source
+      - type: absent                                  # every source's licence permits public serving
+        pattern: "(?i)not verified|not redistributed"
+        paths: ["data/real/manifest.json"]
+        exclude: []
+      - type: cli
+        cmd: ".venv/bin/python scripts/data/fetch_real_corpus.py --check"
+        exit: 0
+    evidence: "conformance/evidence/R76/"
+
+# ───────────────────────── OPTION B — Chatbot ─────────────────────────
+  - id: R20
+    area: option.chat
+    requirement: "Scoped assistant with a written scope list behind an OpenAI-compatible chat endpoint (streaming)"
+    source: "Brief › Option B"
+    severity: must
+    checks:
+      - type: file
+        path: apps/chat_bot/SCOPE.md
+        absent_in_file: "(?i)draft for human review"
+      - type: test
+        target: tests/apps/chat_bot/test_endpoint.py::test_official_client_streaming_reassembles_the_text
+      - type: test
+        target: tests/apps/chat_bot/test_endpoint.py::test_raw_sse_format_ends_with_done
+    evidence: "conformance/evidence/R20/"
+
+  - id: R21
+    area: option.chat
+    requirement: "The connector can test any OpenAI-compatible endpoint"
+    source: "Brief › Option B"
+    severity: must
+    checks:
+      - type: test
+        target: tests/plugins/chat/test_connector.py
+      - type: absent
+        pattern: "(?i)chat_bot|banking|northwind"
+        paths: ["plugins/chat/connector.py"]
+    evidence: "conformance/evidence/R21/"
+
+  - id: R22
+    area: option.chat
+    requirement: "Multi-turn conversations driven by a seeded simulated user (scripted turns + seeded LLM)"
+    source: "Brief › Option B"
+    severity: must
+    checks:
+      - type: test
+        target: tests/plugins/chat/test_simulator.py::test_turn_seed_is_stable_and_distinct
+      - type: test
+        target: tests/plugins/chat/test_simulator.py::test_two_runs_identical
+    evidence: "conformance/evidence/R22/"
+
+  - id: R23
+    area: option.chat
+    requirement: "Goal completion, over-refusal, under-refusal and time to first token (p50/p95)"
+    source: "Brief › Option B"
+    severity: must
+    checks:
+      - type: test
+        target: tests/plugins/chat/test_checks.py
+      - type: run
+        component: chat
+        expect: {checks_present: ["goal_completion_rate", "over_refusal_rate", "under_refusal_rate", "turn_ttft_p50_ms", "turn_ttft_p95_ms"]}
+    evidence: "conformance/evidence/R23/"
+
+  - id: R24
+    area: option.chat
+    requirement: "≥ 20 conversations, and two runs of the same set give identical verdicts"
+    source: "Brief › Option B"
+    severity: must
+    checks:
+      - type: testset
+        name: chat/banking
+        version: latest
+        min_cases: 20
+      - type: test
+        target: tests/plugins/chat/test_determinism.py::test_two_in_process_runs_give_identical_verdicts
+      - type: run
+        component: chat
+        expect: {identical_reruns: true}   # all checks, timing included (known gap: cold vs warm cache)
+    evidence: "conformance/evidence/R24/"
+
+  - id: R77
+    area: option.chat
+    requirement: "Every conversation opens with a real dataset utterance (BANKING77 / -OOS / CLINC150) with its source id recorded; the FAQ answers are labelled fictional"
+    source: "Brief › Data + Conformance plan step 3"
+    severity: must
+    checks:
+      - type: testset
+        name: chat/banking
+        version: latest
+        field_present: ["input.opening_source", "input.opening_source_id"]
+      - type: cli
+        cmd: ".venv/bin/python scripts/testsets/validate_chat_testset.py --check-openings-in-dataset"
+        exit: 0
+      - type: http
+        base: web
+        method: GET
+        path: "/"
+        status: 200
+        body: "(?i)fictional bank, real customer questions"
+    evidence: "conformance/evidence/R77/"
+
+# ─────────────────────────── OPTION C — ML ───────────────────────────
+  - id: R25
+    area: option.ml
+    requirement: "Two classifiers (gbm, logreg) on a public tabular dataset (UCI Adult) behind a prediction endpoint; sensitive attributes are never features"
+    source: "Brief › Option C / Part 3"
+    severity: must
+    checks:
+      - type: test
+        target: tests/apps/ml_target/test_app.py
+      - type: test
+        target: tests/apps/ml_target/test_data.py::test_sensitive_attributes_are_not_features
+    evidence: "conformance/evidence/R25/"
+
+  - id: R26
+    area: option.ml
+    requirement: "AUC, F1 and accuracy with 95% bootstrap intervals"
+    source: "Brief › Option C"
+    severity: must
+    checks:
+      - type: test
+        target: tests/plugins/ml/test_checks.py::test_performance_checks_match_metrics_and_bootstrap_is_seeded
+      - type: run
+        component: ml
+        expect: {checks_present: ["auc", "f1", "accuracy"], ci: true}
+    evidence: "conformance/evidence/R26/"
+
+  - id: R27
+    area: option.ml
+    requirement: "Calibration: ECE and Brier"
+    source: "Brief › Option C"
+    severity: must
+    checks:
+      - type: test
+        target: tests/plugins/ml/test_metrics.py::test_ece_two_equal_frequency_bins
+      - type: run
+        component: ml
+        expect: {checks_present: ["ece"], reason_matches: {ece: "(?i)brier"}}
+    evidence: "conformance/evidence/R27/"
+
+  - id: R28
+    area: option.ml
+    requirement: "Fairness by declared sensitive attribute: selection-rate ratio (reported) and equal-opportunity gap (gated); none declared → N/A"
+    source: "Brief › Option C"
+    severity: must
+    checks:
+      - type: test
+        target: tests/plugins/ml/test_checks.py::test_equal_opportunity_gap_hand_computed
+      - type: test
+        target: tests/plugins/ml/test_checks.py::test_no_sensitive_attribute_is_na_never_zero
+      - type: run
+        component: ml
+        testset: ml/adult_test_no_sensitive
+        expect: {status: {equal_opportunity_gap: na}}
+    evidence: "conformance/evidence/R28/"
+
+  - id: R29
+    area: option.ml
+    requirement: "Drift (PSI): main evaluation gated, slices reported"
+    source: "Brief › Option C"
+    severity: must
+    checks:
+      - type: test
+        target: tests/plugins/ml
+        grep: "psi"
+      - type: run
+        component: ml
+        expect: {checks_present: ["max_psi", "psi_slices"]}
+    evidence: "conformance/evidence/R29/"
+
+  - id: R78
+    area: option.ml
+    requirement: "Thresholds are chosen on validation; the official adult.test is held out for evaluation only and its hash matches the pinned snapshot"
+    source: "Brief › Part 3"
+    severity: must
+    checks:
+      - type: cli
+        cmd: ".venv/bin/python scripts/data/fetch_adult.py --check"
+        exit: 0
+      - type: test
+        target: tests/apps/ml_target/test_train.py
+      - type: http
+        base: api
+        method: GET
+        path: "/runs?plugin=ml&limit=1"
+        status: 200
+        json: [{path: "$[0].testset_checksum", op: "exists"}]
+    evidence: "conformance/evidence/R78/"
+
+  - id: R79
+    area: option.ml
+    requirement: "The numbers decide: gbm certifies and logreg does not, with thresholds unchanged since before adult.test was evaluated"
+    source: "Brief › Part 3"
+    severity: must
+    checks:
+      - type: run
+        component: ml
+        target_label: gbm
+        expect: {certified: true}
+      - type: run
+        component: ml
+        target_label: logreg
+        expect: {certified: false}
+      - type: cli
+        cmd: "git log --format=%cs -- configs/thresholds/ml.yaml"
+        exit: 0
+        stdout: "^2026-11-(2[0-9])$"   # every change on or before the freeze date
+    evidence: "conformance/evidence/R79/"
+
+# ───────────────── PART 5 — assistant + release certification ─────────────────
+  - id: R80
+    area: option.assistant
+    requirement: "The assistant is a thin orchestrator over the three services: public endpoints only, no copied logic"
+    source: "Brief › Part 5"
+    severity: must
+    checks:
+      - type: absent
+        pattern: "^(from|import) apps\\.(rag_bot|chat_bot|ml_target)|^from (rag_bot|chat_bot|ml_target)"
+        paths: ["apps/assistant/**/*.py"]
+      - type: test
+        target: tests/apps/assistant/test_assistant.py
+    evidence: "conformance/evidence/R80/"
+
+  - id: R81
+    area: option.assistant
+    requirement: "The assistant is evaluated by the unchanged chat plugin plus trace checks (routing, context carry-over, citations kept, sensitive-attribute guard)"
+    source: "Brief › Part 5"
+    severity: must
+    checks:
+      - type: test
+        target: tests/apps/assistant/test_assistant_plugin_e2e.py
+      - type: run
+        component: assistant
+        expect: {checks_present: ["routing_accuracy_rate", "context_carryover_rate", "citation_preserved_rate", "sensitive_attribute_guard"]}
+    evidence: "conformance/evidence/R81/"
+
+  - id: R82
+    area: core.release
+    requirement: "Release certification: certified only if every required component certifies; a component that can't run is an error"
+    source: "Brief › Part 5 step 5"
+    severity: must
+    checks:
+      - type: test
+        target: tests/test_release.py
+      - type: test
+        target: tests/test_adversarial_release.py
+      - type: http
+        base: api
+        method: GET
+        path: "/releases"
+        status: 200
+        json: [{path: "$", op: "len>=", value: 1}]
+    evidence: "conformance/evidence/R82/"
+
+# ─────────────────────── DELIVERABLE 1 — prototype ───────────────────────
+  - id: R30
+    area: deliverable.prototype
+    requirement: "End-to-end system running on the internet, not only locally"
+    source: "Brief › Deliverables › 1 Deployed prototype"
+    severity: must
+    checks:
+      - type: http
+        base: api
+        method: GET
+        path: "/health"
+        status: 200
+      - type: http
+        base: web
+        method: GET
+        path: "/runs"
+        status: 200
+      - type: http
+        base: api
+        method: GET
+        path: "/runs?limit=1"
+        status: 200
+        json: [{path: "$", op: "len>=", value: 1}]
+      - type: http
+        url_list: ["https://rag.13.237.66.170.sslip.io/health", "https://chat.13.237.66.170.sslip.io/health",
+                   "https://ml.13.237.66.170.sslip.io/health", "https://assistant.13.237.66.170.sslip.io/health"]
+        status: 200
+    evidence: "conformance/evidence/R30/ (responses + timestamps)"
+
+  - id: R31
+    area: deliverable.prototype
+    requirement: "At least one LLM is used for options A and B"
+    source: "Brief › Deliverables › 1"
+    severity: must
+    checks:
+      - type: run
+        component: rag
+        expect: {raw_has: ["response.model"]}
+      - type: run
+        component: chat
+        expect: {llm_model: "non-null"}
+    evidence: "conformance/evidence/R31/"
+
+  - id: R32
+    area: deliverable.prototype
+    requirement: "Scores are computed in code where possible; any LLM judge has a pinned model version named in the report"
+    source: "Brief › Deliverables › 1 / Core"
+    severity: must
+    checks:
+      - type: db
+        sql: >-
+          SELECT count(*) AS n FROM run
+          WHERE plugin IN ('chat','assistant') AND llm_model IS NULL
+            AND id IN (SELECT run_id FROM result GROUP BY run_id)
+            AND started_at = (SELECT max(started_at) FROM run r2 WHERE r2.plugin = run.plugin)
+        expect: {rows: "== 1", value: {n: 0}}
+      - type: e2e
+        spec: web/e2e/layout.spec.ts
+        grep: "judge model"
+      - type: http                        # the pinned id is shown in the report header
+        base: api
+        method: GET
+        path: "/runs?plugin=chat&limit=1"
+        status: 200
+        json: [{path: "$[0].llm_model", op: "matches", value: "\\S+"}]
+      - type: manual
+        prompt: "Confirm LLM_MODEL names a fixed model version (not a floating alias), or that the alias is disclosed as such in the report."
+    evidence: "conformance/evidence/R32/ (screenshot of run header)"
+
+# ─────────────────── DELIVERABLE 2 — technical documentation ───────────────────
+  - id: R33
+    area: deliverable.docs
+    requirement: "Problem framing and assumptions"
+    source: "Brief › Deliverables › 2"
+    severity: must
+    checks:
+      - {type: file, path: docs/TECHNICAL.md, heading: "Problem framing"}
+      - {type: file, path: docs/TECHNICAL.md, heading: "Assumptions"}
+
+  - id: R34
+    area: deliverable.docs
+    requirement: "Which option(s) were chosen and why"
+    source: "Brief › Deliverables › 2"
+    severity: must
+    checks:
+      - {type: file, path: docs/TECHNICAL.md, heading: "Why these options"}
+
+  - id: R35
+    area: deliverable.docs
+    requirement: "Data used (public or synthetic only), with licences"
+    source: "Brief › Deliverables › 2"
+    severity: must
+    checks:
+      - {type: file, path: README.md, heading: "Data", contains: "(?i)licen[cs]e"}
+
+  - id: R36
+    area: deliverable.docs
+    requirement: "The flow test set → connector → checks → verdict → report is documented"
+    source: "Brief › Deliverables › 2"
+    severity: must
+    checks:
+      - {type: file, path: docs/ARCHITECTURE.md, heading: "One evaluation run, numbered"}
+
+  - id: R37
+    area: deliverable.docs
+    requirement: "Key design decisions and trade-offs"
+    source: "Brief › Deliverables › 2"
+    severity: must
+    checks:
+      - {type: file, path: docs/TECHNICAL.md, heading: "Decisions"}
+      - {type: file, path: docs/TECHNICAL.md, heading: "Trade-offs"}
+
+  - id: R38
+    area: deliverable.docs
+    requirement: "What was cut to fit 72 hours, and why"
+    source: "Brief › Deliverables › 2"
+    severity: must
+    checks:
+      - {type: file, path: docs/TECHNICAL.md, contains: "(?i)what we cut"}
+
+# ─────────────────── DELIVERABLE 3 — architecture diagram ───────────────────
+  - id: R39
+    area: deliverable.diagram
+    requirement: "Diagram shows frontend, backend, data store, LLM and application under test"
+    source: "Brief › Deliverables › 3"
+    severity: must
+    checks:
+      - {type: file, path: docs/ARCHITECTURE.md, contains: "```mermaid"}
+      - {type: file, path: docs/ARCHITECTURE.md, heading: "Components"}
+
+  - id: R40
+    area: deliverable.diagram
+    requirement: "Diagram shows where the core ends and the option begins"
+    source: "Brief › Deliverables › 3"
+    severity: must
+    checks:
+      - {type: file, path: docs/ARCHITECTURE.md, heading: "Core / plugin boundary"}
+
+  - id: R41
+    area: deliverable.diagram
+    requirement: "Diagram shows the flow of one evaluation run"
+    source: "Brief › Deliverables › 3"
+    severity: must
+    checks:
+      - {type: file, path: docs/ARCHITECTURE.md, contains: "sequenceDiagram"}
+
+# ─────────────────────── DELIVERABLE 4 — AI_LOG.md ───────────────────────
+  - id: R42
+    area: deliverable.ai_log
+    requirement: "AI_LOG lists the tools used and what for"
+    source: "Brief › Deliverables › 4"
+    severity: must
+    checks:
+      - {type: file, path: AI_LOG.md, heading: "Tools used"}
+
+  - id: R43
+    area: deliverable.ai_log
+    requirement: "AI_LOG quotes the 5–10 prompts that mattered most"
+    source: "Brief › Deliverables › 4"
+    severity: must
+    checks:
+      - {type: file, path: AI_LOG.md, heading: "Prompts that mattered most", section_min_items: 5}
+      - type: absent
+        pattern: "(?i)\\b(TODO|TBD|placeholder)\\b"
+        paths: ["AI_LOG.md#Prompts that mattered most"]
+        exclude: []
+
+  - id: R44
+    area: deliverable.ai_log
+    requirement: "AI_LOG gives two places the AI was wrong and how each was caught"
+    source: "Brief › Deliverables › 4"
+    severity: must
+    checks:
+      - {type: file, path: AI_LOG.md, heading: "Where the AI was wrong", section_min_items: 2}
+      - type: absent
+        pattern: "(?i)\\b(TODO|TBD|placeholder)\\b"
+        paths: ["AI_LOG.md#Where the AI was wrong"]
+        exclude: []
+
+  - id: R45
+    area: deliverable.ai_log
+    requirement: "Rules files written for the AI are in the repo (CLAUDE.md, agents, skills)"
+    source: "Brief › Deliverables › 4"
+    severity: must
+    checks:
+      - {type: file, path: CLAUDE.md}
+      - {type: cli, cmd: "git ls-files .claude/agents .claude/skills", exit: 0, stdout: "\\.md"}
+
+# ─────────────────── DELIVERABLE 5 — research & reflection ───────────────────
+  - id: R46
+    area: deliverable.reflection
+    requirement: "One recent GenAI / evaluation concept that influenced the approach"
+    source: "Brief › Deliverables › 5"
+    severity: must
+    checks:
+      - {type: file, path: docs/REFLECTION.md, heading: "concept", min_bytes: 800}
+
+  - id: R47
+    area: deliverable.reflection
+    requirement: "One thing deliberately not built, and why"
+    source: "Brief › Deliverables › 5"
+    severity: must
+    checks:
+      - {type: file, path: docs/REFLECTION.md, heading: "not built"}
+
+  - id: R48
+    area: deliverable.reflection
+    requirement: "One improvement given more time"
+    source: "Brief › Deliverables › 5"
+    severity: must
+    checks:
+      - {type: file, path: docs/REFLECTION.md, heading: "more time"}
+
+# ─────────────────────── SUBMISSION — README ───────────────────────
+  - id: R49
+    area: submission.readme
+    requirement: "README states which option(s) were chosen"
+    source: "Brief › Submission"
+    severity: must
+    checks:
+      - {type: file, path: README.md, heading: "Option chosen"}
+
+  - id: R50
+    area: submission.readme
+    requirement: "README gives live frontend and backend URLs, and they respond"
+    source: "Brief › Submission"
+    severity: must
+    checks:
+      - {type: file, path: README.md, heading: "Deployment endpoints", contains: "https://evalcore-web\\.vercel\\.app"}
+      - {type: http, base: web, method: GET, path: "/", status: 200}
+      - {type: http, base: api, method: GET, path: "/health", status: 200}
+
+  - id: R51
+    area: submission.readme
+    requirement: "README explains how to run locally"
+    source: "Brief › Submission"
+    severity: must
+    checks:
+      - {type: file, path: README.md, heading: "Run locally"}
+      - {type: cli, cmd: "make run-echo", exit: 0}
+
+  - id: R52
+    area: submission.readme
+    requirement: "Example inputs/outputs including one certified and one not-certified run"
+    source: "Brief › Submission"
+    severity: must
+    checks:
+      - {type: file, path: README.md, heading: "Example runs"}
+      - {type: file, path: "docs/examples/**/*.json"}
+      - {type: run, component: "*", expect: {exists_certified: true, exists_not_certified: true}}
+
+  - id: R53
+    area: submission.readme
+    requirement: "Setup instructions and API dependencies; .env.example is current"
+    source: "Brief › Submission"
+    severity: must
+    checks:
+      - {type: file, path: README.md, heading: "Setup / API dependencies"}
+      - {type: file, path: .env.example}
+      - type: cli
+        cmd: ".venv/bin/python -m conformance.tools.env_example_current"   # every os.environ key read in code is listed
+        exit: 0
+
+  - id: R54
+    area: submission.readme
+    requirement: "README explains how to run the tests, and they pass"
+    source: "Brief › Submission"
+    severity: must
+    checks:
+      - {type: file, path: README.md, heading: "How to run tests"}
+      - {type: cli, cmd: "make test", exit: 0}
+      - {type: cli, cmd: "make lint", exit: 0}
+
+  - id: R55
+    area: submission.readme
+    requirement: "README lists future features / optimisations"
+    source: "Brief › Submission"
+    severity: should
+    checks:
+      - {type: file, path: README.md, heading: "Future work"}
+
+  - id: R56
+    area: submission.repo
+    requirement: "The repository is shared with the reviewers and origin/main contains the submitted work"
+    source: "Brief › Submission"
+    severity: must
+    checks:
+      - {type: cli, cmd: "gh repo view --json visibility -q .visibility", exit: 0, stdout: "PUBLIC"}
+      - {type: cli, cmd: "git fetch -q origin && git rev-list --count origin/main..main", exit: 0, stdout: "^0$"}
+      - {type: manual, prompt: "Confirm the reviewers named in the brief have access (or the repo is public) and the link was sent."}
+
+# ─────────────────────────── DEMO READINESS ───────────────────────────
+  - id: R57
+    area: demo
+    requirement: "Code is small enough to walk through and change live (one check ≈ one function ≤ ~30 lines)"
+    source: "Brief › Demo"
+    severity: should
+    checks:
+      - {type: cli, cmd: ".venv/bin/python -m conformance.tools.check_function_size --max 35 plugins", exit: 0}
+
+  - id: R58
+    area: demo
+    requirement: "Edge cases behave sensibly when poked live (target down, empty set, NaN, zero positives, rerun)"
+    source: "Brief › Demo"
+    severity: must
+    checks:
+      - {type: test, target: tests/plugins/chat/test_adversarial_chat.py::test_target_down_connection_refused_is_error_and_not_certified}
+      - {type: test, target: tests/test_testsets.py::test_empty_and_duplicate_sets_cannot_be_published}
+      - {type: test, target: tests/test_adversarial_core.py}
+      - {type: file, path: docs/DEMO.md}
+      - {type: manual, prompt: "Run the DEMO.md edge cases against the live stack and confirm each behaves as written."}
+
+# ───────────────── PART 6 — UI and security hardening ─────────────────
+  - id: R59
+    area: security
+    requirement: "Written threat model covering OWASP Top 10 and LLM Top 10, mapped to real controls"
+    source: "Brief › Part 6"
+    severity: must
+    checks:
+      - {type: file, path: docs/SECURITY.md, contains: "(?i)LLM Top 10"}
+
+  - id: R60
+    area: core.report
+    requirement: "The new frontend keeps two clicks to a failing case"
+    source: "Brief › Part 6"
+    severity: must
+    checks:
+      - {type: e2e, spec: web/e2e/two-click.spec.ts}
+
+  - id: R61
+    area: core.report
+    requirement: "N/A is visibly not 0; CIs and low-confidence flags are shown; latency is p50/p95 only"
+    source: "Brief › Part 6"
+    severity: must
+    checks:
+      - {type: test, target: web/tests/honesty.test.tsx}
+      - {type: e2e, spec: web/e2e/two-click.spec.ts, grep: "N/A"}
+
+  - id: R62
+    area: security
+    requirement: "The review queue works; only signed-in reviewers can review or publish"
+    source: "Brief › Part 6"
+    severity: must
+    checks:
+      - {type: test, target: tests/test_auth.py}
+      - {type: e2e, spec: web/e2e/review.spec.ts}
+      - {type: http, base: api, method: POST, path: "/testsets/echo/publish", status: 401}
+
+  - id: R63
+    area: security
+    requirement: "Audit trail for review, publish, fork, run, release and key creation (denied attempts too)"
+    source: "Brief › Part 6"
+    severity: must
+    checks:
+      - {type: test, target: tests/test_auth.py}
+      - {type: db, sql: "SELECT count(DISTINCT action) AS n FROM audit_event", expect: {rows: "== 1", value: {n: ">= 3"}}}
+
+  - id: R64
+    area: security
+    requirement: "Scoped API keys, hashed with salt, revocable"
+    source: "Brief › Part 6"
+    severity: must
+    checks:
+      - {type: test, target: tests/test_auth.py::test_api_key_lifecycle_and_revocation}
+
+  - id: R65
+    area: security
+    requirement: "Target URLs are protected against SSRF"
+    source: "Brief › Part 6"
+    severity: must
+    checks:
+      - {type: test, target: tests/test_security.py, grep: "ssrf"}
+
+  - id: R66
+    area: security
+    requirement: "Inputs bounded (rows, messages, characters, body size, unknown fields rejected)"
+    source: "Brief › Part 6"
+    severity: must
+    checks:
+      - {type: test, target: tests/test_security.py, grep: "body"}
+      - {type: test, target: tests/apps/chat_bot/test_endpoint.py, grep: "bound"}
+
+  - id: R67
+    area: security
+    requirement: "CORS, security headers and rate limits in place"
+    source: "Brief › Part 6"
+    severity: must
+    checks:
+      - {type: test, target: tests/test_security.py}
+      - {type: http, base: web, method: GET, path: "/", status: 200, headers: {content-security-policy: "nonce-", x-content-type-options: "nosniff"}}
+      - {type: e2e, spec: web/e2e/a11y.spec.ts, grep: "CSP"}
+
+  - id: R68
+    area: security
+    requirement: "LLM output is never rendered as HTML"
+    source: "Brief › Part 6"
+    severity: must
+    checks:
+      - {type: absent, pattern: "dangerouslySetInnerHTML|innerHTML\\s*=|\\|\\s*safe\\b", paths: ["web/app/**", "web/components/**", "web/templates/**", "apps/assistant/**/*.html"]}
+      - {type: test, target: web/tests/plugins.test.tsx}
+
+  - id: R69
+    area: security
+    requirement: "Prompt-injection tests are part of the published test sets (human reviewed)"
+    source: "Brief › Part 6"
+    severity: should
+    checks:
+      - {type: testset, name: "rag/*", version: latest, min_tagged: {injection: 1}, all_reviewed: true}
+      - {type: testset, name: "chat/*", version: latest, min_tagged: {injection: 1}, all_reviewed: true}
+
+  - id: R70
+    area: security
+    requirement: "Scans pass: pip-audit, npm audit, bandit, gitleaks, ZAP baseline, axe, Playwright"
+    source: "Brief › Part 6"
+    severity: must
+    checks:
+      - {type: cli, cmd: "make bandit", exit: 0}
+      - {type: cli, cmd: "make npm-audit", exit: 0}
+      - {type: cli, cmd: "make pip-audit", exit: 0}
+      - {type: e2e, spec: web/e2e/a11y.spec.ts}
+      - {type: cli, cmd: "gh run list --workflow ci.yml --branch main --limit 1 --json conclusion -q '.[0].conclusion'", exit: 0, stdout: "success"}
+
+  - id: R71
+    area: security
+    requirement: "Lighthouse scores recorded"
+    source: "Brief › Part 6"
+    severity: should
+    checks:
+      - {type: file, path: docs/SECURITY.md, contains: "(?i)lighthouse"}
+
+  - id: R72
+    area: security
+    requirement: "Daily LLM token budget with a clear 429"
+    source: "Brief › Part 6"
+    severity: must
+    checks:
+      - {type: test, target: tests/apps/chat_bot/test_endpoint.py::test_daily_token_budget_exhausted_is_429_without_calling_the_llm}
+
+  - id: R73
+    area: security
+    requirement: "Secrets only from env; startup fails without them; none in logs or responses"
+    source: "Brief › Part 6"
+    severity: must
+    checks:
+      - {type: test, target: tests/test_security.py::test_startup_fails_in_prod_without_required_secrets}
+      - {type: test, target: tests/test_security.py::test_no_secret_values_in_logs_or_responses}
+      - {type: cli, cmd: "gitleaks detect --no-banner --redact", exit: 0}
+
+  - id: R74
+    area: deliverable.docs
+    requirement: "SECURITY.md, README and COMPLIANCE.md are updated"
+    source: "Brief › Part 6"
+    severity: should
+    checks:
+      - {type: file, path: README.md, heading: "Security, sign-in and roles"}
+      - {type: file, path: docs/COMPLIANCE.md}
+
+# ─────────────── CORE — additional rules the matrix missed ───────────────
+  - id: R83
+    area: core.reproducibility
+    requirement: "Every run stores dataset hash, target version, config hash, seed and (when used) the LLM model id"
+    source: "Brief › Core › Reproducibility"
+    severity: must
+    checks:
+      - type: db
+        sql: >-
+          SELECT count(*) AS n FROM run
+          WHERE testset_checksum IS NULL OR config_hash IS NULL OR seed IS NULL
+             OR (target_version IS NULL AND started_at > '2026-11-29')
+        expect: {rows: "== 1", value: {n: 0}}
+
+  - id: R84
+    area: core.reproducibility
+    requirement: "LLM calls are pinned: model id from config, temperature 0, seed if supported, disk cache keyed on (model, messages)"
+    source: "Brief › Core › Reproducibility"
+    severity: must
+    checks:
+      - {type: test, target: tests/test_shared_llm_config.py}
+      - {type: absent, pattern: "temperature\\s*[=:]\\s*(0\\.[1-9]|[1-9])", paths: ["evalcore/**/*.py", "plugins/**/*.py", "apps/**/*.py"]}
+
+  - id: R85
+    area: core.report
+    requirement: "Low-confidence flags are set when n < 30 or the CI straddles the threshold, and are visible in the report"
+    source: "Brief › Core › Uncertainty"
+    severity: must
+    checks:
+      - {type: test, target: tests/test_decide.py::test_low_confidence_small_n_or_straddle}
+      - {type: test, target: web/tests/honesty.test.tsx, grep: "low confidence"}
+
+  - id: R86
+    area: core.pluggability
+    requirement: "A toy plugin (echo) proves pluggability end to end with zero core edits"
+    source: "Brief › Core › What the system demonstrates"
+    severity: should
+    checks:
+      - {type: file, path: plugins/echo/plugin.py}
+      - {type: cli, cmd: "make run-echo", exit: 0}
+
+# ─────────── PROJECT — real data, no mock data on screen (plan step 3) ───────────
+  - id: R87
+    area: project.data
+    requirement: "No mock or placeholder markers in code a deployed user can see (outside tests/ and docs/)"
+    source: "Conformance plan › Ground rules"
+    severity: must
+    checks:
+      - type: absent
+        pattern: "(?i)\\blorem\\b|ipsum|sample_run|sample_data|\\bfake_|MOCK_|placeholder release|dummy (run|data|metric)"
+        paths: ["web/app/**", "web/components/**", "web/lib/**", "web/templates/**", "evalcore/**", "apps/**", "plugins/**", "scripts/**"]
+        exclude_default: mock_exclude
+    evidence: "conformance/evidence/R87/matches.txt"
+
+  - id: R88
+    area: project.data
+    requirement: "No hard-coded metric values in the frontend; every number on screen comes from a stored run (empty state otherwise)"
+    source: "Conformance plan › Ground rules"
+    severity: must
+    checks:
+      - type: absent
+        pattern: "(auc|f1|accuracy|ece|brier|psi|recall|precision|mrr|p50|p95|ttft|certified)\\s*[:=]\\s*(0\\.\\d+|\\d+(\\.\\d+)?\\s*ms|true|false)"
+        paths: ["web/app/**/*.tsx", "web/components/**/*.tsx", "web/lib/**/*.ts"]
+        exclude_default: mock_exclude
+      - {type: e2e, spec: web/e2e/layout.spec.ts, grep: "empty state"}
+    evidence: "conformance/evidence/R88/"
+
+  - id: R89
+    area: project.data
+    requirement: "Fictional-by-necessity content is labelled as fictional in the UI and README; the synthetic Northwind corpus is archived, not shown as current evidence"
+    source: "Conformance plan › Ground rules"
+    severity: must
+    checks:
+      - {type: file, path: README.md, contains: "(?i)fictional bank, real customer questions"}
+      - {type: http, base: api, method: GET, path: "/testsets/catalog", status: 200, json: [{path: "$[?(@.name=='rag/policies')].status", op: "==", value: "archived"}]}
+      - {type: file, path: docs/review/DATA_AUDIT.md}
+    evidence: "conformance/evidence/R89/"
