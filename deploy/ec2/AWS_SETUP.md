@@ -1,6 +1,6 @@
 # AWS console setup
 
-The live project uses **Asia Pacific (Sydney), ap-southeast-2** because the AWS account restricts Oregon. Render and Neon use Singapore. Record the credit budget, reviewers' dates, and eventual stop time.
+The live project uses **Asia Pacific (Sydney), ap-southeast-2** because the AWS account restricts Oregon. Render and Neon use Singapore. The AWS Free Plan budget `evalsvc-free-plan-credit-usage` tracks $100 of usage before credits and sends alerts at 25%, 50%, and 80%. The Free Plan console does not expose the CloudWatch billing preference for this account. Stop the instance and release its Elastic IP after the review.
 
 1. Open **Billing and Cost Management → Budgets → Create budget → Customize → Cost budget**. Pick the review period and limit in USD. Add actual-cost alerts at 25%, 50%, and 80%, each sent to your email. For a gross-usage threshold, exclude credits from the budget's cost types. In **Billing preferences**, enable CloudWatch billing alerts. In **CloudWatch → Alarms → Create alarm** in **US East (N. Virginia)**, choose **Billing → Total Estimated Charge**, set the USD threshold, and confirm the SNS email subscription. AWS budgets alert on measured cost. EC2, storage, and public IPv4 can accrue costs.
 2. Open **EC2 → Security Groups → Create security group**. Use the same VPC as the instance. Add TCP 80 and 443, source `0.0.0.0/0`. Add matching IPv6 rules only if configuring IPv6 and publishing AAAA records. Keep outbound enabled for Systems Manager, ACME, Neon, GHCR, and the LLM provider. Leave port 22 absent.
@@ -23,7 +23,7 @@ The live project uses **Asia Pacific (Sydney), ap-southeast-2** because the AWS 
    sudo chmod 0600 /etc/evalsvc/stack.env
    ```
 
-8. Open **IAM → Identity providers → Add provider → OpenID Connect**. Use `https://token.actions.githubusercontent.com` and audience `sts.amazonaws.com`. Reuse the provider if it already exists. Create a role with the following trust policy, replacing `ACCOUNT`.
+8. Open **IAM → Identity providers → Add provider → OpenID Connect**. Use `https://token.actions.githubusercontent.com` and audience `sts.amazonaws.com`. Reuse the provider if it already exists. Create a role with the following trust policy, replacing `ACCOUNT`. For a different repository, check its subject claim prefix with `gh api repos/{owner}/{repo}/actions/oidc/customization/sub` and scope it to the deployment branch.
 
    ```json
    {
@@ -34,7 +34,7 @@ The live project uses **Asia Pacific (Sydney), ap-southeast-2** because the AWS 
        "Action": "sts:AssumeRoleWithWebIdentity",
        "Condition": {"StringEquals": {
          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-         "token.actions.githubusercontent.com:sub": "repo:Sanidhya14321/pluggable-evaluation-service:ref:refs/heads/main"
+         "token.actions.githubusercontent.com:sub": "repo:Sanidhya14321@163896084/pluggable-evaluation-service@1475437408:ref:refs/heads/main"
        }}
      }]
    }

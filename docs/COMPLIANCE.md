@@ -80,7 +80,7 @@ after the audit" are later facts. Machine checks: [verify_core](verification/cor
 
 | ID | Requirement (from the brief) | Where it lives | Evidence | Status | Note |
 |---|---|---|---|---|---|
-| R30 | End-to-end system running on the internet, not only locally | render.yaml, deploy/ | none | ❌ | Public targets, Render and Vercel return healthy. Full reviewer sign-in and certification verification are pending. |
+| R30 | End-to-end system running on the internet, not only locally | render.yaml, deploy/ | [Production workflow](https://github.com/Sanidhya14321/pluggable-evaluation-service/actions/runs/46336490243), [certified Echo control](https://evalcore-web.vercel.app/runs/4a08fee9a10a), [failed Echo control](https://evalcore-web.vercel.app/runs/b9c8fd7620e9) | ✅ | Confirmed GitHub sign-in, the Neon-backed reports, the two-click run-to-case view, and a playground reply with its trace on Vercel. |
 | R31 | At least one LLM used for options A and B | rag_bot, chat_bot, chat judge/sim | run 657f3ec24bb5 raw response.model = gemini-3.5-flash-lite; chat reasons name the judge model | ✅ | README mentioned Groq gpt-oss; committed runs use Gemini |
 | R32 | Scores computed in code where possible; any LLM judge has a pinned model version named in the report | rag/ml scored in code; chat judge only for hedged turns | test_refusal.py | 🟡 | judge model only in reason text; run.llm_model NULL on chat runs. Code fix after the audit: evalcore.llm.record_used (0539f89); recorded runs still predate it, rerun pending. Model id is an alias, not a dated snapshot |
 

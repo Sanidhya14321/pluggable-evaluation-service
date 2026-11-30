@@ -396,8 +396,9 @@ assistant data in separate schemas. Amazon EC2 hosts six targets behind Caddy wi
 The [deployment runbook](deploy/README.md) includes the architecture diagram, GitHub Actions
 configuration and console checklists.
 
-Set the AWS budget alerts before launching EC2. EC2, gp3 and the Elastic IP can accrue
-charges. Stop the instance and release the IP after the review. Run
+The AWS Free Plan uses credits for eligible EC2, gp3 and public IPv4 usage. The $100 AWS
+Budgets limit sends alerts at 25%, 50% and 80% of usage before credits. Stop the instance
+and release the IP after the review. Run
 `bash scripts/warmup.sh <sha>` about five minutes before the demo.
 
 ## Setup / API dependencies

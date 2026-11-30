@@ -213,9 +213,9 @@ flowchart TD
 
 Vercel signs reviewers in with GitHub OAuth and proxies reports to Render using the signed-in reviewer’s short-lived token. The same frontend uses a server-side route to reach the Assistant. Render's
 runner API uses a scoped machine key and allows evaluation traffic only to the six configured
-HTTPS target origins. Caddy routes those origins to containers on one EC2 instance.
-The VM uses Session Manager for access. GitHub Actions builds SHA-tagged images and deploys
-through SSM after assuming an AWS role through OIDC.
+HTTPS target origins. Caddy routes those origins to containers on one EC2 instance in Sydney.
+Render and Neon run in Singapore. The VM uses Session Manager for access. GitHub Actions
+builds SHA-tagged images and deploys through SSM after assuming an AWS role through OIDC.
 
 Neon has an `evalcore` schema for test sets, audit events, runs, results and releases, and an
 `assistant` schema for conversation sessions and traces. Review
