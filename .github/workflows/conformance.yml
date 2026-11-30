@@ -74,6 +74,7 @@ jobs:
           API_URL: ${{ env.TARGET == 'live' && vars.API_URL || 'http://127.0.0.1:8000' }}
           BASE_URL: ${{ env.TARGET == 'live' && vars.FRONTEND_URL || 'http://127.0.0.1:3000' }}
         run: |
+          set -o pipefail  # the checker's exit code, not tee's, decides the job
           flag=""; [[ "$TARGET" == local ]] && flag="--local"
           conformance check --api-url "$API_URL" --base-url "$BASE_URL" $flag \
             --db-url "$CONFORMANCE_DATABASE_URL" | tee conformance.txt
