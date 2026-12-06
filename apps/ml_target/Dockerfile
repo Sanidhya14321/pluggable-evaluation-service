@@ -1,5 +1,5 @@
 # Build from the repository root.
-FROM python:3.11-slim AS build
+FROM python:3.15-slim AS build
 ENV PATH=/opt/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2
 RUN python -m venv /opt/venv && mkdir -p /opt/assets
@@ -25,7 +25,7 @@ RUN --mount=type=secret,id=hf_token \
 COPY common ./common
 RUN python -c 'from pathlib import Path; from ml_target.app import load_models; assert {"gbm", "logreg"} <= load_models(Path("models")).keys()'
 
-FROM python:3.11-slim
+FROM python:3.15-slim
 ARG GIT_SHA=local
 ENV GIT_SHA=$GIT_SHA PATH=/opt/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 PORT=8000 EVAL_SEED=42 TARGET_APP=ml_target.app:app \
