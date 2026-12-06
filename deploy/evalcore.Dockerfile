@@ -1,4 +1,4 @@
-FROM python:3.11-slim AS build
+FROM python:3.15-slim AS build
 ENV PATH=/opt/venv/bin:$PATH
 ENV OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 WORKDIR /app
@@ -16,7 +16,7 @@ RUN pip install --no-cache-dir --target /build-deps --no-deps scikit-learn==1.9.
 RUN python scripts/data/fetch_adult.py \
  && PYTHONPATH=/build-deps:apps/ml_target python -m ml_target.data
 
-FROM python:3.11-slim
+FROM python:3.15-slim
 ENV PATH=/opt/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     PORT=8000 EVAL_WEB_DIR=/app/web EVAL_TESTSETS_DIR=/app/testsets \
     EVAL_CONFIGS_DIR=/app/configs/thresholds
