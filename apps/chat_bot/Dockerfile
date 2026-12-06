@@ -1,5 +1,5 @@
 # Build from the repository root.
-FROM python:3.11-slim AS build
+FROM python:3.15-slim AS build
 ENV PATH=/opt/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 RUN python -m venv /opt/venv && mkdir -p /opt/assets
@@ -16,7 +16,7 @@ COPY scripts/data/fetch_banking_data.py /srv/repo/scripts/data/fetch_banking_dat
 COPY data/banking /srv/repo/data/banking
 RUN python /srv/repo/scripts/data/fetch_banking_data.py --check && python -m chat_bot.scope_gate
 
-FROM python:3.11-slim
+FROM python:3.15-slim
 ARG GIT_SHA=local
 ENV GIT_SHA=$GIT_SHA PATH=/opt/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 PORT=8000 EVAL_SEED=42 TARGET_APP=chat_bot.app:app \
