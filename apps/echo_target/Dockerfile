@@ -1,5 +1,5 @@
 # Build from the repository root.
-FROM python:3.11-slim AS build
+FROM python:3.15-slim AS build
 ENV PATH=/opt/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN python -m venv /opt/venv && mkdir -p /opt/assets
 WORKDIR /srv/repo/apps/echo_target
@@ -7,7 +7,7 @@ COPY apps/echo_target/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY apps/echo_target/ ./
 
-FROM python:3.11-slim
+FROM python:3.15-slim
 ARG GIT_SHA=local
 ENV GIT_SHA=$GIT_SHA PATH=/opt/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 PORT=8000 EVAL_SEED=42 TARGET_APP=main:app \
